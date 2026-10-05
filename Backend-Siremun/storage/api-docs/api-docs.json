@@ -1,0 +1,193 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "SIREMUN RSD Kalisat - API Documentation",
+        "description": "Dokumentasi dan Testing Interaktif API SIREMUN RSD Kalisat",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://127.0.0.1:8000",
+            "description": "Server Lokal Development"
+        }
+    ],
+    "paths": {
+        "/api/auth/login": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Login pengguna dan menerbitkan token Sanctum",
+                "description": "Endpoint: Login",
+                "operationId": "d05cc439da518916ba574fd07a85efce",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nip",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "nip": {
+                                        "type": "string",
+                                        "example": "199001012022031001"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "password123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login berhasil"
+                    },
+                    "401": {
+                        "description": "NIP atau password salah"
+                    }
+                }
+            }
+        },
+        "/api/auth/profile": {
+            "get": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Ambil profil akun login & relasi pegawai SIMPEG",
+                "description": "Endpoint: Profil User",
+                "operationId": "ac90baf964cc1f3c6a3b775f46306aa1",
+                "responses": {
+                    "200": {
+                        "description": "Profil berhasil dimuat"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/auth/logout": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Logout & mencabut token akses Sanctum",
+                "description": "Endpoint: Logout",
+                "operationId": "78743299980aa123560eca37b16bd4b5",
+                "responses": {
+                    "200": {
+                        "description": "Logout berhasil"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/user/dashboard": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Dashboard Tenaga Medis (Role: user)",
+                "description": "Endpoint: Dashboard User",
+                "operationId": "08c518730030ecda4cc59a160dfa1d7c",
+                "responses": {
+                    "200": {
+                        "description": "Data dashboard user dimuat"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ketua/dashboard": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Dashboard Ketua Remunerasi (Role: ketua_remunerasi)",
+                "description": "Endpoint: Dashboard Ketua Remunerasi",
+                "operationId": "ce33a7a5aeb65ee72deb034c6b6bef10",
+                "responses": {
+                    "200": {
+                        "description": "Data dashboard ketua dimuat"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/admin/dashboard": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Dashboard Super Admin (Role: super_admin)",
+                "description": "Endpoint: Dashboard Super Admin",
+                "operationId": "6d6b4c394a97e56cf0104ea118b44182",
+                "responses": {
+                    "200": {
+                        "description": "Data dashboard admin dimuat"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "description": "Masukkan token Sanctum hasil login (hanya tokennya saja)",
+                "bearerFormat": "JWT",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Authentication",
+            "description": "Authentication"
+        },
+        {
+            "name": "Dashboard",
+            "description": "Dashboard"
+        }
+    ]
+}

@@ -15,10 +15,8 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request)
     {
-        // 1. Cek NIP di database
         $akun = Akun::with('pegawai')->where('nip', $request->nip)->first();
 
-        // 2. Validasi NIP & Password (Sesuai pesan error dokumen: "NIP atau password salah")
         if (!$akun || !Hash::check($request->password, $akun->password)) {
             return response()->json([
                 'status' => 'error',
@@ -26,7 +24,6 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // 3. Buat token Sanctum dengan capability role
         $token = $akun->createToken('auth_token', [$akun->role])->plainTextToken;
 
         return response()->json([
@@ -49,7 +46,7 @@ class AuthController extends Controller
     }
 
     /**
-     * API Profil: Menampilkan Informasi User Login & Pegawai
+     * Ambil Profil Pengguna Login & Relasi Pegawai SIMPEG
      */
     public function profile(Request $request)
     {
@@ -76,11 +73,10 @@ class AuthController extends Controller
     }
 
     /**
-     * API Logout: Menghapus Akses Token yang Digunakan
+     * Logout & Revoke Access Token
      */
     public function logout(Request $request)
     {
-        // Mencabut token akses Sanctum saat ini
         $request->user()->currentAccessToken()->delete();
 
         return response()->json([
