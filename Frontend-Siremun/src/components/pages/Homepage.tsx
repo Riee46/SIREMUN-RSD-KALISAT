@@ -5,7 +5,7 @@ import logorsdkalisat2 from '../../assets/logorsdkalisat2.png'
 
 const Homepage = () => {
   return (
-    <div className='bg-[#16B5A8] w-full pt-5 flex flex-col justify-items-center items-center'>
+    <div className='min-h-screen w-full bg-[radial-gradient(circle,#ffff,#17633E)] pt-5 flex flex-col justify-items-center items-center'>
         <div className='flex flex-col justify-items-center items-center'>
             <h1 className='font-bold text-white text-[30px]'>RUMAH SAKIT DAERAH KALISAT</h1>
             <img src={logorsdkalisat} alt="logo rsd kalisat" className='w-20'/>

@@ -4,11 +4,14 @@ import './index.css'
 import Gateway from './Gateway.tsx'
 import { Router, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import routes from './routes/Route.tsx'
+import { AuthProvider } from './contexts/AuthContext.tsx'
 
 const router = createBrowserRouter(routes);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router}/>
+    <AuthProvider>
+      <RouterProvider router={router}/>
+    </AuthProvider>
   </StrictMode>
 )

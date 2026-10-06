@@ -1,13 +1,15 @@
 import React from 'react'
+import { useAuth } from '../../../contexts/AuthContext';
 
 interface labelProps {
-    namaLabel?: string;
+    namaLabel?: string | number | React.ReactNode;
+    classname?: string;
 }
 
-const Label = ({namaLabel}: labelProps) => {
+const Label = ({namaLabel, classname='font-medium text-[12px]'}: labelProps) => {
   return (
     <div>
-        <h3 className='font-medium text-[12px]'>{namaLabel}</h3>
+        <h3 className={classname}>{namaLabel}</h3>
     </div>
   )
 }

@@ -5,11 +5,11 @@ import PageLoader from '../../ui/atoms/PageLoader/PageLoader'
 
 const DashboardLayout = () => {
   return (
-    <div>
-      <div className='sticky'>
+    <div className='flex h-screen w-screen overflow-hidden bg-gray-50'>
+      <div className='h-full flex-shrink-0'>
         <Sidebar/>
       </div>
-      <div>
+      <div className='flex-1 h-full overflow-y-auto p-6'>
         <Suspense fallback={<PageLoader/>}>
           <Outlet/>
         </Suspense>

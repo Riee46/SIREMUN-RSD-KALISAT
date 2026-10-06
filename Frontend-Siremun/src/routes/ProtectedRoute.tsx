@@ -2,11 +2,10 @@ import React, { useState } from 'react'
 import { Suspense } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import PageLoader from '../components/ui/atoms/PageLoader/PageLoader'
+import { useAuth } from '../contexts/AuthContext'
 
 export const ProtectedRoute = () => {
-    const user = true; 
-    const isLoading = false;
-    // const { user, isLoading } = useAuth();
+    const { user, isLoading } = useAuth();
 
     if(isLoading) {
         return <PageLoader/>;
@@ -23,8 +22,8 @@ export const ProtectedRoute = () => {
 }
 
 export const PublicRoute = () => {
-    const user = false; 
-    const isLoading = false;
+
+    const { user, isLoading } = useAuth();
 
     if (isLoading) {
         return null;

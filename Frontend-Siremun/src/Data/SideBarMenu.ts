@@ -7,27 +7,34 @@ export const sideBarMenuItems: sideBarMenuItem[] = [
         label: "Dashboard",
         path: "/",
         icon: "akar-icons:home-alt1",
-        allowedRoles:["User", "Ketua Remunerasi", "Superadmin"]
+        allowedRoles:["user", "ketua_remunerasi", "super_admin"]
     },
     {
         id: "tindakan",
         label: "Tindakan",
         path: "/Tindakan",
         icon: "fluent:tab-desktop-16-filled",
-        allowedRoles:["User"]
+        allowedRoles:["user"]
     },
     {
         id: "laporan",
         label: "Laporan",
         path: "/Laporan",
         icon: "mdi:gesture-tap-button",
-        allowedRoles:["User"]
+        allowedRoles:["user"]
     },
     {
         id: "profile",
         label: "Profile",
         path: "/Profile",
         icon: "healthicons:ui-user-profile",
-        allowedRoles:["User", "Ketua Remunerasi", "Super Admin"]
+        allowedRoles:["user", "ketua_remunerasi", "super_admin"]
+    },
+    {
+        id: "logout",
+        label: "Logout",
+        path: "/Logout",
+        icon: "bitcoin-icons:exit-outline",
+        allowedRoles: ["user", "ketua_remunerasi", "super_admin"]
     }
 ]
