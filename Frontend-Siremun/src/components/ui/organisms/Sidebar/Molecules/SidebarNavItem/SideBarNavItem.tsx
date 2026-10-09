@@ -14,8 +14,7 @@ const SideBarNavItem = memo(({item, onClick} : SideBarItemProps) => {
         return (
             <div 
                 onClick={onClick} 
-                className="flex items-center mx-5 py-2 my-1 text-[15px] hover:bg-[#149c90] rounded-[10px] cursor-pointer transition-colors"
-            >
+                className="flex items-center mx-5 py-2 my-1 text-[15px] hover:bg-[#149c90] rounded-[10px] cursor-pointer transition-colors">
                 <div className="flex gap-[16px] text-black mx-4 items-center">
                     {item.icon && <Icon icon={item.icon} className="text-xl" />}
                     <span>{item.label}</span>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import Navbar from '../../ui/molecules/Navbar/Navbar'
 import { useAuth } from '../../../contexts/AuthContext'
 import Label from '../../ui/atoms/Label';
-import ContainerDB from '../../ui/atoms/ContainerDB/ContainerDB';
+import ContainerDB from '../../ui/molecules/ContainerDB/ContainerDB';
 import { dashboardService, type DashboardUserData } from '../../../services/Dashboard';
 
 const DashboardUser = () => {
@@ -52,15 +52,15 @@ const DashboardUser = () => {
             <Label namaLabel='Capaian Tindakan'/>
             <h2>Ini nanti ada bar (coming soon)</h2>
           </div>
-          <div className='border flex justify-between px-3 mt-8'>
+          <div className='border flex justify-between px-3 mt-8 w-85'>
             <div className='space-y-1'>
-              <Label namaLabel='Status'/>
+              <Label namaLabel='Status' classname='font-bold text-[12px]'/>
               <Label namaLabel='Terverifikasi'/>
               <Label namaLabel='Menunggu Verifikasi'/>
               <Label namaLabel='Perlu Perbaikan'/>
             </div>
             <div className='space-y-1'>
-              <Label namaLabel='Jumlah'/>
+              <Label namaLabel='Jumlah' classname='font-bold text-[12px]'/>
               <Label namaLabel={data?.detail_tindakan.status_tindakan.terverifikasi}/>
               <Label namaLabel={data?.detail_tindakan.status_tindakan.menunggu_verifikasi}/>
               <Label namaLabel={data?.detail_tindakan.status_tindakan.perlu_perbaikan}/>

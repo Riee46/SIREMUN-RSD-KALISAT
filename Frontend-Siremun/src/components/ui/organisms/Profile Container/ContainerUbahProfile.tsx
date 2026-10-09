@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
 import Label from '../../atoms/Label'
 import { useAuth } from '../../../../contexts/AuthContext'
-import ProfileBox2 from '../../atoms/ProfileBox/ProfileBox2'
+import ProfileBox2 from '../../molecules/ProfileBox/ProfileBox2'
 import Formfield from '../../molecules/FormField/Formfield'
 import Button from '../../atoms/Button'
 
@@ -28,9 +28,7 @@ const ContainerUbahProfile = () => {
           <h1 className='font-bold text-[26px]'>Ubah Profil</h1>
           <h4 className='text-[11px] text-[#5D6665]'>Perbarui informasi kontak dan password akun Anda.</h4>
         </div>
-
-        {/* Kotak Utama */}
-        <div className='bg-[#EE9BD9] rounded-2xl p-6'>
+        <div className='bg-[#EE9BD9] rounded-2xl p-6 border'>
             <div className='flex flex-col lg:flex-row gap-8'>
                 <div className='w-full lg:w-1/2 pr-0 lg:pr-8 lg:border-r border-[#d482bf]'>
                     <div className='flex gap-3 items-center'>

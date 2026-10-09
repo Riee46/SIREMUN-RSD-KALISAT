@@ -1,6 +1,6 @@
 import React from 'react'
 import { Icon } from '@iconify/react'
-import Label from '../Label';
+import Label from '../../atoms/Label';
 import { useAuth } from '../../../../contexts/AuthContext';
 
 interface ContainerProps {
@@ -12,9 +12,8 @@ interface ContainerProps {
 }
 
 const ContainerDB = ({icon, namaLabel, children, icon2, classname} : ContainerProps) => {
-    const { user } = useAuth();
   return (
-    <div className='bg-[#EE9BD9] w-min-screen h-[250px] mt-8 rounded-xl'>
+    <div className='bg-[#EE9BD9] w-min-screen h-[250px] mt-7 rounded-xl border'>
         <div className='flex items-center gap-2 mx-2 pt-2'>
             <Icon icon={icon || ""}/>
             <Label namaLabel={namaLabel}/>

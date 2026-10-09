@@ -1,6 +1,6 @@
 import React from 'react'
 import { Icon } from '@iconify/react'
-import ProfileBox from '../../atoms/ProfileBox/ProfileBox'
+import ProfileBox from '../../molecules/ProfileBox/ProfileBox'
 import { useAuth } from '../../../../contexts/AuthContext'
 import Button from '../../atoms/Button'
 
@@ -18,7 +18,7 @@ const ContainerProfile = ({ubahHalamanClick}: ProfileProps) => {
           <h1 className='font-bold text-[26px]'>Profil</h1>
           <h4 className='text-[11px] text-[#5D6665]'>Informasi akun Sistem Informasi Remunerasi RSD Kalisat.</h4>
         </div>
-        <div className='bg-[#EE9BD9] w-min-screen rounded-xl pb-15'>
+        <div className='bg-[#EE9BD9] w-min-screen rounded-xl pb-15 border'>
             <div className='flex items-center gap-3 pt-6 px-2 text-[18px] font-semibold justify-between mx-7'>
                 <div className='flex gap-3'>
                     <Icon icon={"bi:person"} className='w-7 h-7'/>

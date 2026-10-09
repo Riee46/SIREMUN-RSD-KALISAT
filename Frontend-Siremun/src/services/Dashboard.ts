@@ -43,6 +43,21 @@ export interface DashboardUserData {
     };
 }
 
+export interface PelayananItem {
+    id_pegawai: string;
+    jenis_tindakan: string;
+    total_pelayanan: string;
+}
+
+export interface DashboardKetuaData {
+    periode: {
+        id_periode: number;
+        nama_periode: string;
+    };
+    statistik_pelayanan_tertinggi: PelayananItem[];
+    statistik_pelayanan_terendah: PelayananItem[];
+}
+
 export const dashboardService = {
     getUserDashboard: async (): Promise<DashboardUserData> => {
         const token = localStorage.getItem('token'); 
@@ -56,4 +71,17 @@ export const dashboardService = {
 
         return response.data.data;
     },
+
+    getKetuaDashboard: async (): Promise<DashboardKetuaData> => {
+        const token = localStorage.getItem('token');
+
+        const response = await axios.get(`${API_URL}/api/ketua/dashboard`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+            },
+        });
+
+        return response.data.data;
+    }
 };
