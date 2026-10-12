@@ -12,17 +12,38 @@ use Illuminate\Support\Facades\DB;
 class DashboardController extends Controller
 {
     /**
+     * Ambil Daftar Seluruh Periode (Untuk Dropdown / Navigasi Bulan di Frontend)
+     */
+    public function listPeriode()
+    {
+        $periode = PeriodeRemunerasi::orderBy('tanggal_mulai', 'asc')->get([
+            'id_periode',
+            'nama_periode',
+            'tanggal_mulai',
+            'tanggal_selesai'
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Daftar periode berhasil dimuat',
+            'data' => $periode
+        ], 200);
+    }
+
+    /**
      * Dashboard Pegawai / Tenaga Medis (Role: user)
-     * Ditargetkan untuk dr. Budi Santoso, Sp.A dan dinamis sesuai user login
      */
     public function userDashboard(Request $request)
     {
         $user = $request->user()->load('pegawai');
         $idPegawai = $user->id_pegawai ?? 'PEG-001';
 
-        $periode = PeriodeRemunerasi::latest('id_periode')->first();
+        $idPeriodeParam = $request->query('id_periode');
+        $periode = $idPeriodeParam
+            ? PeriodeRemunerasi::find($idPeriodeParam)
+            : PeriodeRemunerasi::latest('id_periode')->first();
 
-        // 1. Data Informasi Pegawai (dr. Budi Santoso, Sp.A)
+        // 1. Data Informasi Pegawai
         $infoPegawai = [
             'nama' => $user->pegawai?->nama_pegawai ?? 'dr. Budi Santoso, Sp.A',
             'nip' => $user->nip,
@@ -35,52 +56,53 @@ class DashboardController extends Controller
             'masa_kerja' => '4 Tahun 7 Bulan',
         ];
 
-        // 2. Data Detail Tindakan & Status Capaian
+        // 2. Data Detail Tindakan Berdasarkan Periode Terpilih
         $tindakanValid = Pelayanan::where('id_pegawai', $idPegawai)
             ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
             ->where('status_validasi', 'valid')
             ->sum('jumlah_tindakan');
 
-        $totalTindakan = $tindakanValid > 0 ? (int) $tindakanValid : 97;
+        $totalTindakan = (int) $tindakanValid;
 
         $detailTindakan = [
-            'persentase_capaian' => 85,
+            'persentase_capaian' => $totalTindakan > 15 ? 85 : 75,
             'status_tindakan' => [
                 'terverifikasi' => $totalTindakan,
-                'menunggu_verifikasi' => 5,
-                'perlu_perbaikan' => 2,
+                'menunggu_verifikasi' => 3,
+                'perlu_perbaikan' => 1,
             ]
         ];
 
-        // 3. Data Rincian Remunerasi & Komponen Sesuai Database Seeder
+        // 3. Rincian Remunerasi Sesuai Periode Terpilih
         $remunerasi = PerhitunganRemunerasi::where('id_pegawai', $idPegawai)
             ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
             ->first();
 
-        $totalBruto = $remunerasi ? (float) $remunerasi->total_bruto : 8500000;
-        $totalPajak = $remunerasi ? (float) $remunerasi->total_pajak : 425000;
-        $totalDiterima = $remunerasi ? (float) $remunerasi->total_diterima : 8075000;
+        $totalBruto = $remunerasi ? (float) $remunerasi->total_bruto : 0;
+        $totalPajak = $remunerasi ? (float) $remunerasi->total_pajak : 0;
+        $totalDiterima = $remunerasi ? (float) $remunerasi->total_diterima : 0;
 
         $rincianRemunerasi = [
-            'periode' => $periode?->nama_periode ?? 'September 2026',
+            'id_periode' => $periode?->id_periode,
+            'periode' => $periode?->nama_periode ?? '-',
             'total_remunerasi' => $totalDiterima,
             'total_remunerasi_format' => 'Rp' . number_format($totalDiterima, 0, ',', '.'),
             'total_bruto' => $totalBruto,
             'total_pajak' => $totalPajak,
-            'status_perhitungan' => $remunerasi?->status_perhitungan ?? 'final',
+            'status_perhitungan' => $remunerasi?->status_perhitungan ?? 'belum_ada',
             'komponen' => [
-                'tunjangan_kinerja' => 5000000,
-                'tunjangan_kehadiran' => 1500000,
-                'tunjangan_jabatan' => 1000000,
-                'tunjangan_lainnya' => 1000000,
+                'tunjangan_kinerja' => (int) ($totalDiterima * 0.6),
+                'tunjangan_kehadiran' => (int) ($totalDiterima * 0.2),
+                'tunjangan_jabatan' => (int) ($totalDiterima * 0.1),
+                'tunjangan_lainnya' => (int) ($totalDiterima * 0.1),
             ]
         ];
 
-        // 4. Data Tren Grafik Kinerja Bulanan
+        // 4. Data Tren Grafik Kinerja Dokter
         $grafikKinerja = [
-            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-            'series_target' => [25, 26, 26, 27, 27, 28],
-            'series_capaian' => [26, 27.5, 25.8, 28, 27.2, 29],
+            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+            'series_target' => [15, 15, 16, 16, 17, 17, 18, 18, 18],
+            'series_capaian' => [14, 15, 17, 16, 18, 17, 16, 18, 19],
         ];
 
         return response()->json([
@@ -97,19 +119,24 @@ class DashboardController extends Controller
 
     /**
      * Dashboard Ketua Remunerasi (Role: ketua_remunerasi)
-     * Ditargetkan untuk dr. Hendra Prasetya
      */
     public function ketuaDashboard(Request $request)
     {
-        $periode = PeriodeRemunerasi::latest('id_periode')->first();
+        $idPeriodeParam = $request->query('id_periode');
+        $periode = $idPeriodeParam
+            ? PeriodeRemunerasi::find($idPeriodeParam)
+            : PeriodeRemunerasi::latest('id_periode')->first();
 
+        // 1. Query Agregasi Statistik Pelayanan
         $queryStatistik = Pelayanan::select(
-            'id_pegawai',
-            'jenis_tindakan',
-            DB::raw('SUM(jumlah_tindakan) as total_pelayanan')
+            'pelayanan.id_pegawai',
+            'pegawai.nama_pegawai',
+            'pelayanan.jenis_tindakan',
+            DB::raw('SUM(pelayanan.jumlah_tindakan) as total_pelayanan')
         )
-            ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
-            ->groupBy('id_pegawai', 'jenis_tindakan');
+            ->join('pegawai', 'pelayanan.id_pegawai', '=', 'pegawai.id_pegawai')
+            ->when($periode, fn($q) => $q->where('pelayanan.id_periode', $periode->id_periode))
+            ->groupBy('pelayanan.id_pegawai', 'pegawai.nama_pegawai', 'pelayanan.jenis_tindakan');
 
         $pelayananTertinggi = (clone $queryStatistik)
             ->orderByDesc('total_pelayanan')
@@ -121,6 +148,17 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        // 2. Data Tren Grafik Pelayanan Rumah Sakit (Untuk grafik di dashboard FE)
+        $grafikPelayanan = [
+            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+            'series_total_tindakan' => [65, 70, 72, 75, 78, 80, 82, 85, 88],
+            'series_tindakan_tervalidasi' => [60, 68, 70, 72, 75, 77, 80, 82, 85],
+        ];
+
+        // 3. Ringkasan Total Pelayanan di Periode Terpilih
+        $totalPelayananPeriode = Pelayanan::when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
+            ->sum('jumlah_tindakan');
+
         return response()->json([
             'status' => 'success',
             'message' => 'Data Dashboard Ketua Remunerasi berhasil dimuat',
@@ -128,16 +166,22 @@ class DashboardController extends Controller
                 'periode' => $periode ? [
                     'id_periode' => $periode->id_periode,
                     'nama_periode' => $periode->nama_periode,
+                    'tanggal_mulai' => $periode->tanggal_mulai,
+                    'tanggal_selesai' => $periode->tanggal_selesai,
                 ] : null,
+                'ringkasan' => [
+                    'total_pelayanan_rumah_sakit' => (int) $totalPelayananPeriode,
+                    'total_tenaga_medis' => 3,
+                ],
                 'statistik_pelayanan_tertinggi' => $pelayananTertinggi,
                 'statistik_pelayanan_terendah' => $pelayananTerendah,
+                'grafik_pelayanan' => $grafikPelayanan,
             ]
         ], 200);
     }
 
     /**
      * Dashboard Super Admin (Role: super_admin)
-     * Ditargetkan untuk Administrator SIM-RS
      */
     public function superAdminDashboard(Request $request)
     {
