@@ -5,7 +5,7 @@ import type { sideBarMenuItem } from "../../../../../../types/sidebar";
 
 interface SideBarItemProps {
     item : sideBarMenuItem;
-    onClick?: React.MouseEventHandler<HTMLDivElement>;
+    onClick?: () => void;
 }
 
 const SideBarNavItem = memo(({item, onClick} : SideBarItemProps) => {

@@ -1,7 +1,7 @@
 import React from 'react'
-import CardHomepage from '../ui/organisms/cardHomepage/CardHomepage'
-import logorsdkalisat from '../../assets/logorsdkalisat.png'
-import logorsdkalisat2 from '../../assets/logorsdkalisat2.png'
+import CardHomepage from '../../ui/organisms/cardHomepage/CardHomepage'
+import logorsdkalisat from '../../../assets/logorsdkalisat.png'
+import logorsdkalisat2 from '../../../assets/logorsdkalisat2.png'
 
 const Homepage = () => {
   return (

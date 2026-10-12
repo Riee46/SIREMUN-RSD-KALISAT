@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_BASE_URL;
 
 export const authService = {
   login: async (credentials: { nip: string; password: string }) => {
-    const response = await axios.post('http://127.0.0.1:8000/api/auth/login', credentials);
+    const response = await axios.post(`${API_URL}/api/auth/login`, credentials);
     
     const result = response.data; 
 

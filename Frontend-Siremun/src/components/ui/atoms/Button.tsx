@@ -16,7 +16,7 @@ const Button = ({namaBtn, classname, icon, bg = 'bg-[#17633E]', textColor = 'tex
   return (
     <div className={`${bg} w-full flex items-center rounded-lg p-1 border gap-1`}>
       <Icon icon={icon || ""}/>
-      <button className={`${classname} w-full block h-[30px] font-semibold ${bg} ${textColor} rounded-lg text-[#FFFF] items-center flex justify-center text-[12px]`}>{namaBtn}</button>
+      <button onClick={onClick} className={`${classname} w-full block h-[30px] font-semibold ${bg} ${textColor} rounded-lg text-[#FFFF] items-center flex justify-center text-[12px]`}>{namaBtn}</button>
     </div>
   )
 }

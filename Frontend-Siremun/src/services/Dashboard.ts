@@ -57,6 +57,21 @@ export interface DashboardKetuaData {
     statistik_pelayanan_tertinggi: PelayananItem[];
     statistik_pelayanan_terendah: PelayananItem[];
 }
+export interface GrafikPelayanan {
+  labels: string[];
+  series_target: number[];
+  series_capaian: number[];
+}
+
+export interface DashboardAdminData {
+    periode: {
+        id_periode: number;
+        nama_periode: string;
+    };
+    statistik_pelayanan_tertinggi: PelayananItem[];
+    statistik_pelayanan_terendah: PelayananItem[];
+    grafik_pelayanan?: GrafikPelayanan; 
+}
 
 export const dashboardService = {
     getUserDashboard: async (): Promise<DashboardUserData> => {
@@ -80,6 +95,20 @@ export const dashboardService = {
                 Authorization: `Bearer ${token}`,
                 Accept: 'application/json',
             },
+        });
+
+        return response.data.data;
+    },
+
+    getAdminDashboard: async (params?: {bulan?: string; tahun?: string}): Promise<DashboardAdminData> => {
+        const token = localStorage.getItem('token');
+
+        const response = await axios.get(`${API_URL}/api/admin/dashboard`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+            },
+            params,
         });
 
         return response.data.data;

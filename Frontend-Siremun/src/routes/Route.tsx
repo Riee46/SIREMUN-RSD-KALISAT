@@ -3,10 +3,11 @@ import type { RouteObject } from 'react-router-dom'
 import { PublicRoute, ProtectedRoute } from './ProtectedRoute'
 import HalFormLogin from '../components/pages/Form Login/HalFormLogin';
 import ResetPass from '../components/pages/Reset Password/FormResetPassword';
-import Homepage from '../components/pages/Homepage';
+import Homepage from '../components/pages/Homepage/Homepage';
 import DashboardLayout from '../components/layouts/DashboardLayout/DashboardLayout';
 import Profile from '../components/pages/Profile/Profile';
 import DashboardIndex from '../components/layouts/DashboardLayout/DashboardIndex';
+import Riwayat from '../components/pages/Riwayat/Riwayat';
 
 const Login = lazy(() => import('../components/pages/Form Login/HalFormLogin'))
 
@@ -25,6 +26,10 @@ const routes: RouteObject[] = [
                     {
                         path:"Profile",
                         element:<Profile/>
+                    },
+                    {
+                        path:"Riwayat",
+                        element:<Riwayat/>
                     }
                 ]
             }
@@ -39,15 +44,11 @@ const routes: RouteObject[] = [
             },
             {
                 path:"/login",
-                element:<HalFormLogin/>
+                element:<Login/>
             },
             {
                 path:"/reset-pass",
                 element:<ResetPass/>
-            },
-            {
-                path:"/Dashboard",
-                element:<DashboardLayout/>
             }
         ]
     }

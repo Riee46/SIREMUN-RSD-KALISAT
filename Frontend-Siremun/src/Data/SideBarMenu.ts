@@ -1,4 +1,3 @@
-import { Icon } from "@iconify/react";
 import type { sideBarMenuItem } from "../types/sidebar";
 
 export const sideBarMenuItems: sideBarMenuItem[] = [
@@ -14,14 +13,28 @@ export const sideBarMenuItems: sideBarMenuItem[] = [
         label: "Tindakan",
         path: "/Tindakan",
         icon: "fluent:tab-desktop-16-filled",
-        allowedRoles:["user"]
+        allowedRoles:[""]
+    },
+    {
+        id: "pegawai",
+        label: "Kepegawaian",
+        path: "/Pegawai",
+        icon: "fluent:tab-desktop-16-filled",
+        allowedRoles:[""]
+    },
+    {
+        id: "riwayat",
+        label: "Riwayat",
+        path: "/Riwayat",
+        icon: "carbon:execution-history",
+        allowedRoles: ["user"]
     },
     {
         id: "laporan",
         label: "Laporan",
         path: "/Laporan",
         icon: "mdi:gesture-tap-button",
-        allowedRoles:["user"]
+        allowedRoles:["ketua_remunerasi"]
     },
     {
         id: "profile",

@@ -5,13 +5,16 @@ import Gateway from './Gateway.tsx'
 import { Router, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import routes from './routes/Route.tsx'
 import { AuthProvider } from './contexts/AuthContext.tsx'
+import { SidebarProvider } from './Context/SidebarContext.tsx'
 
 const router = createBrowserRouter(routes);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <RouterProvider router={router}/>
-    </AuthProvider>
+    <SidebarProvider>
+      <AuthProvider>
+        <RouterProvider router={router}/>
+      </AuthProvider>
+    </SidebarProvider>
   </StrictMode>
 )
