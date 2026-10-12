@@ -75,6 +75,192 @@
                         "sanctum": []
                     }
                 ]
+            },
+            "put": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Perbarui data email, nomor WhatsApp, dan ganti password akun",
+                "description": "Endpoint: Update Profil Akun",
+                "operationId": "6a31dc9b3fecf9a2b6c9bf0c31f1afa7",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "nomor_whatsapp"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "example": "budi.baru@rsdkalisat.com"
+                                    },
+                                    "nomor_whatsapp": {
+                                        "type": "string",
+                                        "example": "081234567899"
+                                    },
+                                    "password_lama": {
+                                        "type": "string",
+                                        "example": "password123"
+                                    },
+                                    "password_baru": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    },
+                                    "password_baru_confirmation": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profil akun berhasil diperbarui"
+                    },
+                    "422": {
+                        "description": "Validasi gagal / password lama salah"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/auth/forgot-password": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Kirim kode OTP untuk pemulihan password",
+                "description": "Endpoint: Request OTP (Forgot Password)",
+                "operationId": "67bad25ccbed791eaca929cf53a00184",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nip"
+                                ],
+                                "properties": {
+                                    "nip": {
+                                        "type": "string",
+                                        "example": "199001012022031001"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kode OTP berhasil diterbitkan"
+                    },
+                    "422": {
+                        "description": "NIP tidak ditemukan"
+                    }
+                }
+            }
+        },
+        "/api/auth/verify-otp": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Validasi kode OTP 6 digit",
+                "description": "Endpoint: Verify OTP",
+                "operationId": "bc04c6f8bfd72cd0bf50b8fabbb6ad84",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nip",
+                                    "otp_code"
+                                ],
+                                "properties": {
+                                    "nip": {
+                                        "type": "string",
+                                        "example": "199001012022031001"
+                                    },
+                                    "otp_code": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OTP valid, reset_token diterbitkan"
+                    },
+                    "422": {
+                        "description": "OTP salah atau kedaluwarsa"
+                    }
+                }
+            }
+        },
+        "/api/auth/reset-password": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Setel password baru menggunakan reset_token",
+                "description": "Endpoint: Reset Password",
+                "operationId": "d3b2e9c8b3958feacf9b76b1267feeb9",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reset_token",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "reset_token": {
+                                        "type": "string",
+                                        "example": "random_string_token"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password berhasil diperbarui"
+                    },
+                    "422": {
+                        "description": "Token tidak valid atau konfirmasi password tidak cocok"
+                    }
+                }
             }
         },
         "/api/auth/logout": {
@@ -100,6 +286,29 @@
                 ]
             }
         },
+        "/api/periode": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Ambil daftar seluruh periode remunerasi untuk dropdown/navigasi bulan",
+                "description": "Endpoint: List Periode",
+                "operationId": "374cc614e2264b589cca8282840d5f32",
+                "responses": {
+                    "200": {
+                        "description": "Daftar periode berhasil dimuat"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/user/dashboard": {
             "get": {
                 "tags": [
@@ -108,6 +317,18 @@
                 "summary": "Dashboard Tenaga Medis (Role: user)",
                 "description": "Endpoint: Dashboard User",
                 "operationId": "08c518730030ecda4cc59a160dfa1d7c",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "ID Periode untuk filter data bulan tertentu (misal: 1 untuk Juli, 2 untuk Agustus, 3 untuk September)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Data dashboard user dimuat"
@@ -131,6 +352,18 @@
                 "summary": "Dashboard Ketua Remunerasi (Role: ketua_remunerasi)",
                 "description": "Endpoint: Dashboard Ketua Remunerasi",
                 "operationId": "ce33a7a5aeb65ee72deb034c6b6bef10",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "ID Periode untuk filter statistik pelayanan bulan tertentu",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Data dashboard ketua dimuat"
@@ -154,6 +387,18 @@
                 "summary": "Dashboard Super Admin (Role: super_admin)",
                 "description": "Endpoint: Dashboard Super Admin",
                 "operationId": "6d6b4c394a97e56cf0104ea118b44182",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "ID Periode untuk filter statistik monitoring",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Data dashboard admin dimuat"

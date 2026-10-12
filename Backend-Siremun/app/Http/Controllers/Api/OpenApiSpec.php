@@ -66,6 +66,115 @@ class OpenApiSpec
     }
 
     /**
+     * Endpoint: Update Profil Akun
+     */
+    #[OA\Put(
+        path: "/api/auth/profile",
+        summary: "Perbarui data email, nomor WhatsApp, dan ganti password akun",
+        security: [["sanctum" => []]],
+        tags: ["Authentication"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["email", "nomor_whatsapp"],
+                properties: [
+                    new OA\Property(property: "email", type: "string", example: "budi.baru@rsdkalisat.com"),
+                    new OA\Property(property: "nomor_whatsapp", type: "string", example: "081234567899"),
+                    new OA\Property(property: "password_lama", type: "string", example: "password123"),
+                    new OA\Property(property: "password_baru", type: "string", example: "passwordbaru123"),
+                    new OA\Property(property: "password_baru_confirmation", type: "string", example: "passwordbaru123")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Profil akun berhasil diperbarui"),
+            new OA\Response(response: 422, description: "Validasi gagal / password lama salah"),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
+    public function authUpdateProfile()
+    {
+    }
+
+    /**
+     * Endpoint: Request OTP (Forgot Password)
+     */
+    #[OA\Post(
+        path: "/api/auth/forgot-password",
+        summary: "Kirim kode OTP untuk pemulihan password",
+        tags: ["Authentication"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["nip"],
+                properties: [
+                    new OA\Property(property: "nip", type: "string", example: "199001012022031001")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Kode OTP berhasil diterbitkan"),
+            new OA\Response(response: 422, description: "NIP tidak ditemukan")
+        ]
+    )]
+    public function authForgotPassword()
+    {
+    }
+
+    /**
+     * Endpoint: Verify OTP
+     */
+    #[OA\Post(
+        path: "/api/auth/verify-otp",
+        summary: "Validasi kode OTP 6 digit",
+        tags: ["Authentication"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["nip", "otp_code"],
+                properties: [
+                    new OA\Property(property: "nip", type: "string", example: "199001012022031001"),
+                    new OA\Property(property: "otp_code", type: "string", example: "123456")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "OTP valid, reset_token diterbitkan"),
+            new OA\Response(response: 422, description: "OTP salah atau kedaluwarsa")
+        ]
+    )]
+    public function authVerifyOtp()
+    {
+    }
+
+    /**
+     * Endpoint: Reset Password
+     */
+    #[OA\Post(
+        path: "/api/auth/reset-password",
+        summary: "Setel password baru menggunakan reset_token",
+        tags: ["Authentication"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["reset_token", "password", "password_confirmation"],
+                properties: [
+                    new OA\Property(property: "reset_token", type: "string", example: "random_string_token"),
+                    new OA\Property(property: "password", type: "string", example: "passwordbaru123"),
+                    new OA\Property(property: "password_confirmation", type: "string", example: "passwordbaru123")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Password berhasil diperbarui"),
+            new OA\Response(response: 422, description: "Token tidak valid atau konfirmasi password tidak cocok")
+        ]
+    )]
+    public function authResetPassword()
+    {
+    }
+
+    /**
      * Endpoint: Logout
      */
     #[OA\Post(
@@ -83,6 +192,23 @@ class OpenApiSpec
     }
 
     /**
+     * Endpoint: List Periode
+     */
+    #[OA\Get(
+        path: "/api/periode",
+        summary: "Ambil daftar seluruh periode remunerasi untuk dropdown/navigasi bulan",
+        security: [["sanctum" => []]],
+        tags: ["Dashboard"],
+        responses: [
+            new OA\Response(response: 200, description: "Daftar periode berhasil dimuat"),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
+    public function listPeriode()
+    {
+    }
+
+    /**
      * Endpoint: Dashboard User
      */
     #[OA\Get(
@@ -90,6 +216,15 @@ class OpenApiSpec
         summary: "Dashboard Tenaga Medis (Role: user)",
         security: [["sanctum" => []]],
         tags: ["Dashboard"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "ID Periode untuk filter data bulan tertentu (misal: 1 untuk Juli, 2 untuk Agustus, 3 untuk September)",
+                schema: new OA\Schema(type: "integer", example: 3)
+            )
+        ],
         responses: [
             new OA\Response(response: 200, description: "Data dashboard user dimuat"),
             new OA\Response(response: 403, description: "Akses ditolak")
@@ -107,6 +242,15 @@ class OpenApiSpec
         summary: "Dashboard Ketua Remunerasi (Role: ketua_remunerasi)",
         security: [["sanctum" => []]],
         tags: ["Dashboard"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "ID Periode untuk filter statistik pelayanan bulan tertentu",
+                schema: new OA\Schema(type: "integer", example: 3)
+            )
+        ],
         responses: [
             new OA\Response(response: 200, description: "Data dashboard ketua dimuat"),
             new OA\Response(response: 403, description: "Akses ditolak")
@@ -124,6 +268,15 @@ class OpenApiSpec
         summary: "Dashboard Super Admin (Role: super_admin)",
         security: [["sanctum" => []]],
         tags: ["Dashboard"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "ID Periode untuk filter statistik monitoring",
+                schema: new OA\Schema(type: "integer", example: 3)
+            )
+        ],
         responses: [
             new OA\Response(response: 200, description: "Data dashboard admin dimuat"),
             new OA\Response(response: 403, description: "Akses ditolak")
