@@ -85,43 +85,46 @@ class AuthController extends Controller
 
         // Deteksi jika user mencoba berinteraksi dengan form penggantian password
         // (mengisi password lama ATAU mengisi password baru)
-        if ($request->filled('password_lama') || $request->filled('password_baru')) {
+        $isChangingPassword = $request->filled('password_lama') || $request->filled('password_baru');
 
-            // 1. Validasi: Keduanya tidak boleh ada yang kosong jika ingin ganti password
+        if ($isChangingPassword) {
+
+            // 1. Validasi: Kata sandi lama wajib dimasukkan jika ingin mengubah sandi
             if (!$request->filled('password_lama')) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Data lama wajib diisi untuk melakukan perubahan password.'
+                    'message' => 'Kata sandi lama wajib dimasukkan untuk memverifikasi perubahan kata sandi.'
                 ], 422);
             }
 
+            // 2. Validasi: Kata sandi baru wajib dimasukkan jika sudah mengisi sandi lama
             if (!$request->filled('password_baru')) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Data Wajib diisi untuk melakukan perubahan password baru.'
+                    'message' => 'Kata sandi baru wajib dimasukkan jika Anda ingin mengganti kata sandi saat ini.'
                 ], 422);
             }
 
-            // 2. Validasi: Cek kecocokan password lama dengan yang ada di database
+            // 3. Validasi: Cek kecocokan password lama dengan database
             if (!Hash::check($request->password_lama, $user->password)) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Password lama yang dimasukkan tidak sesuai.'
+                    'message' => 'Kata sandi lama yang Anda masukkan tidak cocok dengan data sistem kami.'
                 ], 422);
             }
 
-            // 3. Jika aman, update object password
+            // 4. Jika aman, perbarui object password
             $user->password = Hash::make($request->password_baru);
         }
 
-        // Update data lainnya
-        $user->email = $request->email;
-        $user->nomor_whatsapp = $request->nomor_whatsapp;
+        // Update data profil (Email & Nomor WA)
+        $user->email = $request->email ?? $user->email;
+        $user->nomor_whatsapp = $request->nomor_whatsapp ?? $user->nomor_whatsapp;
         $user->save();
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Profil akun berhasil diperbarui',
+            'message' => 'Data profil Anda berhasil diperbarui.',
             'data' => [
                 'id_akun' => $user->id_akun,
                 'nip' => $user->nip,
