@@ -83,9 +83,9 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // Proses ganti kata sandi HANYA jika pengguna mengisi kolom password_baru
-        if ($request->filled('password_baru')) {
-            // Verifikasi kecocokan kata sandi lama dengan database
+        // 1. Jika kolom password_lama diisi oleh user
+        if ($request->filled('password_lama')) {
+            // Verifikasi kecocokan kata sandi lama ke database
             if (!Hash::check($request->password_lama, $user->password)) {
                 return response()->json([
                     'status' => 'error',
@@ -93,11 +93,19 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            // Simpan kata sandi baru yang telah di-hash
+            // Jika kata sandi lama BENAR, pastikan kata sandi baru juga diisi
+            if (!$request->filled('password_baru')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Kata sandi baru wajib dimasukkan untuk menyelesaikan penggantian kata sandi.'
+                ], 422);
+            }
+
+            // Jika sandi baru valid dan sudah lolos konfirmasi Form Request
             $user->password = Hash::make($request->password_baru);
         }
 
-        // Perbarui data kontak akun
+        // 2. Perbarui data kontak akun
         $user->email = $request->email;
         $user->nomor_whatsapp = $request->nomor_whatsapp;
         $user->save();
