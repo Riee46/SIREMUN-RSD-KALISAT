@@ -83,8 +83,26 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // Jika user menyertakan pergantian password
-        if ($request->filled('password_baru')) {
+        // Deteksi jika user mencoba berinteraksi dengan form penggantian password
+        // (mengisi password lama ATAU mengisi password baru)
+        if ($request->filled('password_lama') || $request->filled('password_baru')) {
+
+            // 1. Validasi: Keduanya tidak boleh ada yang kosong jika ingin ganti password
+            if (!$request->filled('password_lama')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Data lama wajib diisi untuk melakukan perubahan password.'
+                ], 422);
+            }
+
+            if (!$request->filled('password_baru')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Data Wajib diisi untuk melakukan perubahan password baru.'
+                ], 422);
+            }
+
+            // 2. Validasi: Cek kecocokan password lama dengan yang ada di database
             if (!Hash::check($request->password_lama, $user->password)) {
                 return response()->json([
                     'status' => 'error',
@@ -92,9 +110,11 @@ class AuthController extends Controller
                 ], 422);
             }
 
+            // 3. Jika aman, update object password
             $user->password = Hash::make($request->password_baru);
         }
 
+        // Update data lainnya
         $user->email = $request->email;
         $user->nomor_whatsapp = $request->nomor_whatsapp;
         $user->save();
