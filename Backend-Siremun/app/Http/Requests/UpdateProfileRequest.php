@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 class UpdateProfileRequest extends FormRequest
@@ -44,17 +46,31 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             // Alternatif 3: Nomor WA / Email Kosong
-            'email.required' => 'Data tidak boleh kosong!',
+            'email.required' => 'Nomor WhatsApp/Email tidak boleh kosong!',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah digunakan oleh akun lain.',
-            'nomor_whatsapp.required' => 'Data tidak boleh kosong!',
+            'nomor_whatsapp.required' => 'Nomor WhatsApp/Email tidak boleh kosong!',
             'nomor_whatsapp.unique' => 'Nomor WhatsApp ini sudah digunakan oleh akun lain.',
 
-            // Alternatif 1: Password Lama Tidak Diisi saat ingin ganti password
+            // Alternatif 1: Password lama tidak diisi saat ingin ganti password
             'password_lama.required_with' => 'Password lama wajib diisi untuk konfirmasi.',
 
-            // Alternatif 4: Password Baru Tidak Cocok dengan Konfirmasi
+            // Alternatif 4: Password baru tidak sama dengan konfirmasi
             'password_baru.confirmed' => 'Password baru dan konfirmasi password tidak sama.',
         ];
+    }
+
+    /**
+     * Format respon error agar seragam dengan controller (HTTP 422)
+     */
+    protected function failedValidation(Validator $validator)
+    {
+        throw new HttpResponseException(
+            response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422)
+        );
     }
 }

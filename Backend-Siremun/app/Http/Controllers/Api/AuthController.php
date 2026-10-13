@@ -83,7 +83,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // 1. Alternatif 1: Password baru diisi tetapi password lama kosong
+        // 1. ALTERNATIF 1: Password baru diisi, tetapi password lama kosong
         if ($request->filled('password_baru') && !$request->filled('password_lama')) {
             return response()->json([
                 'status' => 'error',
@@ -91,8 +91,9 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // 2. Alternatif 2: Password lama diisi (apapun kondisinya) wajib dicek kecocokannya
+        // 2. ALTERNATIF 2: Password lama diisi (apapun isinya, acak maupun benar)
         if ($request->filled('password_lama')) {
+            // Langsung periksa kecocokan ke database
             if (!Hash::check($request->password_lama, $user->password)) {
                 return response()->json([
                     'status' => 'error',
@@ -100,13 +101,13 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            // Jika password lama benar dan password baru diisi, perbarui password
+            // Jika password lama BENAR dan ada password baru yang diinputkan
             if ($request->filled('password_baru')) {
                 $user->password = Hash::make($request->password_baru);
             }
         }
 
-        // 3. Perbarui kontak profil (Email & Nomor WhatsApp)
+        // 3. Simpan perubahan profil kontak (Email & Nomor WA)
         $user->email = $request->email;
         $user->nomor_whatsapp = $request->nomor_whatsapp;
         $user->save();
