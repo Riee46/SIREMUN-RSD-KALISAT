@@ -83,29 +83,30 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // 1. Jika kolom password_lama diisi oleh user
+        // 1. Alternatif 1: Password baru diisi tetapi password lama kosong
+        if ($request->filled('password_baru') && !$request->filled('password_lama')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Password lama wajib diisi untuk konfirmasi.'
+            ], 422);
+        }
+
+        // 2. Alternatif 2: Password lama diisi (apapun kondisinya) wajib dicek kecocokannya
         if ($request->filled('password_lama')) {
-            // Verifikasi kecocokan kata sandi lama ke database
             if (!Hash::check($request->password_lama, $user->password)) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Kata sandi lama yang Anda masukkan tidak sesuai dengan kata sandi saat ini.'
+                    'message' => 'Password lama yang Anda masukkan tidak sesuai dengan Password saat ini.'
                 ], 422);
             }
 
-            // Jika kata sandi lama BENAR, pastikan kata sandi baru juga diisi
-            if (!$request->filled('password_baru')) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Kata sandi baru wajib dimasukkan untuk menyelesaikan penggantian kata sandi.'
-                ], 422);
+            // Jika password lama benar dan password baru diisi, perbarui password
+            if ($request->filled('password_baru')) {
+                $user->password = Hash::make($request->password_baru);
             }
-
-            // Jika sandi baru valid dan sudah lolos konfirmasi Form Request
-            $user->password = Hash::make($request->password_baru);
         }
 
-        // 2. Perbarui data kontak akun
+        // 3. Perbarui kontak profil (Email & Nomor WhatsApp)
         $user->email = $request->email;
         $user->nomor_whatsapp = $request->nomor_whatsapp;
         $user->save();

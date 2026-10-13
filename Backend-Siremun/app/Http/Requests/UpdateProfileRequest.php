@@ -25,8 +25,6 @@ class UpdateProfileRequest extends FormRequest
             'nomor_whatsapp' => [
                 'required',
                 'string',
-                'min:10',
-                'max:15',
                 Rule::unique('akun', 'nomor_whatsapp')->ignore($userId, 'id_akun'),
             ],
             'password_lama' => [
@@ -37,7 +35,6 @@ class UpdateProfileRequest extends FormRequest
             'password_baru' => [
                 'nullable',
                 'string',
-                'min:6',
                 'confirmed',
             ],
         ];
@@ -46,16 +43,18 @@ class UpdateProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email wajib diisi.',
+            // Alternatif 3: Nomor WA / Email Kosong
+            'email.required' => 'Data tidak boleh kosong!',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah digunakan oleh akun lain.',
-            'nomor_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
-            'nomor_whatsapp.min' => 'Nomor WhatsApp minimal terdiri dari 10 digit.',
-            'nomor_whatsapp.max' => 'Nomor WhatsApp maksimal terdiri dari 15 digit.',
+            'nomor_whatsapp.required' => 'Data tidak boleh kosong!',
             'nomor_whatsapp.unique' => 'Nomor WhatsApp ini sudah digunakan oleh akun lain.',
-            'password_lama.required_with' => 'Kata sandi lama wajib dimasukkan jika Anda ingin membuat kata sandi baru.',
-            'password_baru.min' => 'Kata sandi baru minimal harus terdiri dari 6 karakter.',
-            'password_baru.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+
+            // Alternatif 1: Password Lama Tidak Diisi saat ingin ganti password
+            'password_lama.required_with' => 'Password lama wajib diisi untuk konfirmasi.',
+
+            // Alternatif 4: Password Baru Tidak Cocok dengan Konfirmasi
+            'password_baru.confirmed' => 'Password baru dan konfirmasi password tidak sama.',
         ];
     }
 }
