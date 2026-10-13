@@ -36,6 +36,12 @@ const DashboardUser = () => {
     return <div className="p-8 text-center text-red-600">{error}</div>;
   }
 
+  const totalTindakan =
+  data?.detail_tindakan.totalTindakan ??
+  ((data?.detail_tindakan.status_tindakan.terverifikasi ?? 0) +
+   (data?.detail_tindakan.status_tindakan.menunggu_verifikasi ?? 0) +
+   (data?.detail_tindakan.status_tindakan.perlu_perbaikan ?? 0));
+
   return (
     <div className='mx-7'>
       <Navbar />
@@ -110,7 +116,6 @@ const DashboardUser = () => {
               />
             </div>
 
-            {/* Tabel Status */}
             <div className='mt-6 border rounded-xl overflow-hidden'>
               <div className='grid grid-cols-2 bg-[#16B5A8] text-white text-[12px] font-semibold'>
                 <div className='px-4 py-2'>Status</div>
@@ -138,15 +143,15 @@ const DashboardUser = () => {
                 </div>
               </div>
             </div>
-
+            <div className='pt-3'>
+               <Label namaLabel={`Total tindakan periode ${data?.rincian_remunerasi.periode} : ${totalTindakan}`}/>
+            </div>
           </div>
         </ContainerDB>
 
-        {/* ============ RINCIAN REMUNERASI ============ */}
         <ContainerDB icon='selfhst:personal-management-system-dark' namaLabel='Rincian Remunerasi'>
           <div className='mt-5'>
 
-            {/* Total Remunerasi highlight */}
             <div className='bg-gradient-to-br from-[#16B5A8]/10 to-[#0D5C4D]/10
                             border border-[#16B5A8]/30 rounded-xl px-4 py-3'>
               <Label namaLabel='Total Remunerasi' classname='text-[11px] uppercase tracking-wide text-gray-500' />
@@ -160,7 +165,6 @@ const DashboardUser = () => {
               />
             </div>
 
-            {/* Rincian komponen */}
             <Label
               namaLabel='Rincian Remunerasi'
               classname='my-3 text-[12px] font-semibold text-gray-700'

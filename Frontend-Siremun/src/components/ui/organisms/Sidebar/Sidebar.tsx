@@ -7,7 +7,7 @@ import SideBarNavItem from './Molecules/SidebarNavItem/SideBarNavItem'
 import { replace, useNavigate } from 'react-router-dom'
 import type { sideBarMenuItem } from '../../../../types/sidebar'
 import LogoutPopup from '../../molecules/Popup/LogoutPopup'
-import { useSidebar } from '../../../../Context/SidebarContext'
+import { useSidebar } from '../../../../contexts/SidebarContext'
 
 const Sidebar = () => {
   const {user} = useAuth();

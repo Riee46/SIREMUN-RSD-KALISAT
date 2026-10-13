@@ -15,6 +15,8 @@ export interface DashboardUserData {
         masa_kerja: string;
     };
     detail_tindakan: {
+        periode: string; 
+        totalTindakan?: number; 
         persentase_capaian: number;
         status_tindakan: {
             terverifikasi: number;
@@ -44,34 +46,43 @@ export interface DashboardUserData {
 }
 
 export interface PelayananItem {
-    id_pegawai: string;
-    jenis_tindakan: string;
+    jenis_pelayanan: string;
     total_pelayanan: string;
 }
 
-export interface DashboardKetuaData {
-    periode: {
-        id_periode: number;
-        nama_periode: string;
-    };
-    statistik_pelayanan_tertinggi: PelayananItem[];
-    statistik_pelayanan_terendah: PelayananItem[];
-}
-export interface GrafikPelayanan {
-  labels: string[];
-  series_target: number[];
-  series_capaian: number[];
+export interface RingkasanDashboard {
+  total_pelayanan_rumah_sakit: number;
+  total_kategori_pelayanan: number;
 }
 
-export interface DashboardAdminData {
-    periode: {
-        id_periode: number;
-        nama_periode: string;
-    };
-    statistik_pelayanan_tertinggi: PelayananItem[];
-    statistik_pelayanan_terendah: PelayananItem[];
-    grafik_pelayanan?: GrafikPelayanan; 
+export interface PeriodeDashboard {
+  id_periode: number;
+  nama_periode: string;
+  tanggal_mulai: string;
+  tanggal_selesai: string;
 }
+
+export interface DashboardKetuaData {
+  periode: PeriodeDashboard;
+  ringkasan: RingkasanDashboard;
+  statistik_pelayanan_tertinggi: PelayananItem[];
+  statistik_pelayanan_terendah: PelayananItem[];
+  grafik_pelayanan: GrafikPelayanan;
+}
+
+export interface GrafikPelayanan {
+  labels: string[];
+  series_total_tindakan: number[];
+  series_tindakan_tervalidasi: number[];
+}
+
+export interface PeriodeItem {
+  id_periode: number;
+  nama_periode: string;
+  tanggal_mulai?: string;
+  tanggal_selesai?: string;
+}
+export type DashboardAdminData = DashboardKetuaData;
 
 export const dashboardService = {
     getUserDashboard: async (): Promise<DashboardUserData> => {
@@ -87,7 +98,7 @@ export const dashboardService = {
         return response.data.data;
     },
 
-    getKetuaDashboard: async (): Promise<DashboardKetuaData> => {
+    getKetuaDashboard: async (params?: {id_periode?: number;}): Promise<DashboardKetuaData> => {
         const token = localStorage.getItem('token');
 
         const response = await axios.get(`${API_URL}/api/ketua/dashboard`, {
@@ -95,12 +106,13 @@ export const dashboardService = {
                 Authorization: `Bearer ${token}`,
                 Accept: 'application/json',
             },
+            params,
         });
 
         return response.data.data;
     },
 
-    getAdminDashboard: async (params?: {bulan?: string; tahun?: string}): Promise<DashboardAdminData> => {
+    getAdminDashboard: async (params?: {id_periode?: number;}): Promise<DashboardAdminData> => {
         const token = localStorage.getItem('token');
 
         const response = await axios.get(`${API_URL}/api/admin/dashboard`, {
@@ -112,5 +124,16 @@ export const dashboardService = {
         });
 
         return response.data.data;
-    }
+    },
+
+    getPeriodeList: async (): Promise<PeriodeItem[]> => {
+        const token = localStorage.getItem('token');
+        const response = await axios.get(`${API_URL}/api/periode`, {
+            headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/json',
+            },
+        });
+        return response.data.data;
+        },
 };

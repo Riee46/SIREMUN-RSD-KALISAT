@@ -2,12 +2,20 @@ import React from 'react';
 import Chart from 'react-apexcharts';
 import type { ApexOptions } from 'apexcharts';
 
-interface GrafikPelayananProps {
-  bulan: string;
-  total: number;
+interface PelayananChartItem {
+  jenis_pelayanan: string;
+  total_pelayanan: string | number;
 }
 
-const GrafikPelayanan = ({ bulan, total }: GrafikPelayananProps) => {
+interface GrafikPelayananProps {
+  data: PelayananChartItem[];
+  periode?: string;
+}
+
+const GrafikPelayanan = ({ data, periode }: GrafikPelayananProps) => {
+  const categories = data.map((d) => d.jenis_pelayanan);
+  const seriesData = data.map((d) => Number(d.total_pelayanan));
+
   const options: ApexOptions = {
     chart: {
       type: 'bar',
@@ -19,18 +27,24 @@ const GrafikPelayanan = ({ bulan, total }: GrafikPelayananProps) => {
     plotOptions: {
       bar: {
         horizontal: false,
-        columnWidth: '30%',
-        borderRadius: 4,
+        columnWidth: '40%',
+        borderRadius: 0,
+        distributed: true,       
       },
     },
     colors: ['#0D5C4D'],
     dataLabels: {
       enabled: true,
       style: { fontSize: '12px', fontWeight: 'bold', colors: ['#fff'] },
+      formatter: (val: number) => `${val}`,
     },
     xaxis: {
-      categories: [bulan],
-      labels: { style: { colors: '#000', fontSize: '12px' } },
+      categories,
+      labels: {
+        style: { colors: '#000', fontSize: '11px' },
+        rotate: -15,
+        trim: false,
+      },
       axisBorder: { show: false },
       axisTicks: { show: false },
     },
@@ -43,14 +57,22 @@ const GrafikPelayanan = ({ bulan, total }: GrafikPelayananProps) => {
       strokeDashArray: 0,
       xaxis: { lines: { show: false } },
     },
-    legend: { show: false },
-    tooltip: { theme: 'light' },
+    legend: { show: false },          // matikan legend karena distributed
+    tooltip: {
+      theme: 'light',
+      y: { formatter: (val: number) => `${val} pelayanan` },
+    },
   };
 
-  const series = [{ name: 'Total Pelayanan', data: [total] }];
+  const series = [{ name: 'Total Pelayanan', data: seriesData }];
 
   return (
     <div className='w-full'>
+      {periode && (
+        <p className='text-[12px] text-gray-600 mb-2'>
+          Periode: <strong>{periode}</strong>
+        </p>
+      )}
       <Chart options={options} series={series} type='bar' width='100%' height={320} />
     </div>
   );

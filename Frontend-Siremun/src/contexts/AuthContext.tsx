@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
+import type { Dispatch, SetStateAction, ReactNode } from 'react';
 import { authService } from '../services/AuthService';
 
 interface User {
@@ -6,6 +7,8 @@ interface User {
   nama?: string;
   name?: string;
   role?: string;
+  email?: string;
+  nomor_whatsapp?: string;
   [key: string]: any;
 }
 
@@ -13,14 +16,15 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (credentials: { nip: string; password: string }) => Promise<void>;
-  logout: () => void;
   isAuthenticated: boolean;
+  setUser: Dispatch<SetStateAction<User | null>>;
+  login: (credentials: { nip: string; password: string }) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -29,9 +33,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const storedToken = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
 
-    if (storedToken) {
-      setToken(storedToken);
-    }
+    if (storedToken) setToken(storedToken);
     if (storedUser) {
       try {
         setUser(JSON.parse(storedUser));
@@ -46,10 +48,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (credentials: { nip: string; password: string }) => {
     const response = await authService.login(credentials);
     const result = response.data || response;
-    
+
     if (result && result.token) {
       setToken(result.token);
       setUser(result.user);
+      localStorage.setItem('token', result.token);
+      localStorage.setItem('user', JSON.stringify(result.user));
     }
   };
 
@@ -66,8 +70,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const isAuthenticated = !!token;
+
   return (
-    <AuthContext.Provider value={{ user, token, isLoading ,login, logout, isAuthenticated: !!token }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isLoading,
+        isAuthenticated,
+        login,
+        setUser,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -61,7 +61,7 @@ const CardLogin = () => {
             <span className='text-[#17633E] font-medium text-[12px]'>Ingat saya</span>
         </div>
         <div className='flex flex-col items-end gap-3'>
-            <Button namaBtn='Login'/>
+            <Button namaBtn='Login' loadingText='Proses...' type='submit' loading={loading}/>
             <Tautan namaTautan='Reset Password?' weightFont='semibold' textSize='text-[12px]' linkTautan='/reset-pass'/>
         </div>
         <hr className='w-full border-t my-4'/>

@@ -2,7 +2,7 @@ import React, { Suspense } from 'react'
 import Sidebar from '../../ui/organisms/Sidebar/Sidebar'
 import { Outlet } from 'react-router-dom'
 import PageLoader from '../../ui/atoms/PageLoader/PageLoader'
-import { useSidebar } from '../../../Context/SidebarContext'
+import { useSidebar } from '../../../contexts/SidebarContext'
 
 const DashboardLayout = () => {
   const { isOpen, closeSidebar } = useSidebar();

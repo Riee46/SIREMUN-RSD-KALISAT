@@ -9,7 +9,7 @@ import AdminKetuaDB from '../../ui/organisms/Dashboard AdminKetua/AdminKetuaDB'
 
 const DashboardKetua = () => {
   return (
-    <AdminKetuaDB/>
+    <AdminKetuaDB role='ketua'/>
   )
 }
 

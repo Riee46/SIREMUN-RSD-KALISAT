@@ -2,7 +2,7 @@ import React from 'react'
 import Profile from '../../atoms/Profile/Profile'
 import { Icon } from '@iconify/react'
 import ProfileMini from '../../atoms/Profile/Profile'
-import { useSidebar } from '../../../../Context/SidebarContext'
+import { useSidebar } from '../../../../contexts/SidebarContext'
 
 const Navbar = () => {
   const { toggleSidebar } = useSidebar();

@@ -5,7 +5,7 @@ import type { DropdownOption } from '../../atoms/Dropdown/Dropdown';
 
 interface PeriodeFilterProps {
   namaPeriode: string;                       // "September 2026"
-  onChange?: (bulan: string, tahun: string) => void;
+  onChange?: (idPeriode: number) => void;    // ⬅️ kirim id_periode
   disabled?: boolean;
   classname?: string;
 }
@@ -15,7 +15,16 @@ const BULAN_LIST = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
-const TAHUN_LIST = ['2024', '2025', '2026', '2027'];
+const TAHUN_LIST = ['2026', '2027'];
+
+// ⬇️ MAPPING: (bulan, tahun) → id_periode
+// sesuaikan dengan data dari backend kamu
+const PERIODE_MAP: Record<string, number> = {
+  'Juli 2026': 1,
+  'Agustus 2026': 2,
+  'September 2026': 3,
+  // tambah sesuai backend
+};
 
 const PeriodeFilter = ({
   namaPeriode,
@@ -28,11 +37,9 @@ const PeriodeFilter = ({
     return [parts[0] ?? 'September', parts[1] ?? '2026'];
   }, [namaPeriode]);
 
-  // state lokal biar dropdown langsung update walau fetch belum selesai
   const [bulan, setBulan] = useState(bulanAwal);
   const [tahun, setTahun] = useState(tahunAwal);
 
-  // sinkronkan kalau data dari API berubah
   useEffect(() => {
     setBulan(bulanAwal);
     setTahun(tahunAwal);
@@ -44,13 +51,22 @@ const PeriodeFilter = ({
   const handleBulanChange = (val: string | number) => {
     const newBulan = String(val);
     setBulan(newBulan);
-    onChange?.(newBulan, tahun);
+
+    // cari id_periode dari mapping
+    const key = `${newBulan} ${tahun}`;
+    const id = PERIODE_MAP[key];
+    if (id !== undefined) onChange?.(id);
+    else console.warn(`Periode "${key}" tidak ada di mapping`);
   };
 
   const handleTahunChange = (val: string | number) => {
     const newTahun = String(val);
     setTahun(newTahun);
-    onChange?.(bulan, newTahun);
+
+    const key = `${bulan} ${newTahun}`;
+    const id = PERIODE_MAP[key];
+    if (id !== undefined) onChange?.(id);
+    else console.warn(`Periode "${key}" tidak ada di mapping`);
   };
 
   return (

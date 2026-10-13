@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Formfield from '../../molecules/FormField/Formfield'
 import Button from '../../atoms/Button'
 import Tautan from '../../atoms/Tautan'
+import { authService } from '../../../../services/AuthService';
 
 interface CardResetProps {
     onSubmitPhone: (phone : string) => void; 
@@ -10,24 +11,45 @@ interface CardResetProps {
 const CardReset = ({onSubmitPhone}: CardResetProps) => {
     const [phone, setPhone] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if(!phone.trim()) {
-            setErrorMessage('Nomor Wa wajib diisi!')
-            return;
-        }
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
 
-        setErrorMessage('');
-        onSubmitPhone(phone);
+    if (!phone.trim()) {
+      setErrorMessage('Nomor WA wajib diisi!');
+      return;
     }
+
+    setErrorMessage('');
+    setIsSubmitting(true);
+
+    try {
+      await authService.forgotPassword({ nomor_whatsapp: phone });
+      onSubmitPhone(phone);
+    } catch (err: any) {
+      setErrorMessage(
+        err.response?.data?.message || 'Gagal mengirim OTP. Coba lagi.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (errorMessage) {
+        const timer = setTimeout(() => setErrorMessage(''), 3000);
+        return () => clearTimeout(timer);
+    }
+    }, [errorMessage]);
+
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit}className='bg-white p-15 rounded-2xl'>
         <div className='text-center'>
             <h1 className='text-[28px] font-semibold text-[#17633E]'>Lupa Password?</h1>
             <h4 className='font-light text-[9px]'>Masukkan No. WhatsApp yang telah terdaftar</h4>
         </div>
-        <hr className='mb-6'/>
+        <hr className='mb-20'/>
         {errorMessage && (
                 <div className='bg-red-50 border border-red-200 text-red-600 px-2.5 py-1.5 rounded-md text-[11px] mb-3 text-center'>
                     {errorMessage}
@@ -35,9 +57,9 @@ const CardReset = ({onSubmitPhone}: CardResetProps) => {
             )}
         <div className=''>
             <Formfield placeholder='Masukkan No. WhatsApp (Ex: 08xxxxxxxx)' namaLabel='No. WhatsApp' value={phone} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPhone(e.target.value)}/>
-            <Button namaBtn='Kirim Kode OTP' type='submit'/>
+            <Button namaBtn='Kirim Kode OTP' type='submit' loading={isSubmitting} loadingText='Mengirim OTP...'/>
         </div>
-        <hr className='mt-8'/>
+        <hr className='mt-20'/>
         <div className='text-center text-[12px] mt-5'>
             <Tautan namaTautan='Butuh Bantuan? Hubungi Admin'/>
         </div>

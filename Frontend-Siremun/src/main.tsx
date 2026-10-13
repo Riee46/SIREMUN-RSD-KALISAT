@@ -5,7 +5,7 @@ import Gateway from './Gateway.tsx'
 import { Router, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import routes from './routes/Route.tsx'
 import { AuthProvider } from './contexts/AuthContext.tsx'
-import { SidebarProvider } from './Context/SidebarContext.tsx'
+import { SidebarProvider } from './contexts/SidebarContext.tsx'
 
 const router = createBrowserRouter(routes);
 
