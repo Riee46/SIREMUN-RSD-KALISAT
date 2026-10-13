@@ -127,25 +127,22 @@ class DashboardController extends Controller
             ? PeriodeRemunerasi::find($idPeriodeParam)
             : PeriodeRemunerasi::latest('id_periode')->first();
 
-        // 1. Query Agregasi Statistik Pelayanan
+        // 1. Agregasi Total Pelayanan berdasarkan 5 Jenis Pelayanan Sesuai Pedoman
         $queryStatistik = Pelayanan::select(
-            'pelayanan.id_pegawai',
-            'pegawai.nama_pegawai',
-            'pelayanan.jenis_tindakan',
-            DB::raw('SUM(pelayanan.jumlah_tindakan) as total_pelayanan')
+            'jenis_tindakan as jenis_pelayanan',
+            DB::raw('SUM(jumlah_tindakan) as total_pelayanan')
         )
-            ->join('pegawai', 'pelayanan.id_pegawai', '=', 'pegawai.id_pegawai')
-            ->when($periode, fn($q) => $q->where('pelayanan.id_periode', $periode->id_periode))
-            ->groupBy('pelayanan.id_pegawai', 'pegawai.nama_pegawai', 'pelayanan.jenis_tindakan');
+            ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
+            ->groupBy('jenis_tindakan');
 
+        // Urutan Pelayanan Tertinggi
         $pelayananTertinggi = (clone $queryStatistik)
             ->orderByDesc('total_pelayanan')
-            ->limit(5)
             ->get();
 
+        // Urutan Pelayanan Terendah
         $pelayananTerendah = (clone $queryStatistik)
             ->orderBy('total_pelayanan', 'asc')
-            ->limit(5)
             ->get();
 
         // 2. Data Tren Grafik Pelayanan Rumah Sakit (Untuk grafik di dashboard FE)
@@ -171,7 +168,7 @@ class DashboardController extends Controller
                 ] : null,
                 'ringkasan' => [
                     'total_pelayanan_rumah_sakit' => (int) $totalPelayananPeriode,
-                    'total_tenaga_medis' => 3,
+                    'total_kategori_pelayanan' => 5,
                 ],
                 'statistik_pelayanan_tertinggi' => $pelayananTertinggi,
                 'statistik_pelayanan_terendah' => $pelayananTerendah,

@@ -142,8 +142,8 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Kirim kode OTP untuk pemulihan password",
-                "description": "Endpoint: Request OTP (Forgot Password)",
+                "summary": "Kirim kode OTP untuk pemulihan password via Nomor WhatsApp",
+                "description": "Endpoint: Request OTP (Forgot Password via Nomor WhatsApp)",
                 "operationId": "67bad25ccbed791eaca929cf53a00184",
                 "requestBody": {
                     "required": true,
@@ -151,12 +151,12 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "nip"
+                                    "nomor_whatsapp"
                                 ],
                                 "properties": {
-                                    "nip": {
+                                    "nomor_whatsapp": {
                                         "type": "string",
-                                        "example": "199001012022031001"
+                                        "example": "081234567891"
                                     }
                                 },
                                 "type": "object"
@@ -169,7 +169,7 @@
                         "description": "Kode OTP berhasil diterbitkan"
                     },
                     "422": {
-                        "description": "NIP tidak ditemukan"
+                        "description": "Nomor WhatsApp tidak terdaftar"
                     }
                 }
             }
@@ -179,8 +179,8 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Validasi kode OTP 6 digit",
-                "description": "Endpoint: Verify OTP",
+                "summary": "Validasi kode OTP 6 digit menggunakan Nomor WhatsApp",
+                "description": "Endpoint: Verify OTP (via Nomor WhatsApp)",
                 "operationId": "bc04c6f8bfd72cd0bf50b8fabbb6ad84",
                 "requestBody": {
                     "required": true,
@@ -188,13 +188,13 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "nip",
+                                    "nomor_whatsapp",
                                     "otp_code"
                                 ],
                                 "properties": {
-                                    "nip": {
+                                    "nomor_whatsapp": {
                                         "type": "string",
-                                        "example": "199001012022031001"
+                                        "example": "081234567891"
                                     },
                                     "otp_code": {
                                         "type": "string",

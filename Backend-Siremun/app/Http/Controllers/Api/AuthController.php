@@ -113,31 +113,31 @@ class AuthController extends Controller
     }
 
     /**
-     * Permintaan Kode OTP (Lupa Password)
+     * Permintaan Kode OTP (Lupa Password via Nomor WhatsApp)
      */
     public function forgotPassword(Request $request)
     {
         $request->validate([
-            'nip' => 'required|string|exists:akun,nip',
+            'nomor_whatsapp' => 'required|string|exists:akun,nomor_whatsapp',
         ], [
-            'nip.required' => 'NIP wajib diisi.',
-            'nip.exists' => 'NIP tidak terdaftar dalam sistem.',
+            'nomor_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
+            'nomor_whatsapp.exists' => 'Nomor WhatsApp tidak terdaftar dalam sistem.',
         ]);
 
-        $user = Akun::where('nip', $request->nip)->first();
+        $user = Akun::where('nomor_whatsapp', $request->nomor_whatsapp)->first();
 
         // Buat 6 digit kode OTP acak
         $otpCode = (string) random_int(100000, 999999);
         $expiresAt = Carbon::now()->addMinutes(10);
 
-        // Batalkan OTP aktif sebelumnya milik user ini
-        OtpVerification::where('nip', $user->nip)
+        // Hapus/batalkan OTP aktif sebelumnya untuk nomor ini
+        OtpVerification::where('nomor_whatsapp', $user->nomor_whatsapp)
             ->where('is_used', false)
             ->delete();
 
         // Simpan OTP baru ke database
         OtpVerification::create([
-            'nip' => $user->nip,
+            'nomor_whatsapp' => $user->nomor_whatsapp,
             'otp_code' => $otpCode,
             'expires_at' => $expiresAt,
             'is_used' => false,
@@ -145,11 +145,10 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Kode OTP berhasil dibuat dan dikirim ke nomor WhatsApp terdaftar.',
+            'message' => 'Kode OTP berhasil dibuat dan dikirim ke nomor WhatsApp.',
             'data' => [
-                'nip' => $user->nip,
-                'nomor_whatsapp' => Str::mask($user->nomor_whatsapp ?? '08xxxxxxxxxx', '*', 4, -3),
-                'otp_code_dev' => $otpCode,
+                'nomor_whatsapp' => Str::mask($user->nomor_whatsapp, '*', 4, -3),
+                'otp_code_dev' => $otpCode, // Untuk mempermudah pengujian di FE
                 'expires_at' => $expiresAt->toIso8601String(),
             ]
         ], 200);
@@ -161,15 +160,16 @@ class AuthController extends Controller
     public function verifyOtp(Request $request)
     {
         $request->validate([
-            'nip' => 'required|string|exists:akun,nip',
+            'nomor_whatsapp' => 'required|string|exists:akun,nomor_whatsapp',
             'otp_code' => 'required|string|size:6',
         ], [
-            'nip.required' => 'NIP wajib diisi.',
+            'nomor_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
+            'nomor_whatsapp.exists' => 'Nomor WhatsApp tidak terdaftar.',
             'otp_code.required' => 'Kode OTP wajib diisi.',
             'otp_code.size' => 'Kode OTP harus berupa 6 digit angka.',
         ]);
 
-        $otpRecord = OtpVerification::where('nip', $request->nip)
+        $otpRecord = OtpVerification::where('nomor_whatsapp', $request->nomor_whatsapp)
             ->where('otp_code', $request->otp_code)
             ->where('is_used', false)
             ->where('expires_at', '>', Carbon::now())
@@ -224,7 +224,7 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = Akun::where('nip', $otpRecord->nip)->first();
+        $user = Akun::where('nomor_whatsapp', $otpRecord->nomor_whatsapp)->first();
         if (!$user) {
             return response()->json([
                 'status' => 'error',

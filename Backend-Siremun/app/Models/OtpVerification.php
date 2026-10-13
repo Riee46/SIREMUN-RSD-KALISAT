@@ -13,7 +13,7 @@ class OtpVerification extends Model
     protected $primaryKey = 'id_otp';
 
     protected $fillable = [
-        'nip',
+        'nomor_whatsapp',
         'otp_code',
         'reset_token',
         'expires_at',

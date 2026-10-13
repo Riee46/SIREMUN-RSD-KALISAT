@@ -97,24 +97,24 @@ class OpenApiSpec
     }
 
     /**
-     * Endpoint: Request OTP (Forgot Password)
+     * Endpoint: Request OTP (Forgot Password via Nomor WhatsApp)
      */
     #[OA\Post(
         path: "/api/auth/forgot-password",
-        summary: "Kirim kode OTP untuk pemulihan password",
+        summary: "Kirim kode OTP untuk pemulihan password via Nomor WhatsApp",
         tags: ["Authentication"],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ["nip"],
+                required: ["nomor_whatsapp"],
                 properties: [
-                    new OA\Property(property: "nip", type: "string", example: "199001012022031001")
+                    new OA\Property(property: "nomor_whatsapp", type: "string", example: "081234567891")
                 ]
             )
         ),
         responses: [
             new OA\Response(response: 200, description: "Kode OTP berhasil diterbitkan"),
-            new OA\Response(response: 422, description: "NIP tidak ditemukan")
+            new OA\Response(response: 422, description: "Nomor WhatsApp tidak terdaftar")
         ]
     )]
     public function authForgotPassword()
@@ -122,18 +122,18 @@ class OpenApiSpec
     }
 
     /**
-     * Endpoint: Verify OTP
+     * Endpoint: Verify OTP (via Nomor WhatsApp)
      */
     #[OA\Post(
         path: "/api/auth/verify-otp",
-        summary: "Validasi kode OTP 6 digit",
+        summary: "Validasi kode OTP 6 digit menggunakan Nomor WhatsApp",
         tags: ["Authentication"],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ["nip", "otp_code"],
+                required: ["nomor_whatsapp", "otp_code"],
                 properties: [
-                    new OA\Property(property: "nip", type: "string", example: "199001012022031001"),
+                    new OA\Property(property: "nomor_whatsapp", type: "string", example: "081234567891"),
                     new OA\Property(property: "otp_code", type: "string", example: "123456")
                 ]
             )
