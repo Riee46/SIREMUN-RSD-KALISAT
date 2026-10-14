@@ -27,6 +27,8 @@ class UpdateProfileRequest extends FormRequest
             'nomor_whatsapp' => [
                 'required',
                 'string',
+                'min:10',
+                'max:15',
                 Rule::unique('akun', 'nomor_whatsapp')->ignore($userId, 'id_akun'),
             ],
             'password_lama' => [
@@ -37,7 +39,9 @@ class UpdateProfileRequest extends FormRequest
             'password_baru' => [
                 'nullable',
                 'string',
+                'min:6',
                 'confirmed',
+                'different:password_lama', // Menolak jika password_baru sama persis dengan password_lama
             ],
         ];
     }
@@ -45,23 +49,28 @@ class UpdateProfileRequest extends FormRequest
     public function messages(): array
     {
         return [
-            // Alternatif 3: Nomor WA / Email Kosong
+            // Alternatif: Nomor WA / Email Kosong
             'email.required' => 'Nomor WhatsApp/Email tidak boleh kosong!',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email ini sudah digunakan oleh akun lain.',
             'nomor_whatsapp.required' => 'Nomor WhatsApp/Email tidak boleh kosong!',
+            'nomor_whatsapp.min' => 'Nomor WhatsApp tidak valid. Gunakan 10-15 digit.',
+            'nomor_whatsapp.max' => 'Nomor WhatsApp tidak valid. Gunakan 10-15 digit.',
             'nomor_whatsapp.unique' => 'Nomor WhatsApp ini sudah digunakan oleh akun lain.',
 
-            // Alternatif 1: Password lama tidak diisi saat ingin ganti password
+            // Alternatif 1: Password lama kosong saat password baru diisi
             'password_lama.required_with' => 'Password lama wajib diisi untuk konfirmasi.',
 
             // Alternatif 4: Password baru tidak sama dengan konfirmasi
             'password_baru.confirmed' => 'Password baru dan konfirmasi password tidak sama.',
+
+            // Alternatif 5 (Alur Baru STR): Password baru tidak boleh sama dengan password lama
+            'password_baru.different' => 'Password baru tidak boleh sama dengan Password lama.',
         ];
     }
 
     /**
-     * Format respon error agar seragam dengan controller (HTTP 422)
+     * Format respon galat agar seragam ditangkap frontend
      */
     protected function failedValidation(Validator $validator)
     {

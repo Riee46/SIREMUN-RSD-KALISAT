@@ -83,7 +83,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // 1. ALTERNATIF 1: Password baru diisi, tetapi password lama kosong
+        // 1. ALTERNATIF 1: Password baru diisi tetapi password lama kosong
         if ($request->filled('password_baru') && !$request->filled('password_lama')) {
             return response()->json([
                 'status' => 'error',
@@ -91,9 +91,9 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // 2. ALTERNATIF 2: Password lama diisi (apapun isinya, acak maupun benar)
+        // 2. Jika kolom password_lama diisi
         if ($request->filled('password_lama')) {
-            // Langsung periksa kecocokan ke database
+            // ALTERNATIF 2: Cek kecocokan password lama dengan kata sandi saat ini di database
             if (!Hash::check($request->password_lama, $user->password)) {
                 return response()->json([
                     'status' => 'error',
@@ -101,13 +101,21 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            // Jika password lama BENAR dan ada password baru yang diinputkan
+            // ALTERNATIF 5 (ALUR BARU STR): Password baru tidak boleh sama dengan password lama/saat ini
             if ($request->filled('password_baru')) {
+                if (Hash::check($request->password_baru, $user->password)) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Password baru tidak boleh sama dengan Password lama.'
+                    ], 422);
+                }
+
+                // Jika lolos semua validasi, update kata sandi
                 $user->password = Hash::make($request->password_baru);
             }
         }
 
-        // 3. Simpan perubahan profil kontak (Email & Nomor WA)
+        // 3. Simpan pembaruan informasi kontak (Email & Nomor WhatsApp)
         $user->email = $request->email;
         $user->nomor_whatsapp = $request->nomor_whatsapp;
         $user->save();
