@@ -70,8 +70,8 @@ const PeriodeFilter = ({
   };
 
   return (
-    <div className={`flex items-center gap-3 ${classname}`}>
-      <Label namaLabel="Periode : " classname='font-bold text-[14px]' />
+    <div className={`flex items-center gap-3 ${classname} bg-white p-3 rounded-xl border-[#CCFBF1]`}>
+      <Label namaLabel="Periode: " classname='font-bold text-[12px] text-[#64748B]' />
 
       <Dropdown
         options={bulanOptions}

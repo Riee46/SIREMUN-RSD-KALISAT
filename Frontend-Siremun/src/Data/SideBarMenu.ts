@@ -27,7 +27,7 @@ export const sideBarMenuItems: sideBarMenuItem[] = [
         label: "Riwayat",
         path: "/Riwayat",
         icon: "carbon:execution-history",
-        allowedRoles: ["user"]
+        allowedRoles: []
     },
     {
         id: "laporan",
@@ -40,7 +40,7 @@ export const sideBarMenuItems: sideBarMenuItem[] = [
         id: "profile",
         label: "Profile",
         path: "/Profile",
-        icon: "healthicons:ui-user-profile",
+        icon: "la:id-card-alt",
         allowedRoles:["user", "ketua_remunerasi", "super_admin"]
     },
     {

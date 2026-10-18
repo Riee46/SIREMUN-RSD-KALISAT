@@ -1,18 +1,22 @@
 import React from 'react'
 import Label from '../../atoms/Label';
+import { Icon } from '@iconify/react';
 
 interface ProfileBoxProps {
     namaLabel?: string;
     dataLabel?: string;
+    warnaBg?: string;
+    icon?: string;
 }
 
-const ProfileBox = ({namaLabel, dataLabel}: ProfileBoxProps) => {
+const ProfileBox = ({namaLabel, dataLabel, warnaBg = "bg-[#F8FAFC]", icon}: ProfileBoxProps) => {
   return (
-    <div className='bg-[#F8D7F0] py-[12px] pt-[16px] rounded-[10px] border'>
-        <div className='mx-13 flex justify-between'>
-            <Label namaLabel={namaLabel} classname='font-semibold text-[13px]'/>
-            <Label namaLabel={dataLabel}/>
-        </div>
+    <div className='font-inter font-semibold'>
+      <Label namaLabel={namaLabel} classname='text-[#475569] text-[14px]'/>
+      <div className={`${warnaBg} p-4 rounded-xl border border-[#E2E8F0CC] flex justify-between items-center`}>
+        <Label namaLabel={dataLabel} classname='text-[#1E293B]'/>
+        <Icon icon={icon || ""} className='w-5 h-5 text-[#94A3B8]'/>
+      </div>
     </div>
   )
 }

@@ -11,12 +11,14 @@ interface UserCardProps {
 const UserCard = ({icon}: UserCardProps) => {
     const {user} = useAuth();
   return (
-    <div className='bg-[#89C5C0] mt-[60px] rounded-[10px] px-5 py-5'>
-        <div className='flex justify-items-center items-center'>
-            <Icon icon={icon || ""} className='w-[70px] h-[50px]'/>
-            <div className='font-bold text-[12px] text-center'>
-                <h3>Welcome, {user?.nama}</h3>
-                <h4 className='text-[#5D6665] font-medium'>{user?.role}</h4>
+    <div className='bg-[#F0F3FF] mt-[60px] rounded-[10px] px-5 py-5 flex mb-[23px]'>
+        <Icon icon={icon || ""} className='w-[70px] h-[50px]'/>
+        <div className='flex flex-col items-center'>
+            <div className=''>
+                <h3 className='font-jakarta font-semibold'>{user?.nama}</h3>
+            </div>
+            <div className='bg-[#9BF2BB] rounded-xl p-1'>
+                <h4 className='text-[#107145] font-medium font-inter text-[11px]'>{user?.jabatan}</h4>
             </div>
         </div>
     </div>

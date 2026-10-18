@@ -38,7 +38,7 @@ const Button = ({
       onClick={onClick}
       className={`${classname ?? ''} ${bg} ${textColor}
                   w-full flex items-center justify-center gap-2
-                  h-[38px] px-4 font-semibold rounded-lg border
+                  h-[38px] px-4 font-semibold rounded-lg
                   text-[12px] cursor-pointer transition-opacity
                   disabled:opacity-60 disabled:cursor-not-allowed`}
     >

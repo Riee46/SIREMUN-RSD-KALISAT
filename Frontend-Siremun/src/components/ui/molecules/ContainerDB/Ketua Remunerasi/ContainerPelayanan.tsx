@@ -14,7 +14,7 @@ const ContainerPelayanan = ({namaLabel, dataPelayanan, children} : PelayananProp
   return (
     <div>
         <div>
-            <Label namaLabel={namaLabel} classname='font-bold text-[14px] text-center'/>
+            <Label namaLabel={namaLabel} classname='font-bold text-[14px]'/>
             <div>
                 {children}
             </div>

@@ -27,8 +27,8 @@ const Dropdown = ({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange?.(e.target.value)}
-        className={`bg-[#C77DD6] text-black text-[13px] font-medium rounded-lg
-                    pl-4 pr-8 py-1
+        className={`bg-[#F8FAFC] text-black text-[13px] font-medium rounded-lg
+                    pl-4 pr-8 py-1 border border-[#E2E8F0]
                     outline-none cursor-pointer appearance-none
                     disabled:opacity-50 disabled:cursor-not-allowed
                     ${classname}`}

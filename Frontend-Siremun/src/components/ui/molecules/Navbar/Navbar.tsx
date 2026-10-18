@@ -8,7 +8,7 @@ const Navbar = () => {
   const { toggleSidebar } = useSidebar();
   return (
     <div>
-        <nav className='flex justify-items-center items-center justify-between border-b-2 pb-3'>
+        <nav className='sticky top-0 z-30 h-[64px] pb-3 flex items-center justify-between backdrop-blur bg-[#F8FAFCCC]'>
             <div>
                 <Icon icon={"iconamoon:menu-burger-horizontal-duotone"} className='w-[40px] h-[40px] cursor-pointer' onClick={toggleSidebar}/>
             </div>

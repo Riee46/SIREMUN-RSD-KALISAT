@@ -4,12 +4,12 @@ import teksrsdkalisat from '../../../../../../assets/teksRSDKalisat.png'
 
 const SiremunCardLogo = () => {
   return (
-    <div className='bg-[#89C5C0] flex flex-col justify-items-center items-center w-[300px] rounded-[30px] mt-[30px]'>
-        <div className='flex justify-items-center items-center gap-5'>
+    <div className=''>
+        <div className='flex items-center justify-items-center mt-5 font-medium'>
             <img src={logorsdkalisat} alt="logo kalisat" className='w-[59px]'/>
-            <div className='text-center'>
-                <h1 className='font-bold text-[20px]'>SIREMUN</h1>
-                <img src={teksrsdkalisat} alt="teks kalisat" className='w-[120px]'/>
+            <div className=''>
+                <h1 className='font-jakarta text-[16px] font-semibold'>SIREMUN</h1>
+                <h1 className='font-inter text-[#3C4947]'>RSD Kalisat Jember</h1>
             </div>
         </div>
     </div>
