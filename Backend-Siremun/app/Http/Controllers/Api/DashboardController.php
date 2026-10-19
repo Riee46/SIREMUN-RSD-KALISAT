@@ -148,22 +148,25 @@ class DashboardController extends Controller
         $totalPelayanan = (int) $queryPelayanan->sum('jumlah_tindakan');
         $totalPasien = (int) $queryPelayanan->sum('jumlah_pasien');
 
-        // 3. Pelayanan Tertinggi & Terendah Berdasarkan Jenis Tindakan
-        $statistikTindakan = Pelayanan::select('jenis_tindakan', DB::raw('SUM(jumlah_tindakan) as total_tindakan'))
+        // 3. Ambil Daftar Seluruh Pelayanan Berdasarkan Kuantitas Tindakan (Bentuk Array/List)
+        $queryStatistik = Pelayanan::select(
+            'jenis_tindakan',
+            'sumber_data as kategori',
+            DB::raw('SUM(jumlah_tindakan) as total_pelayanan'),
+            DB::raw('SUM(jumlah_pasien) as total_pasien')
+        )
             ->where('id_periode', $periodeAktif->id_periode)
-            ->groupBy('jenis_tindakan')
-            ->orderBy('total_tindakan', 'desc')
+            ->groupBy('jenis_tindakan', 'sumber_data');
+
+        // List Array Lengkap (Diurutkan dari Tertinggi ke Terendah)
+        $pelayananTertinggiList = (clone $queryStatistik)
+            ->orderByDesc('total_pelayanan')
             ->get();
 
-        $pelayananTertinggi = $statistikTindakan->first() ? [
-            'jenis_tindakan' => $statistikTindakan->first()->jenis_tindakan,
-            'total' => (int) $statistikTindakan->first()->total_tindakan,
-        ] : null;
-
-        $pelayananTerendah = ($statistikTindakan->count() > 1) ? [
-            'jenis_tindakan' => $statistikTindakan->last()->jenis_tindakan,
-            'total' => (int) $statistikTindakan->last()->total_tindakan,
-        ] : $pelayananTertinggi;
+        // List Array Lengkap (Diurutkan dari Terendah ke Tertinggi)
+        $pelayananTerendahList = (clone $queryStatistik)
+            ->orderBy('total_pelayanan', 'asc')
+            ->get();
 
         // 4. Data Distribusi Grafik Kategori (5 Layanan Utama)
         $kategoriList = ['Rawat Jalan', 'Rawat Inap', 'Operasi', 'Anestesi', 'Pelayanan Khusus'];
@@ -180,7 +183,7 @@ class DashboardController extends Controller
             ];
         }
 
-        // 5. Tren Pelayanan Bulanan (Grafik Multi-Periode untuk Sumbu X & Y Frontend)
+        // 5. Tren Pelayanan Bulanan (Grafik Multi-Periode)
         $trenBulanan = PeriodeRemunerasi::orderBy('id_periode', 'asc')
             ->take(6)
             ->get()
@@ -196,23 +199,43 @@ class DashboardController extends Controller
             'status' => 'success',
             'message' => "Data dashboard {$roleTitle} berhasil dimuat",
             'data' => [
-                'periode_terpilih' => [
+                'periode' => [
                     'id_periode' => $periodeAktif->id_periode,
                     'nama_periode' => $periodeAktif->nama_periode,
                     'tanggal_mulai' => $periodeAktif->tanggal_mulai,
                     'tanggal_selesai' => $periodeAktif->tanggal_selesai,
                 ],
+                'periode_terpilih' => [
+                    'id_periode' => $periodeAktif->id_periode,
+                    'nama_periode' => $periodeAktif->nama_periode,
+                ],
                 'ringkasan' => [
                     'total_pelayanan' => $totalPelayanan,
+                    'total_pelayanan_rumah_sakit' => $totalPelayanan,
                     'total_pasien' => $totalPasien,
-                    'pelayanan_tertinggi' => $pelayananTertinggi,
-                    'pelayanan_terendah' => $pelayananTerendah,
+                    'total_kategori_pelayanan' => count($kategoriList),
+                    // Menyediakan objek tunggal peringkat 1
+                    'pelayanan_tertinggi' => $pelayananTertinggiList->first() ? [
+                        'jenis_tindakan' => $pelayananTertinggiList->first()->jenis_tindakan,
+                        'total' => (int) $pelayananTertinggiList->first()->total_pelayanan,
+                    ] : null,
+                    'pelayanan_terendah' => $pelayananTerendahList->first() ? [
+                        'jenis_tindakan' => $pelayananTerendahList->first()->jenis_tindakan,
+                        'total' => (int) $pelayananTerendahList->first()->total_pelayanan,
+                    ] : null,
                 ],
+                // Kembalikan Array/List Lengkap agar komponen tabel/list frontend kembali terisi semua
+                'statistik_pelayanan_tertinggi' => $pelayananTertinggiList,
+                'statistik_pelayanan_terendah' => $pelayananTerendahList,
                 'grafik' => [
                     'labels' => $trenBulanan->pluck('nama_periode'),
                     'series_tren' => $trenBulanan->pluck('total_pelayanan'),
                     'distribusi_kategori' => $distribusiKategori,
                     'tren_bulanan' => $trenBulanan
+                ],
+                'grafik_pelayanan' => [
+                    'labels' => $trenBulanan->pluck('nama_periode'),
+                    'series_total_tindakan' => $trenBulanan->pluck('total_pelayanan'),
                 ]
             ]
         ], 200);
