@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 class DashboardController extends Controller
 {
     /**
-     * Ambil Daftar Seluruh Periode (Untuk Dropdown / Navigasi Bulan di Frontend)
+     * Ambil Daftar Seluruh Periode (Untuk Selector / Navigasi Bulan di Frontend)
      */
     public function listPeriode()
     {
@@ -36,41 +36,42 @@ class DashboardController extends Controller
     public function userDashboard(Request $request)
     {
         $user = $request->user()->load('pegawai');
-        $idPegawai = $user->id_pegawai ?? 'PEG-001';
+        $idPegawai = $user->id_pegawai ?? $user->pegawai?->id_pegawai;
 
         $idPeriodeParam = $request->query('id_periode');
         $periode = $idPeriodeParam
             ? PeriodeRemunerasi::find($idPeriodeParam)
             : PeriodeRemunerasi::latest('id_periode')->first();
 
-        // 1. Data Informasi Pegawai
+        // 1. Data Informasi Pegawai SIMPEG
         $infoPegawai = [
-            'nama' => $user->pegawai?->nama_pegawai ?? 'dr. Budi Santoso, Sp.A',
+            'id_pegawai' => $idPegawai,
+            'nama' => $user->pegawai?->nama_pegawai ?? 'Tenaga Medis',
+            'nik' => $user->nik,
             'nip' => $user->nip,
-            'no_hp' => $user->nomor_whatsapp ?? '081234567891',
-            'email' => $user->email ?? 'budi@rsdkalisat.com',
-            'jenis_kelamin' => 'Laki-Laki',
-            'profesi' => $user->pegawai?->profesi ?? 'Dokter Spesialis Anak',
+            'no_hp' => $user->nomor_whatsapp,
+            'email' => $user->email,
+            'profesi' => $user->pegawai?->profesi ?? '-',
             'jabatan' => $user->pegawai?->jabatan ?? 'Tenaga Medis',
-            'unit_kerja' => $user->pegawai?->unit_kerja ?? 'Poli Anak',
-            'masa_kerja' => '4 Tahun 7 Bulan',
+            'unit_kerja' => $user->pegawai?->unit_kerja ?? '-',
         ];
 
-        // 2. Data Detail Tindakan Berdasarkan Periode Terpilih
-        $tindakanValid = Pelayanan::where('id_pegawai', $idPegawai)
-            ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
-            ->where('status_validasi', 'valid')
-            ->sum('jumlah_tindakan');
+        // 2. Data Pelayanan & Tindakan Berdasarkan Periode Terpilih
+        $queryTindakan = Pelayanan::where('id_pegawai', $idPegawai)
+            ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode));
 
-        $totalTindakan = (int) $tindakanValid;
+        $totalTindakan = (int) $queryTindakan->sum('jumlah_tindakan');
+        $totalPasien = (int) $queryTindakan->sum('jumlah_pasien');
+        $daftarTindakan = $queryTindakan->get();
 
         $detailTindakan = [
-            'persentase_capaian' => $totalTindakan > 15 ? 85 : 75,
+            'total_tindakan' => $totalTindakan,
+            'total_pasien' => $totalPasien,
             'status_tindakan' => [
-                'terverifikasi' => $totalTindakan,
-                'menunggu_verifikasi' => 3,
-                'perlu_perbaikan' => 1,
-            ]
+                'tervalidasi' => (int) (clone $queryTindakan)->where('status_validasi', 'valid')->sum('jumlah_tindakan'),
+                'menunggu_validasi' => (int) (clone $queryTindakan)->where('status_validasi', 'pending')->sum('jumlah_tindakan'),
+            ],
+            'rincian_tindakan' => $daftarTindakan
         ];
 
         // 3. Rincian Remunerasi Sesuai Periode Terpilih
@@ -90,29 +91,19 @@ class DashboardController extends Controller
             'total_bruto' => $totalBruto,
             'total_pajak' => $totalPajak,
             'status_perhitungan' => $remunerasi?->status_perhitungan ?? 'belum_ada',
-            'komponen' => [
-                'tunjangan_kinerja' => (int) ($totalDiterima * 0.6),
-                'tunjangan_kehadiran' => (int) ($totalDiterima * 0.2),
-                'tunjangan_jabatan' => (int) ($totalDiterima * 0.1),
-                'tunjangan_lainnya' => (int) ($totalDiterima * 0.1),
-            ]
-        ];
-
-        // 4. Data Tren Grafik Kinerja Dokter
-        $grafikKinerja = [
-            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
-            'series_target' => [15, 15, 16, 16, 17, 17, 18, 18, 18],
-            'series_capaian' => [14, 15, 17, 16, 18, 17, 16, 18, 19],
         ];
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Data Dashboard User berhasil dimuat',
+            'message' => 'Data Dashboard Tenaga Medis berhasil dimuat',
             'data' => [
                 'pegawai' => $infoPegawai,
+                'periode_terpilih' => $periode ? [
+                    'id_periode' => $periode->id_periode,
+                    'nama_periode' => $periode->nama_periode,
+                ] : null,
                 'detail_tindakan' => $detailTindakan,
                 'rincian_remunerasi' => $rincianRemunerasi,
-                'grafik_kinerja' => $grafikKinerja,
             ]
         ], 200);
     }
@@ -122,59 +113,7 @@ class DashboardController extends Controller
      */
     public function ketuaDashboard(Request $request)
     {
-        $idPeriodeParam = $request->query('id_periode');
-        $periode = $idPeriodeParam
-            ? PeriodeRemunerasi::find($idPeriodeParam)
-            : PeriodeRemunerasi::latest('id_periode')->first();
-
-        // 1. Agregasi Total Pelayanan berdasarkan 5 Jenis Pelayanan Sesuai Pedoman
-        $queryStatistik = Pelayanan::select(
-            'jenis_tindakan as jenis_pelayanan',
-            DB::raw('SUM(jumlah_tindakan) as total_pelayanan')
-        )
-            ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
-            ->groupBy('jenis_tindakan');
-
-        // Urutan Pelayanan Tertinggi
-        $pelayananTertinggi = (clone $queryStatistik)
-            ->orderByDesc('total_pelayanan')
-            ->get();
-
-        // Urutan Pelayanan Terendah
-        $pelayananTerendah = (clone $queryStatistik)
-            ->orderBy('total_pelayanan', 'asc')
-            ->get();
-
-        // 2. Data Tren Grafik Pelayanan Rumah Sakit (Untuk grafik di dashboard FE)
-        $grafikPelayanan = [
-            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
-            'series_total_tindakan' => [65, 70, 72, 75, 78, 80, 82, 85, 88],
-            'series_tindakan_tervalidasi' => [60, 68, 70, 72, 75, 77, 80, 82, 85],
-        ];
-
-        // 3. Ringkasan Total Pelayanan di Periode Terpilih
-        $totalPelayananPeriode = Pelayanan::when($periode, fn($q) => $q->where('id_periode', $periode->id_periode))
-            ->sum('jumlah_tindakan');
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Data Dashboard Ketua Remunerasi berhasil dimuat',
-            'data' => [
-                'periode' => $periode ? [
-                    'id_periode' => $periode->id_periode,
-                    'nama_periode' => $periode->nama_periode,
-                    'tanggal_mulai' => $periode->tanggal_mulai,
-                    'tanggal_selesai' => $periode->tanggal_selesai,
-                ] : null,
-                'ringkasan' => [
-                    'total_pelayanan_rumah_sakit' => (int) $totalPelayananPeriode,
-                    'total_kategori_pelayanan' => 5,
-                ],
-                'statistik_pelayanan_tertinggi' => $pelayananTertinggi,
-                'statistik_pelayanan_terendah' => $pelayananTerendah,
-                'grafik_pelayanan' => $grafikPelayanan,
-            ]
-        ], 200);
+        return $this->getStatistikPelayananDashboard($request, 'Ketua Remunerasi');
     }
 
     /**
@@ -182,6 +121,100 @@ class DashboardController extends Controller
      */
     public function superAdminDashboard(Request $request)
     {
-        return $this->ketuaDashboard($request);
+        return $this->getStatistikPelayananDashboard($request, 'Super Admin');
+    }
+
+    /**
+     * Logika Agregasi Data Pelayanan & Grafik (Ketua Remunerasi & Super Admin)
+     */
+    private function getStatistikPelayananDashboard(Request $request, string $roleTitle)
+    {
+        // 1. Tentukan Periode Aktif
+        $idPeriode = $request->query('id_periode');
+        $periodeAktif = $idPeriode
+            ? PeriodeRemunerasi::find($idPeriode)
+            : PeriodeRemunerasi::latest('id_periode')->first();
+
+        if (!$periodeAktif) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data periode remunerasi belum tersedia'
+            ], 404);
+        }
+
+        $queryPelayanan = Pelayanan::where('id_periode', $periodeAktif->id_periode);
+
+        // 2. Ringkasan Total Pelayanan & Pasien
+        $totalPelayanan = (int) $queryPelayanan->sum('jumlah_tindakan');
+        $totalPasien = (int) $queryPelayanan->sum('jumlah_pasien');
+
+        // 3. Pelayanan Tertinggi & Terendah Berdasarkan Jenis Tindakan
+        $statistikTindakan = Pelayanan::select('jenis_tindakan', DB::raw('SUM(jumlah_tindakan) as total_tindakan'))
+            ->where('id_periode', $periodeAktif->id_periode)
+            ->groupBy('jenis_tindakan')
+            ->orderBy('total_tindakan', 'desc')
+            ->get();
+
+        $pelayananTertinggi = $statistikTindakan->first() ? [
+            'jenis_tindakan' => $statistikTindakan->first()->jenis_tindakan,
+            'total' => (int) $statistikTindakan->first()->total_tindakan,
+        ] : null;
+
+        $pelayananTerendah = ($statistikTindakan->count() > 1) ? [
+            'jenis_tindakan' => $statistikTindakan->last()->jenis_tindakan,
+            'total' => (int) $statistikTindakan->last()->total_tindakan,
+        ] : $pelayananTertinggi;
+
+        // 4. Data Distribusi Grafik Kategori (5 Layanan Utama)
+        $kategoriList = ['Rawat Jalan', 'Rawat Inap', 'Operasi', 'Anestesi', 'Pelayanan Khusus'];
+        $distribusiKategori = [];
+
+        foreach ($kategoriList as $kategori) {
+            $jumlah = (int) Pelayanan::where('id_periode', $periodeAktif->id_periode)
+                ->where('sumber_data', $kategori)
+                ->sum('jumlah_tindakan');
+
+            $distribusiKategori[] = [
+                'kategori' => $kategori,
+                'jumlah_tindakan' => $jumlah
+            ];
+        }
+
+        // 5. Tren Pelayanan Bulanan (Grafik Multi-Periode untuk Sumbu X & Y Frontend)
+        $trenBulanan = PeriodeRemunerasi::orderBy('id_periode', 'asc')
+            ->take(6)
+            ->get()
+            ->map(function ($p) {
+                return [
+                    'id_periode' => $p->id_periode,
+                    'nama_periode' => $p->nama_periode,
+                    'total_pelayanan' => (int) Pelayanan::where('id_periode', $p->id_periode)->sum('jumlah_tindakan'),
+                ];
+            });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Data dashboard {$roleTitle} berhasil dimuat",
+            'data' => [
+                'periode_terpilih' => [
+                    'id_periode' => $periodeAktif->id_periode,
+                    'nama_periode' => $periodeAktif->nama_periode,
+                    'tanggal_mulai' => $periodeAktif->tanggal_mulai,
+                    'tanggal_selesai' => $periodeAktif->tanggal_selesai,
+                ],
+                'ringkasan' => [
+                    'total_pelayanan' => $totalPelayanan,
+                    'total_pasien' => $totalPasien,
+                    'pelayanan_tertinggi' => $pelayananTertinggi,
+                    'pelayanan_terendah' => $pelayananTerendah,
+                ],
+                'grafik' => [
+                    'labels' => $trenBulanan->pluck('nama_periode'),
+                    'series_tren' => $trenBulanan->pluck('total_pelayanan'),
+                    'distribusi_kategori' => $distribusiKategori,
+                    'tren_bulanan' => $trenBulanan
+                ]
+            ]
+        ], 200);
     }
 }

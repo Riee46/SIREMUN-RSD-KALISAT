@@ -13,6 +13,7 @@ class Pegawai extends Model
 
     protected $fillable = [
         'id_pegawai',
+        'nik',
         'nip',
         'nama_pegawai',
         'profesi',

@@ -27,21 +27,21 @@ class OpenApiSpec
      */
     #[OA\Post(
         path: "/api/auth/login",
-        summary: "Login pengguna dan menerbitkan token Sanctum",
+        summary: "Login pengguna dan menerbitkan token Sanctum menggunakan NIK",
         tags: ["Authentication"],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ["nip", "password"],
+                required: ["nik", "password"],
                 properties: [
-                    new OA\Property(property: "nip", type: "string", example: "199001012022031001"),
+                    new OA\Property(property: "nik", type: "string", example: "3509011508900001"),
                     new OA\Property(property: "password", type: "string", example: "password123")
                 ]
             )
         ),
         responses: [
             new OA\Response(response: 200, description: "Login berhasil"),
-            new OA\Response(response: 401, description: "NIP atau password salah")
+            new OA\Response(response: 401, description: "NIK atau password salah")
         ]
     )]
     public function authLogin()

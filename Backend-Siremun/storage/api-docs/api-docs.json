@@ -17,7 +17,7 @@
                 "tags": [
                     "Authentication"
                 ],
-                "summary": "Login pengguna dan menerbitkan token Sanctum",
+                "summary": "Login pengguna dan menerbitkan token Sanctum menggunakan NIK",
                 "description": "Endpoint: Login",
                 "operationId": "d05cc439da518916ba574fd07a85efce",
                 "requestBody": {
@@ -26,13 +26,13 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "nip",
+                                    "nik",
                                     "password"
                                 ],
                                 "properties": {
-                                    "nip": {
+                                    "nik": {
                                         "type": "string",
-                                        "example": "199001012022031001"
+                                        "example": "3509011508900001"
                                     },
                                     "password": {
                                         "type": "string",
@@ -49,7 +49,7 @@
                         "description": "Login berhasil"
                     },
                     "401": {
-                        "description": "NIP atau password salah"
+                        "description": "NIK atau password salah"
                     }
                 }
             }

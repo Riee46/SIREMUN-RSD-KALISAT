@@ -15,6 +15,7 @@ class Akun extends Authenticatable
 
     protected $fillable = [
         'id_pegawai',
+        'nik',
         'nip',
         'role',
         'password',

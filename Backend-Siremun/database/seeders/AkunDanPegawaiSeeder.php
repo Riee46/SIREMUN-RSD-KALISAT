@@ -15,6 +15,7 @@ class AkunDanPegawaiSeeder extends Seeder
         $pegawaiData = [
             [
                 'id_pegawai' => 'PEG-001',
+                'nik' => '3509011508900001',
                 'nip' => '199001012022031001',
                 'nama_pegawai' => 'dr. Budi Santoso, Sp.A',
                 'profesi' => 'Dokter Spesialis Anak',
@@ -23,6 +24,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-002',
+                'nik' => '3509011205850002',
                 'nip' => '198505122015021002',
                 'nama_pegawai' => 'dr. Hendra Prasetya',
                 'profesi' => 'Dokter Umum',
@@ -31,6 +33,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-003',
+                'nik' => '3509012001950003',
                 'nip' => 'admin01',
                 'nama_pegawai' => 'Administrator SIM-RS',
                 'profesi' => 'Pranata Komputer',
@@ -39,6 +42,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-004',
+                'nik' => '3509011503880004',
                 'nip' => '198803152019032004',
                 'nama_pegawai' => 'dr. Siti Aminah, Sp.OG',
                 'profesi' => 'Dokter Spesialis Kandungan',
@@ -47,6 +51,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-005',
+                'nik' => '3509012007920005',
                 'nip' => '199207202020121005',
                 'nama_pegawai' => 'dr. Dimas Setiawan, Sp.B',
                 'profesi' => 'Dokter Spesialis Bedah',
@@ -55,6 +60,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-006',
+                'nik' => '3509010511940006',
                 'nip' => '199411052022032006',
                 'nama_pegawai' => 'dr. Maya Kartika, Sp.An',
                 'profesi' => 'Dokter Spesialis Anestesi',
@@ -71,6 +77,7 @@ class AkunDanPegawaiSeeder extends Seeder
         $akunData = [
             [
                 'id_pegawai' => 'PEG-001',
+                'nik' => '3509011508900001',
                 'nip' => '199001012022031001',
                 'role' => 'user',
                 'password' => Hash::make('password123'),
@@ -80,6 +87,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-002',
+                'nik' => '3509011205850002',
                 'nip' => '198505122015021002',
                 'role' => 'ketua_remunerasi',
                 'password' => Hash::make('password123'),
@@ -89,6 +97,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-003',
+                'nik' => '3509012001950003',
                 'nip' => 'admin01',
                 'role' => 'super_admin',
                 'password' => Hash::make('password123'),
@@ -98,6 +107,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-004',
+                'nik' => '3509011503880004',
                 'nip' => '198803152019032004',
                 'role' => 'user',
                 'password' => Hash::make('password123'),
@@ -107,6 +117,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-005',
+                'nik' => '3509012007920005',
                 'nip' => '199207202020121005',
                 'role' => 'user',
                 'password' => Hash::make('password123'),
@@ -116,6 +127,7 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
             [
                 'id_pegawai' => 'PEG-006',
+                'nik' => '3509010511940006',
                 'nip' => '199411052022032006',
                 'role' => 'user',
                 'password' => Hash::make('password123'),
@@ -125,9 +137,10 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
         ];
 
+        // 2. Data Akun Login
         foreach ($akunData as $a) {
             DB::table('akun')->updateOrInsert(
-                ['nip' => $a['nip']],
+                ['nip' => $a['nip']], // Acuan pencarian diarahkan ke NIP yang sudah ada di database
                 array_merge($a, ['created_at' => now()])
             );
         }

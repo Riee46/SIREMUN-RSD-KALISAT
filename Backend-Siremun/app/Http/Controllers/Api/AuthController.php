@@ -17,14 +17,17 @@ class AuthController extends Controller
     /**
      * Login User & Menerbitkan Token Sanctum
      */
+    /**
+     * Login User & Menerbitkan Token Sanctum via NIK dan Password
+     */
     public function login(LoginRequest $request)
     {
-        $akun = Akun::with('pegawai')->where('nip', $request->nip)->first();
+        $akun = Akun::with('pegawai')->where('nik', $request->nik)->first();
 
         if (!$akun || !Hash::check($request->password, $akun->password)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'NIP atau password salah'
+                'message' => 'NIK atau password salah'
             ], 401);
         }
 
@@ -37,6 +40,7 @@ class AuthController extends Controller
                 'token' => $token,
                 'user' => [
                     'id_akun' => $akun->id_akun,
+                    'nik' => $akun->nik,
                     'nip' => $akun->nip,
                     'nama' => $akun->pegawai?->nama_pegawai ?? 'Pegawai',
                     'profesi' => $akun->pegawai?->profesi,
