@@ -20,7 +20,7 @@ const WelcomeCardUser = ({nama, NIK, profesi, icon, children}: WelcomeCardProps)
             <div>
                 <h1 className='font-jakarta font-semibold text-[24px]'>Selamat Datang, {nama}</h1>
                 <Label namaLabel={profesi} classname='font-inter font-regular text-[#3C4947] text-[14px]'/>
-                <Label namaLabel={NIK} classname='font-inter font-regular text-[#3C4947] text-[14px]'/>
+                <Label namaLabel={`NIK ${NIK}`} classname='font-inter font-regular text-[#3C4947] text-[14px]'/>
             </div>
             <div>
                 {children}

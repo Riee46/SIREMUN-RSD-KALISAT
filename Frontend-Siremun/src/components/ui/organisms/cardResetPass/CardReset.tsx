@@ -44,7 +44,7 @@ const CardReset = ({onSubmitPhone}: CardResetProps) => {
     }, [errorMessage]);
 
   return (
-    <form onSubmit={handleSubmit}className='bg-white p-15 rounded-2xl'>
+    <form onSubmit={handleSubmit}className='bg-white p-15 rounded-2xl font-inter'>
         <div className='text-center'>
             <h1 className='text-[28px] font-semibold text-[#17633E]'>Lupa Password?</h1>
             <h4 className='font-light text-[9px]'>Masukkan No. WhatsApp yang telah terdaftar</h4>
@@ -56,8 +56,8 @@ const CardReset = ({onSubmitPhone}: CardResetProps) => {
                 </div>
             )}
         <div className=''>
-            <Formfield placeholder='Masukkan No. WhatsApp (Ex: 08xxxxxxxx)' namaLabel='No. WhatsApp' value={phone} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPhone(e.target.value)}/>
-            <Button namaBtn='Kirim Kode OTP' type='submit' loading={isSubmitting} loadingText='Mengirim OTP...'/>
+            <Formfield placeholder='Masukkan No. WhatsApp (Ex: 08xxxxxxxx)' namaLabel='No. WhatsApp' value={phone} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPhone(e.target.value)} classname='mb-3'/>
+            <Button namaBtn='Kirim Kode OTP' type='submit' loading={isSubmitting} loadingText='Mengirim OTP...' classname='w-full'/>
         </div>
         <hr className='mt-20'/>
         <div className='text-center text-[12px] mt-5'>

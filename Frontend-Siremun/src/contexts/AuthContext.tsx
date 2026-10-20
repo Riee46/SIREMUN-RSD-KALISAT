@@ -4,6 +4,7 @@ import { authService } from '../services/AuthService';
 
 interface User {
   nip?: string;
+  nik?: string;
   nama?: string;
   name?: string;
   role?: string;
@@ -18,7 +19,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   setUser: Dispatch<SetStateAction<User | null>>;
-  login: (credentials: { nip: string; password: string }) => Promise<void>;
+  login: (credentials: { nik: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -45,7 +46,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, []);
 
-  const login = async (credentials: { nip: string; password: string }) => {
+  const login = async (credentials: { nik: string; password: string }) => {
     const response = await authService.login(credentials);
     const result = response.data || response;
 

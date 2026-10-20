@@ -38,7 +38,7 @@ const ContainerProfile = ({ubahHalamanClick}: ProfileProps) => {
                 <ProfileBox namaLabel='Email' dataLabel={user?.email} icon='ant-design:mail-outlined'/>
                 <ProfileBox namaLabel='NIP' dataLabel={user?.nip} icon='basil:lock-outline'/>
                 <ProfileBox namaLabel='Nomor WhatsApp' dataLabel={user?.nomor_whatsapp} icon='bi:chat-left-dots'/>
-                <ProfileBox namaLabel='NIK' dataLabel='-'/>
+                <ProfileBox namaLabel='NIK' dataLabel={user?.nik}/>
                 <ProfileBox namaLabel='Profesi' dataLabel={user?.profesi} icon='map:doctor'/>
                 <ProfileBox namaLabel='Role Akun' dataLabel={user?.role}/>
             </div>

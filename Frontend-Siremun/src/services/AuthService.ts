@@ -44,7 +44,7 @@ export interface ResetPasswordPayload {
 }
 
 export const authService = {
-  login: async (credentials: { nip: string; password: string }) => {
+  login: async (credentials: { nik: string; password: string }) => {
     const response = await axios.post(`${API_URL}/api/auth/login`, credentials);
     
     const result = response.data; 

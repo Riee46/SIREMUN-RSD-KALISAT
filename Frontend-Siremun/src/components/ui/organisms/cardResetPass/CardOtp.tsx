@@ -49,7 +49,7 @@ const CardOtp = ({nomorWhatsapp, onVerified, onBack}: CardOtpProps) => {
 }, [errorMessage]);
 
   return (
-    <form onSubmit={handleSubmit} className='bg-white p-15 rounded-2xl'>
+    <form onSubmit={handleSubmit} className='bg-white p-15 rounded-2xl font-inter'>
         <div className='text-center'>
             <h1 className='text-[28px] font-semibold text-[#17633E]'>Kode OTP</h1>
             <h4 className='font-light text-[9px]'>Masukkan Kode OTP Yang Telah Terkirim</h4>
@@ -61,8 +61,8 @@ const CardOtp = ({nomorWhatsapp, onVerified, onBack}: CardOtpProps) => {
             </div>
         )}
         <div className='pt-6'>
-            <Formfield placeholder='Masukkan Kode OTP' namaLabel='Kode OTP' value={otp} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOtp(e.target.value)} />
-            <Button namaBtn='Verifikasi' loading={isSubmitting} loadingText='Verifikasi...' type='submit'/>
+            <Formfield classname='mb-5' placeholder='Masukkan Kode OTP' namaLabel='Kode OTP' value={otp} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOtp(e.target.value)} />
+            <Button namaBtn='Verifikasi' loading={isSubmitting} loadingText='Verifikasi...' type='submit' classname='w-full'/>
             {onBack && (
                 <button type='button' onClick={onBack} className='text-[11px] text-[#5D6665] underline mt-3 w-full'>Ganti nomor WhatsApp</button>
             )}

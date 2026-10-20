@@ -12,7 +12,9 @@ const ProfileMini = () => {
             <h2 className='font-semibold'>{user?.nama}</h2>
             <h4 className=' text-[14px] text-[#3C4947]'>{user?.profesi}</h4>
         </div>
-        <Icon icon={"healthicons:ui-user-profile-outline"} className='w-[60px] h-[60px]'/>
+        <div className='bg-[#006A62] w-13 h-13 rounded-[25px] items-center flex justify-center'>
+          <Icon icon={"ant-design:user-outlined"} className='w-[30px] h-[30px] text-white'/>
+        </div>
     </NavLink>
   )
 }

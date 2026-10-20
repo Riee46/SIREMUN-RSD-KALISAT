@@ -6,25 +6,24 @@ export interface DashboardUserData {
     pegawai: {
         nama: string;
         nip: string;
+        nik: string;
         no_hp: string;
         email: string;
-        jenis_kelamin: string;
         profesi: string;
         jabatan: string;
         unit_kerja: string;
-        masa_kerja: string;
     };
     detail_tindakan: {
         periode: string; 
-        totalTindakan?: number; 
+        total_tindakan?: number; 
         persentase_capaian: number;
         status_tindakan: {
             terverifikasi: number;
             menunggu_verifikasi: number;
-            perlu_perbaikan: number;
         };
     };
     rincian_remunerasi: {
+        id_periode: string;
         periode: string;
         total_remunerasi: number;
         total_remunerasi_format: string;
@@ -46,13 +45,23 @@ export interface DashboardUserData {
 }
 
 export interface PelayananItem {
-    jenis_pelayanan: string;
+    jenis_tindakan: string;
     total_pelayanan: string;
+    total_pasien?: string;
+    kategori?: string;
 }
 
 export interface RingkasanDashboard {
-  total_pelayanan_rumah_sakit: number;
-  total_kategori_pelayanan: number;
+  total_pelayanan: number;
+  total_pasien: number;
+  pelayanan_tertinggi: {
+    jenis_tindakan: string;
+    total: number;
+  };
+  pelayanan_terendah: {
+    jenis_tindakan: string;
+    total: number;
+  };
 }
 
 export interface PeriodeDashboard {
@@ -63,17 +72,25 @@ export interface PeriodeDashboard {
 }
 
 export interface DashboardKetuaData {
-  periode: PeriodeDashboard;
+  periode_terpilih: PeriodeDashboard;
   ringkasan: RingkasanDashboard;
   statistik_pelayanan_tertinggi: PelayananItem[];
   statistik_pelayanan_terendah: PelayananItem[];
-  grafik_pelayanan: GrafikPelayanan;
+  grafik: GrafikPelayanan;
 }
 
 export interface GrafikPelayanan {
   labels: string[];
-  series_total_tindakan: number[];
-  series_tindakan_tervalidasi: number[];
+  series_tren: number[];            
+  distribusi_kategori: {         
+    kategori: string;
+    jumlah_tindakan: number;
+  }[];
+  tren_bulanan: {                
+    id_periode: number;
+    nama_periode: string;
+    total_pelayanan: number;
+  }[];
 }
 
 export interface PeriodeItem {

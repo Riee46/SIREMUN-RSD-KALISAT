@@ -26,8 +26,6 @@ const Profile = () => {
   return (
     <div className='mx-7'>
       <Navbar />
-
-      {/* Banner notif sukses */}
       {notif && (
         <div className='mt-5 flex items-center gap-3 bg-[#E6F7EE] border border-[#8FD9B0]
                         text-[#0D5C4D] rounded-lg px-4 py-3'>

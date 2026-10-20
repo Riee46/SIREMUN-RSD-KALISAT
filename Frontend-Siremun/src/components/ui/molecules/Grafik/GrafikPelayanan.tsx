@@ -3,7 +3,7 @@ import Chart from 'react-apexcharts';
 import type { ApexOptions } from 'apexcharts';
 
 interface PelayananChartItem {
-  jenis_pelayanan: string;
+  jenis_tindakan: string;
   total_pelayanan: string | number;
 }
 
@@ -12,68 +12,80 @@ interface GrafikPelayananProps {
   periode?: string;
 }
 
-const GrafikPelayanan = ({ data, periode }: GrafikPelayananProps) => {
-  const categories = data.map((d) => d.jenis_pelayanan);
+const GrafikPelayanan = ({ data }: GrafikPelayananProps) => {
+  const categories = data.map((d) => d.jenis_tindakan);
   const seriesData = data.map((d) => Number(d.total_pelayanan));
 
   const options: ApexOptions = {
     chart: {
-      type: 'bar',
+      type: 'line', // Menggunakan tipe line agar saling menyambung
       width: '100%',
       toolbar: { show: false },
       background: 'transparent',
       parentHeightOffset: 0,
     },
-    plotOptions: {
-      bar: {
-        horizontal: false,
-        columnWidth: '40%',
-        borderRadius: 0,
-        distributed: true,       
-      },
+    stroke: {
+      curve: 'straight', // Garis lurus menyambung (bisa diganti 'smooth' jika ingin melengkung)
+      width: 3,          // Ketebalan garis
+      colors: ['#16B5A8'] // Warna garis (tosca)
     },
-    colors: ['#0D5C4D'],
+    markers: {
+      size: 5,           // Ukuran titik pada setiap data
+      colors: ['#FFFFFF'], // Warna titik putih
+      strokeColors: '#16B5A8', // Border titik tosca
+      strokeWidth: 2,
+      hover: { size: 7 }
+    },
+    colors: ['#16B5A8'],
     dataLabels: {
       enabled: true,
-      style: { fontSize: '12px', fontWeight: 'bold', colors: ['#fff'] },
-      formatter: (val: number) => `${val}`,
+      offsetY: -10,
+      style: {
+        fontSize: '11px',
+        fontWeight: 'bold',
+        colors: ['#0D9488'], // Warna angka
+      },
+      formatter: (val: number) => val.toLocaleString('id-ID'),
+      background: {
+        enabled: true,
+        foreColor: '#0F172A',
+        borderRadius: 2,
+        padding: 4,
+        opacity: 0.9,
+        borderWidth: 1,
+        borderColor: '#E2E8F0'
+      }
     },
     xaxis: {
       categories,
       labels: {
-        style: { colors: '#000', fontSize: '11px' },
-        rotate: -15,
-        trim: false,
+        style: { colors: '#0F172A', fontSize: '11px', fontWeight: 600 },
       },
-      axisBorder: { show: false },
+      axisBorder: { show: true, color: '#E2E8F0' },
       axisTicks: { show: false },
     },
     yaxis: {
-      labels: { style: { colors: '#000', fontSize: '12px' } },
+      labels: {
+        style: { colors: '#94A3B8', fontSize: '11px' },
+        formatter: (val: number) => val.toLocaleString('id-ID'),
+      },
     },
     grid: {
       show: true,
-      borderColor: '#ffffff80',
-      strokeDashArray: 0,
+      borderColor: '#E2E8F0',
+      strokeDashArray: 4, // Garis horizontal putus-putus
       xaxis: { lines: { show: false } },
+      yaxis: { lines: { show: true } },
     },
-    legend: { show: false },          // matikan legend karena distributed
-    tooltip: {
-      theme: 'light',
-      y: { formatter: (val: number) => `${val} pelayanan` },
-    },
+    legend: { show: false },
+    tooltip: { enabled: true }, 
   };
 
   const series = [{ name: 'Total Pelayanan', data: seriesData }];
 
   return (
-    <div className='w-full'>
-      {periode && (
-        <p className='text-[12px] text-gray-600 mb-2'>
-          Periode: <strong>{periode}</strong>
-        </p>
-      )}
-      <Chart options={options} series={series} type='bar' width='100%' height={320} />
+    <div className='w-full mt-4'>
+      <Chart options={options} series={series} type='line' width='100%' height={250} />
     </div>
   );
 };

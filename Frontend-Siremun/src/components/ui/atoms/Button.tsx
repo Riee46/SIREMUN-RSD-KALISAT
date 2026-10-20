@@ -37,10 +37,11 @@ const Button = ({
       disabled={isDisabled}
       onClick={onClick}
       className={`${classname ?? ''} ${bg} ${textColor}
-                  w-full flex items-center justify-center gap-2
-                  h-[38px] px-4 font-semibold rounded-lg
+                  flex items-center justify-center gap-2
+                  px-4 py-2.5 font-semibold rounded-lg
                   text-[12px] cursor-pointer transition-opacity
-                  disabled:opacity-60 disabled:cursor-not-allowed`}
+                  disabled:opacity-60 disabled:cursor-not-allowed
+                  whitespace-nowrap`}
     >
       {loading ? (
         <>

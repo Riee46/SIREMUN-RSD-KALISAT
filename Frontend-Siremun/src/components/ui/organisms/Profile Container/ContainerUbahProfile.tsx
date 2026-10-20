@@ -142,7 +142,7 @@ const ContainerUbahProfile = ({ onSuccess, onCancel }: ContainerUbahProfileProps
               <ProfileBox namaLabel='Nama' dataLabel={user?.nama} icon='bx:id-card'/>
               <ProfileBox namaLabel='NIP' dataLabel={user?.nip} icon='basil:lock-outline'/>
               <ProfileBox namaLabel='Profesi' dataLabel={user?.profesi} icon='map:doctor'/>
-              <ProfileBox namaLabel='NIK' dataLabel='-'/>
+              <ProfileBox namaLabel='NIK' dataLabel={user?.nik}/>
               <ProfileBox namaLabel='Role Akun' dataLabel={user?.role}/>
             </div>
           </div>

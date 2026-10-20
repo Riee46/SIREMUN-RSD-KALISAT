@@ -17,10 +17,10 @@ export const sideBarMenuItems: sideBarMenuItem[] = [
     },
     {
         id: "pegawai",
-        label: "Kepegawaian",
+        label: "Pegawai",
         path: "/Pegawai",
-        icon: "fluent:tab-desktop-16-filled",
-        allowedRoles:[""]
+        icon: "bx:group",
+        allowedRoles:["super_admin", "ketua_remunerasi"]
     },
     {
         id: "riwayat",
@@ -34,7 +34,7 @@ export const sideBarMenuItems: sideBarMenuItem[] = [
         label: "Laporan",
         path: "/Laporan",
         icon: "mdi:gesture-tap-button",
-        allowedRoles:["ketua_remunerasi"]
+        allowedRoles:[]
     },
     {
         id: "profile",

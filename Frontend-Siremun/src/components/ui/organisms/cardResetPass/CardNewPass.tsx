@@ -47,7 +47,7 @@ const CardNewPassword = ({ resetToken, onSuccess }: CardNewPasswordProps) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className='bg-white p-15 rounded-2xl'>
+    <form onSubmit={handleSubmit} className='bg-white p-15 rounded-2xl font-inter'>
       <div className='text-center'>
         <h1 className='text-[28px] font-semibold text-[#17633E]'>Password Baru</h1>
         <h4 className='font-light text-[9px]'>Buat password baru untuk akun Anda</h4>
@@ -67,6 +67,7 @@ const CardNewPassword = ({ resetToken, onSuccess }: CardNewPasswordProps) => {
           placeholder='Masukkan password baru'
           value={password}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+          classname='mb-3'
         />
         <Formfield
           namaLabel='Konfirmasi Password'
@@ -74,6 +75,7 @@ const CardNewPassword = ({ resetToken, onSuccess }: CardNewPasswordProps) => {
           placeholder='Ulangi password baru'
           value={konfirmasi}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setKonfirmasi(e.target.value)}
+          classname='mb-3'
         />
 
         <Button
@@ -81,6 +83,7 @@ const CardNewPassword = ({ resetToken, onSuccess }: CardNewPasswordProps) => {
           type='submit'
           loading={isSubmitting}
           loadingText='Menyimpan...'
+          classname='w-full'
         />
       </div>
 

@@ -5,7 +5,7 @@ import type { DropdownOption } from '../../atoms/Dropdown/Dropdown';
 
 interface PeriodeFilterProps {
   namaPeriode: string;                       // "September 2026"
-  onChange?: (idPeriode: number) => void;    // ⬅️ kirim id_periode
+  onChange?: (idPeriode: number | undefined) => void;    // ⬅️ kirim id_periode
   disabled?: boolean;
   classname?: string;
 }
@@ -52,11 +52,9 @@ const PeriodeFilter = ({
     const newBulan = String(val);
     setBulan(newBulan);
 
-    // cari id_periode dari mapping
     const key = `${newBulan} ${tahun}`;
     const id = PERIODE_MAP[key];
-    if (id !== undefined) onChange?.(id);
-    else console.warn(`Periode "${key}" tidak ada di mapping`);
+    onChange?.(id); // ⬅️ Kirim id (bisa undefined jika tidak ada)
   };
 
   const handleTahunChange = (val: string | number) => {
@@ -65,8 +63,7 @@ const PeriodeFilter = ({
 
     const key = `${bulan} ${newTahun}`;
     const id = PERIODE_MAP[key];
-    if (id !== undefined) onChange?.(id);
-    else console.warn(`Periode "${key}" tidak ada di mapping`);
+    onChange?.(id); // ⬅️ Kirim id (bisa undefined jika tidak ada)
   };
 
   return (

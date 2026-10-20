@@ -14,7 +14,7 @@ const LogoutPopup = ({isOpen, onClose, onConfirm}: LogoutProps) => {
     if(!isOpen) return null;
   return createPortal(
     <div onClick={onClose} className='fixed inset-0 bg-black/40 z-[100] flex items-center justify-center text-center'>
-        <div onClick={(e) => e.stopPropagation()} className='bg-white rounded-lg p-7 w-[300px] shadow-xl justify-items-center'>
+        <div onClick={(e) => e.stopPropagation()} className='bg-white rounded-lg p-8 shadow-xl justify-items-center'>
             <div className='bg-[#E7EEFF] justify-items-center w-[56px] h-[56px] items-center flex justify-center rounded-xl'>
                 <Icon icon={'akar-icons:sign-out'} className='text-[#006A62] text-[24px]'/>
             </div>

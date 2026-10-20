@@ -50,7 +50,7 @@ const Sidebar = () => {
       <div className='px-4 pt-4'>
         <SiremunCardLogo />
         <div className='mt-4'>
-          <UserCard icon='healthicons:ui-user-profile-outline' />
+          <UserCard icon='ant-design:user-outlined' />
         </div>
         
         <h4 className='font-inter font-medium text-[#3C4947] mt-6 mb-2 ml-2 uppercase text-xs tracking-wider'>

@@ -14,7 +14,7 @@ const CardLogin = () => {
     const [rememberMe, setRememberMe] = useState(false) 
     const [tampilanReset, setTampilanReset] = useState(false)
 
-    const [nip, setNip] = useState('')
+    const [nik, setNik] = useState('')
     const [password, setPassword] = useState('')
 
     const [loading, setLoading] = useState(false)
@@ -28,7 +28,7 @@ const CardLogin = () => {
         setErrorMessage('')
 
         try {
-            await login({ nip, password })
+            await login({ nik , password })
             navigate('/')
         } catch (err: any) {
             const message = err.response?.data?.message || err.message || 'Terjadi kesalahan saat login';
@@ -43,7 +43,7 @@ const CardLogin = () => {
     }
 
   return (
-    <form onSubmit={handleLogin} className='w-[300px] flex flex-col'>
+    <form onSubmit={handleLogin} className='w-[300px] flex flex-col font-inter'>
         <div className='justify-center items-center flex flex-col w-full max-w-md mx-auto px-6 py-8'>
             <img src={logoKalisat} alt="logo kalisat" className='w-[120px]'/>
             <h2 className='text-[#17633E] font-bold text-[25px]'>SIREMUN</h2>
@@ -54,14 +54,14 @@ const CardLogin = () => {
                 {errorMessage}
             </div>
         )}
-        <Formfield namaLabel='NIP (Nomor Induk Pegawai)' placeholder='Masukkan NIP' value={nip} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNip(e.target.value)}/>
+        <Formfield namaLabel='NIK (Nomor Induk Keluarga)' placeholder='Masukkan NIK' value={nik} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNik(e.target.value)}/>
         <Formfield namaLabel='Password' placeholder='Masukkan Password' type='password' value={password} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}/>
         <div className='flex items-center gap-1 py-[10px]'>
             <input type="checkbox" id='remember' checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className='accent-[#17633E] cursor-pointer'/>
             <span className='text-[#17633E] font-medium text-[12px]'>Ingat saya</span>
         </div>
         <div className='flex flex-col items-end gap-3'>
-            <Button namaBtn='Login' loadingText='Proses...' type='submit' loading={loading}/>
+            <Button namaBtn='Login' loadingText='Proses...' type='submit' loading={loading} classname='w-full'/>
             <Tautan namaTautan='Reset Password?' weightFont='semibold' textSize='text-[12px]' linkTautan='/reset-pass'/>
         </div>
         <hr className='w-full border-t my-4'/>
