@@ -26,7 +26,7 @@ class AkunDanPegawaiSeeder extends Seeder
                 'id_pegawai' => 'PEG-002',
                 'nik' => '3509011205850002',
                 'nip' => '198505122015021002',
-                'nama_pegawai' => 'dr. Hendra Prasetya',
+                'nama_pegawai' => 'dr. Koeshar Yudaryarto',
                 'profesi' => 'Dokter Umum',
                 'jabatan' => 'Ketua Remunerasi',
                 'unit_kerja' => 'Tim Remunerasi RSD Kalisat',
@@ -35,7 +35,7 @@ class AkunDanPegawaiSeeder extends Seeder
                 'id_pegawai' => 'PEG-003',
                 'nik' => '3509012001950003',
                 'nip' => 'admin01',
-                'nama_pegawai' => 'Administrator SIM-RS',
+                'nama_pegawai' => 'Husyainus Sobri, S.Kom.',
                 'profesi' => 'Pranata Komputer',
                 'jabatan' => 'Super Admin',
                 'unit_kerja' => 'Instalasi TI',
@@ -91,7 +91,7 @@ class AkunDanPegawaiSeeder extends Seeder
                 'nip' => '198505122015021002',
                 'role' => 'ketua_remunerasi',
                 'password' => Hash::make('password123'),
-                'email' => 'hendra@rsdkalisat.com',
+                'email' => 'koeshar@rsdkalisat.com',
                 'nomor_whatsapp' => '081234567892',
                 'updated_at' => now(),
             ],
@@ -101,7 +101,7 @@ class AkunDanPegawaiSeeder extends Seeder
                 'nip' => 'admin01',
                 'role' => 'super_admin',
                 'password' => Hash::make('password123'),
-                'email' => 'admin@rsdkalisat.com',
+                'email' => 'husyainus@rsdkalisat.com',
                 'nomor_whatsapp' => '081234567893',
                 'updated_at' => now(),
             ],
@@ -137,10 +137,9 @@ class AkunDanPegawaiSeeder extends Seeder
             ],
         ];
 
-        // 2. Data Akun Login
         foreach ($akunData as $a) {
             DB::table('akun')->updateOrInsert(
-                ['nip' => $a['nip']], // Acuan pencarian diarahkan ke NIP yang sudah ada di database
+                ['nip' => $a['nip']],
                 array_merge($a, ['created_at' => now()])
             );
         }
@@ -182,15 +181,15 @@ class AkunDanPegawaiSeeder extends Seeder
         DB::table('pelayanan')->truncate();
         Schema::enableForeignKeyConstraints();
 
-        // 5. Data Transaksi Pelayanan (5 Jenis Pelayanan Resmi Sesuai Pedoman, Volume Belasan)
+        // 5. Data Transaksi Pelayanan
 
         // --- Periode 1: Juli 2026 ---
         DB::table('pelayanan')->insert([
-            ['id_pegawai' => 'PEG-001', 'id_periode' => 1, 'jenis_tindakan' => 'Rawat Jalan', 'jumlah_tindakan' => 19, 'jumlah_pasien' => 19, 'tanggal_pelayanan' => '2026-07-15', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-004', 'id_periode' => 1, 'jenis_tindakan' => 'Rawat Inap', 'jumlah_tindakan' => 17, 'jumlah_pasien' => 17, 'tanggal_pelayanan' => '2026-07-14', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-005', 'id_periode' => 1, 'jenis_tindakan' => 'Operasi', 'jumlah_tindakan' => 15, 'jumlah_pasien' => 15, 'tanggal_pelayanan' => '2026-07-18', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-006', 'id_periode' => 1, 'jenis_tindakan' => 'Anestesi', 'jumlah_tindakan' => 14, 'jumlah_pasien' => 14, 'tanggal_pelayanan' => '2026-07-10', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-002', 'id_periode' => 1, 'jenis_tindakan' => 'Pelayanan Khusus (Raber, Lab, Rad, Echo)', 'jumlah_tindakan' => 11, 'jumlah_pasien' => 11, 'tanggal_pelayanan' => '2026-07-12', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-001', 'id_periode' => 1, 'jenis_tindakan' => 'Rawat Jalan', 'jumlah_tindakan' => 19, 'jumlah_pasien' => 19, 'tanggal_pelayanan' => '2026-07-15', 'sumber_data' => 'Rawat Jalan', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-004', 'id_periode' => 1, 'jenis_tindakan' => 'Rawat Inap', 'jumlah_tindakan' => 17, 'jumlah_pasien' => 17, 'tanggal_pelayanan' => '2026-07-14', 'sumber_data' => 'Rawat Inap', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-005', 'id_periode' => 1, 'jenis_tindakan' => 'Operasi', 'jumlah_tindakan' => 15, 'jumlah_pasien' => 15, 'tanggal_pelayanan' => '2026-07-18', 'sumber_data' => 'Operasi', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-006', 'id_periode' => 1, 'jenis_tindakan' => 'Anestesi', 'jumlah_tindakan' => 14, 'jumlah_pasien' => 14, 'tanggal_pelayanan' => '2026-07-10', 'sumber_data' => 'Anestesi', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-002', 'id_periode' => 1, 'jenis_tindakan' => 'Pelayanan Khusus (Raber, Lab, Rad, Echo)', 'jumlah_tindakan' => 11, 'jumlah_pasien' => 11, 'tanggal_pelayanan' => '2026-07-12', 'sumber_data' => 'Pelayanan Khusus', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         DB::table('perhitungan_remunerasi')->insert([
@@ -210,11 +209,11 @@ class AkunDanPegawaiSeeder extends Seeder
 
         // --- Periode 2: Agustus 2026 ---
         DB::table('pelayanan')->insert([
-            ['id_pegawai' => 'PEG-001', 'id_periode' => 2, 'jenis_tindakan' => 'Rawat Jalan', 'jumlah_tindakan' => 18, 'jumlah_pasien' => 18, 'tanggal_pelayanan' => '2026-08-14', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-004', 'id_periode' => 2, 'jenis_tindakan' => 'Rawat Inap', 'jumlah_tindakan' => 16, 'jumlah_pasien' => 16, 'tanggal_pelayanan' => '2026-08-15', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-005', 'id_periode' => 2, 'jenis_tindakan' => 'Operasi', 'jumlah_tindakan' => 14, 'jumlah_pasien' => 14, 'tanggal_pelayanan' => '2026-08-18', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-006', 'id_periode' => 2, 'jenis_tindakan' => 'Anestesi', 'jumlah_tindakan' => 13, 'jumlah_pasien' => 13, 'tanggal_pelayanan' => '2026-08-11', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-002', 'id_periode' => 2, 'jenis_tindakan' => 'Pelayanan Khusus (Raber, Lab, Rad, Echo)', 'jumlah_tindakan' => 12, 'jumlah_pasien' => 12, 'tanggal_pelayanan' => '2026-08-10', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-001', 'id_periode' => 2, 'jenis_tindakan' => 'Rawat Jalan', 'jumlah_tindakan' => 18, 'jumlah_pasien' => 18, 'tanggal_pelayanan' => '2026-08-14', 'sumber_data' => 'Rawat Jalan', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-004', 'id_periode' => 2, 'jenis_tindakan' => 'Rawat Inap', 'jumlah_tindakan' => 16, 'jumlah_pasien' => 16, 'tanggal_pelayanan' => '2026-08-15', 'sumber_data' => 'Rawat Inap', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-005', 'id_periode' => 2, 'jenis_tindakan' => 'Operasi', 'jumlah_tindakan' => 14, 'jumlah_pasien' => 14, 'tanggal_pelayanan' => '2026-08-18', 'sumber_data' => 'Operasi', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-006', 'id_periode' => 2, 'jenis_tindakan' => 'Anestesi', 'jumlah_tindakan' => 13, 'jumlah_pasien' => 13, 'tanggal_pelayanan' => '2026-08-11', 'sumber_data' => 'Anestesi', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-002', 'id_periode' => 2, 'jenis_tindakan' => 'Pelayanan Khusus (Raber, Lab, Rad, Echo)', 'jumlah_tindakan' => 12, 'jumlah_pasien' => 12, 'tanggal_pelayanan' => '2026-08-10', 'sumber_data' => 'Pelayanan Khusus', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         DB::table('perhitungan_remunerasi')->insert([
@@ -234,11 +233,11 @@ class AkunDanPegawaiSeeder extends Seeder
 
         // --- Periode 3: September 2026 ---
         DB::table('pelayanan')->insert([
-            ['id_pegawai' => 'PEG-001', 'id_periode' => 3, 'jenis_tindakan' => 'Rawat Jalan', 'jumlah_tindakan' => 19, 'jumlah_pasien' => 19, 'tanggal_pelayanan' => '2026-09-15', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-004', 'id_periode' => 3, 'jenis_tindakan' => 'Rawat Inap', 'jumlah_tindakan' => 18, 'jumlah_pasien' => 18, 'tanggal_pelayanan' => '2026-09-16', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-005', 'id_periode' => 3, 'jenis_tindakan' => 'Operasi', 'jumlah_tindakan' => 16, 'jumlah_pasien' => 16, 'tanggal_pelayanan' => '2026-09-20', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-006', 'id_periode' => 3, 'jenis_tindakan' => 'Anestesi', 'jumlah_tindakan' => 15, 'jumlah_pasien' => 15, 'tanggal_pelayanan' => '2026-09-12', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
-            ['id_pegawai' => 'PEG-002', 'id_periode' => 3, 'jenis_tindakan' => 'Pelayanan Khusus (Raber, Lab, Rad, Echo)', 'jumlah_tindakan' => 13, 'jumlah_pasien' => 13, 'tanggal_pelayanan' => '2026-09-18', 'sumber_data' => 'excel', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-001', 'id_periode' => 3, 'jenis_tindakan' => 'Rawat Jalan', 'jumlah_tindakan' => 19, 'jumlah_pasien' => 19, 'tanggal_pelayanan' => '2026-09-15', 'sumber_data' => 'Rawat Jalan', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-004', 'id_periode' => 3, 'jenis_tindakan' => 'Rawat Inap', 'jumlah_tindakan' => 18, 'jumlah_pasien' => 18, 'tanggal_pelayanan' => '2026-09-16', 'sumber_data' => 'Rawat Inap', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-005', 'id_periode' => 3, 'jenis_tindakan' => 'Operasi', 'jumlah_tindakan' => 16, 'jumlah_pasien' => 16, 'tanggal_pelayanan' => '2026-09-20', 'sumber_data' => 'Operasi', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-006', 'id_periode' => 3, 'jenis_tindakan' => 'Anestesi', 'jumlah_tindakan' => 15, 'jumlah_pasien' => 15, 'tanggal_pelayanan' => '2026-09-12', 'sumber_data' => 'Anestesi', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
+            ['id_pegawai' => 'PEG-002', 'id_periode' => 3, 'jenis_tindakan' => 'Pelayanan Khusus (Raber, Lab, Rad, Echo)', 'jumlah_tindakan' => 13, 'jumlah_pasien' => 13, 'tanggal_pelayanan' => '2026-09-18', 'sumber_data' => 'Pelayanan Khusus', 'status_validasi' => 'valid', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $idPerhitungan3 = DB::table('perhitungan_remunerasi')->insertGetId([
