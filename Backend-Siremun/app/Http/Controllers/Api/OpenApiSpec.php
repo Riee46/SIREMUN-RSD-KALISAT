@@ -285,4 +285,106 @@ class OpenApiSpec
     public function adminDashboard()
     {
     }
+
+    /**
+     * Endpoint: Daftar Pegawai
+     */
+    #[OA\Get(
+        path: "/api/pegawai",
+        summary: "Mendapatkan daftar data pegawai SIMPEG (dengan filter & search)",
+        security: [["sanctum" => []]],
+        tags: ["Pegawai"],
+        parameters: [
+            new OA\Parameter(
+                name: "search",
+                in: "query",
+                required: false,
+                description: "Cari nama pegawai, NIP, atau NIK",
+                schema: new OA\Schema(type: "string", example: "Budi")
+            ),
+            new OA\Parameter(
+                name: "unit_kerja",
+                in: "query",
+                required: false,
+                description: "Filter unit kerja (misal: Poli Anak)",
+                schema: new OA\Schema(type: "string")
+            ),
+            new OA\Parameter(
+                name: "per_page",
+                in: "query",
+                required: false,
+                description: "Jumlah data per halaman (default 10) atau 'all'",
+                schema: new OA\Schema(type: "string", example: "10")
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Daftar pegawai berhasil dimuat"),
+            new OA\Response(response: 401, description: "Unauthenticated"),
+            new OA\Response(response: 403, description: "Akses ditolak")
+        ]
+    )]
+    public function pegawaiIndex()
+    {
+    }
+
+    /**
+     * Endpoint: Detail Pegawai
+     */
+    #[OA\Get(
+        path: "/api/pegawai/{id_pegawai}",
+        summary: "Mendapatkan detail data kepegawaian SIMPEG dan akun",
+        security: [["sanctum" => []]],
+        tags: ["Pegawai"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_pegawai",
+                in: "path",
+                required: true,
+                description: "ID Pegawai (contoh: PEG-001) atau NIP atau NIK",
+                schema: new OA\Schema(type: "string", example: "PEG-001")
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Detail pegawai ditemukan"),
+            new OA\Response(response: 404, description: "Pegawai tidak ditemukan"),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
+    public function pegawaiShow()
+    {
+    }
+
+    /**
+     * Endpoint: Riwayat Remunerasi Pegawai
+     */
+    #[OA\Get(
+        path: "/api/pegawai/{id_pegawai}/remunerasi",
+        summary: "Melihat riwayat remunerasi pegawai berdasarkan periode (Sprint 2 Poin 2.1.3)",
+        security: [["sanctum" => []]],
+        tags: ["Pegawai"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_pegawai",
+                in: "path",
+                required: true,
+                description: "ID Pegawai, NIP, atau NIK",
+                schema: new OA\Schema(type: "string", example: "PEG-001")
+            ),
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "Filter periode tertentu (opsional)",
+                schema: new OA\Schema(type: "integer", example: 1)
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Riwayat remunerasi ditemukan"),
+            new OA\Response(response: 404, description: "Riwayat remunerasi tidak tersedia pada periode ini"),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
+    public function pegawaiRiwayatRemunerasi()
+    {
+    }
 }

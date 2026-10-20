@@ -413,6 +413,149 @@
                     }
                 ]
             }
+        },
+        "/api/pegawai": {
+            "get": {
+                "tags": [
+                    "Pegawai"
+                ],
+                "summary": "Mendapatkan daftar data pegawai SIMPEG (dengan filter & search)",
+                "description": "Endpoint: Daftar Pegawai",
+                "operationId": "5bb114292bde6d2bcca601b5113c4443",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari nama pegawai, NIP, atau NIK",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Budi"
+                        }
+                    },
+                    {
+                        "name": "unit_kerja",
+                        "in": "query",
+                        "description": "Filter unit kerja (misal: Poli Anak)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Jumlah data per halaman (default 10) atau 'all'",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "10"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar pegawai berhasil dimuat"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/pegawai/{id_pegawai}": {
+            "get": {
+                "tags": [
+                    "Pegawai"
+                ],
+                "summary": "Mendapatkan detail data kepegawaian SIMPEG dan akun",
+                "description": "Endpoint: Detail Pegawai",
+                "operationId": "b0a79ada1e7f3a9d2e457da893af2741",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "description": "ID Pegawai (contoh: PEG-001) atau NIP atau NIK",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail pegawai ditemukan"
+                    },
+                    "404": {
+                        "description": "Pegawai tidak ditemukan"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/pegawai/{id_pegawai}/remunerasi": {
+            "get": {
+                "tags": [
+                    "Pegawai"
+                ],
+                "summary": "Melihat riwayat remunerasi pegawai berdasarkan periode (Sprint 2 Poin 2.1.3)",
+                "description": "Endpoint: Riwayat Remunerasi Pegawai",
+                "operationId": "39d7c880c2d748bbd91bf102d698ab38",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "description": "ID Pegawai, NIP, atau NIK",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    },
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "Filter periode tertentu (opsional)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Riwayat remunerasi ditemukan"
+                    },
+                    "404": {
+                        "description": "Riwayat remunerasi tidak tersedia pada periode ini"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -433,6 +576,10 @@
         {
             "name": "Dashboard",
             "description": "Dashboard"
+        },
+        {
+            "name": "Pegawai",
+            "description": "Pegawai"
         }
     ]
 }

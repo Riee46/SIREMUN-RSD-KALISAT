@@ -58,5 +58,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:super_admin,ketua_remunerasi')->group(function () {
         Route::get('/pegawai', [PegawaiController::class, 'index']);
         Route::get('/pegawai/{id_pegawai}', [PegawaiController::class, 'show']);
+        Route::get('/pegawai/{id_pegawai}/remunerasi', [PegawaiController::class, 'riwayatRemunerasi']);
     });
 });
