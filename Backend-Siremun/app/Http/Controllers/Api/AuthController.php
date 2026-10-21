@@ -6,17 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\Akun;
-use App\Models\OtpVerification;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    /**
-     * Login User & Menerbitkan Token Sanctum
-     */
     /**
      * Login User & Menerbitkan Token Sanctum via NIK dan Password
      */
@@ -87,7 +85,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        // 1. ALTERNATIF 1: Password baru diisi tetapi password lama kosong
+        // 1. Password baru diisi tetapi password lama kosong
         if ($request->filled('password_baru') && !$request->filled('password_lama')) {
             return response()->json([
                 'status' => 'error',
@@ -97,7 +95,7 @@ class AuthController extends Controller
 
         // 2. Jika kolom password_lama diisi
         if ($request->filled('password_lama')) {
-            // ALTERNATIF 2: Cek kecocokan password lama dengan kata sandi saat ini di database
+            // Cek kecocokan password lama dengan password saat ini di database
             if (!Hash::check($request->password_lama, $user->password)) {
                 return response()->json([
                     'status' => 'error',
@@ -105,7 +103,7 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            // ALTERNATIF 5 (ALUR BARU STR): Password baru tidak boleh sama dengan password lama/saat ini
+            // Password baru tidak boleh sama dengan password lama
             if ($request->filled('password_baru')) {
                 if (Hash::check($request->password_baru, $user->password)) {
                     return response()->json([
@@ -114,7 +112,6 @@ class AuthController extends Controller
                     ], 422);
                 }
 
-                // Jika lolos semua validasi, update kata sandi
                 $user->password = Hash::make($request->password_baru);
             }
         }
@@ -138,43 +135,51 @@ class AuthController extends Controller
     }
 
     /**
-     * Permintaan Kode OTP (Lupa Password via Nomor WhatsApp)
+     * Request OTP Pemulihan Password (Disimpan di Cache 5 Menit, Tanpa Tabel Database)
      */
     public function forgotPassword(Request $request)
     {
-        $request->validate([
-            'nomor_whatsapp' => 'required|string|exists:akun,nomor_whatsapp',
+        $validator = Validator::make($request->all(), [
+            'nomor_whatsapp' => 'required|string',
         ], [
             'nomor_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
-            'nomor_whatsapp.exists' => 'Nomor WhatsApp tidak terdaftar dalam sistem.',
         ]);
 
-        $user = Akun::where('nomor_whatsapp', $request->nomor_whatsapp)->first();
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
 
-        // Buat 6 digit kode OTP acak
-        $otpCode = (string) random_int(100000, 999999);
-        $expiresAt = Carbon::now()->addMinutes(10);
+        // Cek apakah nomor WhatsApp terdaftar
+        $akun = Akun::where('nomor_whatsapp', $request->nomor_whatsapp)->first();
 
-        // Hapus/batalkan OTP aktif sebelumnya untuk nomor ini
-        OtpVerification::where('nomor_whatsapp', $user->nomor_whatsapp)
-            ->where('is_used', false)
-            ->delete();
+        if (!$akun) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Nomor WhatsApp tidak terdaftar di sistem SIREMUN RSD Kalisat',
+            ], 422);
+        }
 
-        // Simpan OTP baru ke database
-        OtpVerification::create([
-            'nomor_whatsapp' => $user->nomor_whatsapp,
-            'otp_code' => $otpCode,
-            'expires_at' => $expiresAt,
-            'is_used' => false,
-        ]);
+        // 1. Generate OTP 6 digit acak
+        $otp = (string) random_int(100000, 999999);
+
+        // 2. Simpan OTP di Laravel Cache selama 5 Menit (Tidak masuk tabel database)
+        $cacheKey = 'otp_' . $request->nomor_whatsapp;
+        Cache::put($cacheKey, $otp, now()->addMinutes(5));
+
+        // 3. Log OTP untuk monitoring server
+        Log::info("Kode OTP untuk {$request->nomor_whatsapp}: {$otp} (Berlaku 5 menit)");
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Kode OTP berhasil dibuat dan dikirim ke nomor WhatsApp.',
+            'message' => 'Kode OTP berhasil diterbitkan. Berlaku selama 5 menit.',
             'data' => [
-                'nomor_whatsapp' => Str::mask($user->nomor_whatsapp, '*', 4, -3),
-                'otp_code_dev' => $otpCode, // Untuk mempermudah pengujian di FE
-                'expires_at' => $expiresAt->toIso8601String(),
+                'nomor_whatsapp' => $request->nomor_whatsapp,
+                'expired_in' => '5 menit',
+                // Dikembalikan sementara untuk kemudahan testing tim frontend sebelum API WA aktif
+                'otp_testing' => config('app.debug') ? $otp : null,
             ]
         ], 200);
     }
@@ -184,88 +189,102 @@ class AuthController extends Controller
      */
     public function verifyOtp(Request $request)
     {
-        $request->validate([
-            'nomor_whatsapp' => 'required|string|exists:akun,nomor_whatsapp',
-            'otp_code' => 'required|string|size:6',
+        $validator = Validator::make($request->all(), [
+            'nomor_whatsapp' => 'required|string',
+            'otp_code' => 'required|string',
         ], [
             'nomor_whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
-            'nomor_whatsapp.exists' => 'Nomor WhatsApp tidak terdaftar.',
             'otp_code.required' => 'Kode OTP wajib diisi.',
-            'otp_code.size' => 'Kode OTP harus berupa 6 digit angka.',
         ]);
 
-        $otpRecord = OtpVerification::where('nomor_whatsapp', $request->nomor_whatsapp)
-            ->where('otp_code', $request->otp_code)
-            ->where('is_used', false)
-            ->where('expires_at', '>', Carbon::now())
-            ->first();
-
-        if (!$otpRecord) {
+        if ($validator->fails()) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Kode OTP tidak valid atau telah kedaluwarsa.'
+                'message' => $validator->errors()->first(),
             ], 422);
         }
 
-        // Tandai OTP telah digunakan dan terbitkan token reset sementara
+        $cacheKey = 'otp_' . $request->nomor_whatsapp;
+        $cachedOtp = Cache::get($cacheKey);
+
+        // Validasi kecocokan dan status kedaluwarsa
+        if (!$cachedOtp || $cachedOtp !== $request->otp_code) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Kode OTP salah atau telah kedaluwarsa (masa berlaku 5 menit)',
+            ], 422);
+        }
+
+        // Langsung hanguskan OTP setelah verifikasi berhasil (one-time use)
+        Cache::forget($cacheKey);
+
+        // Terbitkan token reset sementara yang juga berlaku selama 5 menit di Cache
         $resetToken = Str::random(60);
-        $otpRecord->update([
-            'is_used' => true,
-            'reset_token' => $resetToken,
-        ]);
+        Cache::put('reset_token_' . $resetToken, $request->nomor_whatsapp, now()->addMinutes(5));
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Kode OTP valid. Silakan lanjutkan penggantian password.',
+            'message' => 'Kode OTP valid. Silakan atur password baru.',
             'data' => [
                 'reset_token' => $resetToken,
+                'expired_in' => '5 menit'
             ]
         ], 200);
     }
 
     /**
-     * Simpan Password Baru Menggunakan Token Reset
+     * Reset Password dengan Reset Token
      */
     public function resetPassword(Request $request)
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'reset_token' => 'required|string',
             'password' => 'required|string|min:6|confirmed',
         ], [
             'reset_token.required' => 'Token reset wajib disertakan.',
             'password.required' => 'Password baru wajib diisi.',
-            'password.min' => 'Password baru minimal 6 karakter.',
+            'password.min' => 'Password minimal harus 6 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $otpRecord = OtpVerification::where('reset_token', $request->reset_token)
-            ->where('expires_at', '>', Carbon::now())
-            ->first();
-
-        if (!$otpRecord) {
+        if ($validator->fails()) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Token reset tidak valid atau telah kedaluwarsa.'
+                'message' => $validator->errors()->first(),
             ], 422);
         }
 
-        $user = Akun::where('nomor_whatsapp', $otpRecord->nomor_whatsapp)->first();
-        if (!$user) {
+        // Ambil nomor WhatsApp dari reset_token di Cache
+        $tokenKey = 'reset_token_' . $request->reset_token;
+        $nomorWhatsapp = Cache::get($tokenKey);
+
+        if (!$nomorWhatsapp) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Akun tidak ditemukan.'
+                'message' => 'Sesi pemulihan password tidak valid atau telah kedaluwarsa.',
+            ], 422);
+        }
+
+        $akun = Akun::where('nomor_whatsapp', $nomorWhatsapp)->first();
+
+        if (!$akun) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akun tidak ditemukan.',
             ], 404);
         }
 
-        $user->password = Hash::make($request->password);
-        $user->save();
+        // Perbarui password di database
+        $akun->update([
+            'password' => Hash::make($request->password)
+        ]);
 
-        // Hapus token reset setelah berhasil digunakan
-        $otpRecord->delete();
+        // Hapus token reset dari Cache
+        Cache::forget($tokenKey);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Password berhasil diperbarui. Silakan login kembali dengan password baru.'
+            'message' => 'Password berhasil diperbarui. Silakan login kembali dengan password baru.',
         ], 200);
     }
 
