@@ -556,6 +556,122 @@
                     }
                 ]
             }
+        },
+        "/api/remunerasi": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Mendapatkan daftar tenaga medis beserta hasil perhitungan remunerasi",
+                "description": "Endpoint: Daftar Data Remunerasi",
+                "operationId": "549382579d66485593be909a10bcb7d1",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "Filter periode remunerasi (misal: 1, 2, 3)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "status_verifikasi",
+                        "in": "query",
+                        "description": "Filter status: belum_diajukan, menunggu_verifikasi, final",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "final"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari nama tenaga medis atau NIP",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Budi"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Jumlah baris data per halaman (default: 10)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar data remunerasi berhasil dimuat"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/{id_pegawai}": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Mendapatkan detail hasil perhitungan remunerasi satu tenaga medis",
+                "description": "Endpoint: Detail Hasil Perhitungan Remunerasi",
+                "operationId": "6c2676f004469e853bd0952619bfde08",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "description": "ID Pegawai (contoh: PEG-001) atau NIP",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    },
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "Filter periode (opsional)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail remunerasi berhasil dimuat"
+                    },
+                    "404": {
+                        "description": "Hasil perhitungan belum tersedia"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -580,6 +696,10 @@
         {
             "name": "Pegawai",
             "description": "Pegawai"
+        },
+        {
+            "name": "Remunerasi",
+            "description": "Remunerasi"
         }
     ]
 }

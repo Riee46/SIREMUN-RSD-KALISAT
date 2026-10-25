@@ -387,4 +387,86 @@ class OpenApiSpec
     public function pegawaiRiwayatRemunerasi()
     {
     }
+
+    /**
+     * Endpoint: Daftar Data Remunerasi
+     */
+    #[OA\Get(
+        path: "/api/remunerasi",
+        summary: "Mendapatkan daftar tenaga medis beserta hasil perhitungan remunerasi",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "Filter periode remunerasi (misal: 1, 2, 3)",
+                schema: new OA\Schema(type: "integer", example: 3)
+            ),
+            new OA\Parameter(
+                name: "status_verifikasi",
+                in: "query",
+                required: false,
+                description: "Filter status: belum_diajukan, menunggu_verifikasi, final",
+                schema: new OA\Schema(type: "string", example: "final")
+            ),
+            new OA\Parameter(
+                name: "search",
+                in: "query",
+                required: false,
+                description: "Cari nama tenaga medis atau NIP",
+                schema: new OA\Schema(type: "string", example: "Budi")
+            ),
+            new OA\Parameter(
+                name: "per_page",
+                in: "query",
+                required: false,
+                description: "Jumlah baris data per halaman (default: 10)",
+                schema: new OA\Schema(type: "integer", example: 10)
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Daftar data remunerasi berhasil dimuat"),
+            new OA\Response(response: 401, description: "Unauthenticated"),
+            new OA\Response(response: 403, description: "Akses ditolak")
+        ]
+    )]
+    public function remunerasiIndex()
+    {
+    }
+
+    /**
+     * Endpoint: Detail Hasil Perhitungan Remunerasi
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/{id_pegawai}",
+        summary: "Mendapatkan detail hasil perhitungan remunerasi satu tenaga medis",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_pegawai",
+                in: "path",
+                required: true,
+                description: "ID Pegawai (contoh: PEG-001) atau NIP",
+                schema: new OA\Schema(type: "string", example: "PEG-001")
+            ),
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "Filter periode (opsional)",
+                schema: new OA\Schema(type: "integer", example: 3)
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Detail remunerasi berhasil dimuat"),
+            new OA\Response(response: 404, description: "Hasil perhitungan belum tersedia"),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
+    public function remunerasiShow()
+    {
+    }
 }

@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PegawaiController;
+use App\Http\Controllers\Api\RemunerasiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -52,12 +53,15 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ----------------------------------------------------------------------
-    // SPRINT 2: Data Pegawai SIMPEG
-    // Akses: Super Admin & Ketua Remunerasi
+    // SPRINT 2: Data Pegawai & Data Remunerasi (Super Admin & Ketua Remunerasi)
     // ----------------------------------------------------------------------
     Route::middleware('role:super_admin,ketua_remunerasi')->group(function () {
         Route::get('/pegawai', [PegawaiController::class, 'index']);
         Route::get('/pegawai/{id_pegawai}', [PegawaiController::class, 'show']);
         Route::get('/pegawai/{id_pegawai}/remunerasi', [PegawaiController::class, 'riwayatRemunerasi']);
+
+        // Endpoint Data Remunerasi
+        Route::get('/remunerasi', [RemunerasiController::class, 'index']);
+        Route::get('/remunerasi/{id_pegawai}', [RemunerasiController::class, 'show']);
     });
 });
