@@ -672,6 +672,191 @@
                     }
                 ]
             }
+        },
+        "/api/remunerasi/hitung": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Kalkulasi otomatis remunerasi per periode berdasarkan tindakan medis (Sprint 2 Poin 2.2.2)",
+                "description": "Endpoint: Hitung Remunerasi Otomatis",
+                "operationId": "8de3bca4ddf1743dab31e2e9939f238e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Perhitungan berhasil dijalankan"
+                    },
+                    "422": {
+                        "description": "Data tidak valid / tidak ada tindakan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/{id_pegawai}/penyesuaian": {
+            "put": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Menyesuaikan nominal akhir remunerasi per pegawai & mencatat audit log (Sprint 2 Poin 2.2.7)",
+                "description": "Endpoint: Penyesuaian Remunerasi Manual (Audit Log)",
+                "operationId": "88301a783ff5b55b4bb7631a6261dd8a",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode",
+                                    "total_diterima_baru",
+                                    "alasan_perubahan"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "total_diterima_baru": {
+                                        "type": "number",
+                                        "example": 8500000
+                                    },
+                                    "alasan_perubahan": {
+                                        "type": "string",
+                                        "example": "Penyesuaian koreksi visite oleh pimpinan"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Penyesuaian berhasil disimpan"
+                    },
+                    "404": {
+                        "description": "Data remunerasi tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/{id_pegawai}/ajukan": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Mengajukan hasil perhitungan remunerasi ke Ketua Remunerasi (Sprint 2 Poin 2.2.4)",
+                "description": "Endpoint: Ajukan Verifikasi",
+                "operationId": "95f171e18ecdd642fffa77b57831b4ce",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    },
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berhasil diajukan ke Ketua Remunerasi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/{id_pegawai}/verifikasi": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Menyetujui hasil akhir remunerasi menjadi terverifikasi (Sprint 2 Poin 2.3.4)",
+                "description": "Endpoint: Verifikasi / Setujui Remunerasi",
+                "operationId": "b907782f7597fbacf1db66cc3868713b",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    },
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Remunerasi berhasil disetujui"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {

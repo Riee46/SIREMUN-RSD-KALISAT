@@ -469,4 +469,101 @@ class OpenApiSpec
     public function remunerasiShow()
     {
     }
+
+    /**
+     * Endpoint: Hitung Remunerasi Otomatis
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/hitung",
+        summary: "Kalkulasi otomatis remunerasi per periode berdasarkan tindakan medis (Sprint 2 Poin 2.2.2)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3)
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Perhitungan berhasil dijalankan"),
+            new OA\Response(response: 422, description: "Data tidak valid / tidak ada tindakan")
+        ]
+    )]
+    public function remunerasiHitung()
+    {
+    }
+
+    /**
+     * Endpoint: Penyesuaian Remunerasi Manual (Audit Log)
+     */
+    #[OA\Put(
+        path: "/api/remunerasi/{id_pegawai}/penyesuaian",
+        summary: "Menyesuaikan nominal akhir remunerasi per pegawai & mencatat audit log (Sprint 2 Poin 2.2.7)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_pegawai", in: "path", required: true, schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode", "total_diterima_baru", "alasan_perubahan"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3),
+                    new OA\Property(property: "total_diterima_baru", type: "number", example: 8500000),
+                    new OA\Property(property: "alasan_perubahan", type: "string", example: "Penyesuaian koreksi visite oleh pimpinan")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Penyesuaian berhasil disimpan"),
+            new OA\Response(response: 404, description: "Data remunerasi tidak ditemukan")
+        ]
+    )]
+    public function remunerasiPenyesuaian()
+    {
+    }
+
+    /**
+     * Endpoint: Ajukan Verifikasi
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/{id_pegawai}/ajukan",
+        summary: "Mengajukan hasil perhitungan remunerasi ke Ketua Remunerasi (Sprint 2 Poin 2.2.4)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_pegawai", in: "path", required: true, schema: new OA\Schema(type: "string", example: "PEG-001")),
+            new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Berhasil diajukan ke Ketua Remunerasi")
+        ]
+    )]
+    public function remunerasiAjukan()
+    {
+    }
+
+    /**
+     * Endpoint: Verifikasi / Setujui Remunerasi
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/{id_pegawai}/verifikasi",
+        summary: "Menyetujui hasil akhir remunerasi menjadi terverifikasi (Sprint 2 Poin 2.3.4)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_pegawai", in: "path", required: true, schema: new OA\Schema(type: "string", example: "PEG-001")),
+            new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Remunerasi berhasil disetujui")
+        ]
+    )]
+    public function remunerasiVerifikasi()
+    {
+    }
 }

@@ -60,8 +60,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pegawai/{id_pegawai}', [PegawaiController::class, 'show']);
         Route::get('/pegawai/{id_pegawai}/remunerasi', [PegawaiController::class, 'riwayatRemunerasi']);
 
-        // Endpoint Data Remunerasi
+        // Data Remunerasi
         Route::get('/remunerasi', [RemunerasiController::class, 'index']);
         Route::get('/remunerasi/{id_pegawai}', [RemunerasiController::class, 'show']);
+        Route::get('/remunerasi/{id_pegawai}/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
+
+        // Tindakan Perhitungan (Super Admin)
+        Route::post('/remunerasi/hitung', [RemunerasiController::class, 'hitung']);
+        Route::put('/remunerasi/{id_pegawai}/penyesuaian', [RemunerasiController::class, 'penyesuaian']);
+        Route::post('/remunerasi/{id_pegawai}/ajukan', [RemunerasiController::class, 'ajukanVerifikasi']);
+
+        // Verifikasi Akhir (Ketua Remunerasi)
+        Route::post('/remunerasi/{id_pegawai}/verifikasi', [RemunerasiController::class, 'verifikasi']);
     });
 });
