@@ -715,6 +715,112 @@
                 ]
             }
         },
+        "/api/remunerasi/kirim-semua": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Mengirim seluruh hasil perhitungan periode terpilih ke Ketua Remunerasi (Sprint 2 Poin 2.2.4)",
+                "description": "Endpoint: Kirim Semua Hasil Perhitungan (Bulk Send)",
+                "operationId": "fa66f7a840083d885d33e6ba063a3c04",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Seluruh hasil perhitungan berhasil dikirim"
+                    },
+                    "422": {
+                        "description": "Tidak ada data yang perlu dikirim"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/{id_pegawai}/reset": {
+            "put": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Mereset (nilai 0) atau mengubah nominal akhir remunerasi per pegawai & mencatat audit trail (Sprint 2 Poin 2.2.7)",
+                "description": "Endpoint: Reset / Ubah Perhitungan Remunerasi",
+                "operationId": "4917f516baab41e96287ce8326face31",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode",
+                                    "total_diterima_baru",
+                                    "alasan_perubahan"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "total_diterima_baru": {
+                                        "description": "Isi 0 untuk reset total, atau nominal baru hasil koreksi",
+                                        "type": "number",
+                                        "example": 0
+                                    },
+                                    "alasan_perubahan": {
+                                        "type": "string",
+                                        "example": "Reset nominal sesuai instruksi pimpinan rapat tanggal 25"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Perhitungan berhasil direset/disesuaikan"
+                    },
+                    "404": {
+                        "description": "Data remunerasi tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/remunerasi/{id_pegawai}/penyesuaian": {
             "put": {
                 "tags": [

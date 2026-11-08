@@ -497,6 +497,59 @@ class OpenApiSpec
     }
 
     /**
+     * Endpoint: Kirim Semua Hasil Perhitungan (Bulk Send)
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/kirim-semua",
+        summary: "Mengirim seluruh hasil perhitungan periode terpilih ke Ketua Remunerasi (Sprint 2 Poin 2.2.4)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3)
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Seluruh hasil perhitungan berhasil dikirim"),
+            new OA\Response(response: 422, description: "Tidak ada data yang perlu dikirim")
+        ]
+    )]
+    public function remunerasiKirimSemua() {}
+
+    /**
+     * Endpoint: Reset / Ubah Perhitungan Remunerasi
+     */
+    #[OA\Put(
+        path: "/api/remunerasi/{id_pegawai}/reset",
+        summary: "Mereset (nilai 0) atau mengubah nominal akhir remunerasi per pegawai & mencatat audit trail (Sprint 2 Poin 2.2.7)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_pegawai", in: "path", required: true, schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode", "total_diterima_baru", "alasan_perubahan"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3),
+                    new OA\Property(property: "total_diterima_baru", type: "number", example: 0, description: "Isi 0 untuk reset total, atau nominal baru hasil koreksi"),
+                    new OA\Property(property: "alasan_perubahan", type: "string", example: "Reset nominal sesuai instruksi pimpinan rapat tanggal 25")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Perhitungan berhasil direset/disesuaikan"),
+            new OA\Response(response: 404, description: "Data remunerasi tidak ditemukan")
+        ]
+    )]
+    public function remunerasiReset() {}
+
+    /**
      * Endpoint: Penyesuaian Remunerasi Manual (Audit Log)
      */
     #[OA\Put(

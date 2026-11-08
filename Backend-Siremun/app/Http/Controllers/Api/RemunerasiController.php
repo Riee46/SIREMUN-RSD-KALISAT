@@ -284,19 +284,21 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Mengubah/Menyesuaikan Nominal Remunerasi Pegawai (Fitur Pengganti Reset)
-     * Sesuai Dokumen Sprint 2 Poin 2.2.7 & 2.3.2 serta Notulensi Diskusi
+     * Fitur 1A: Mengirim Hasil Perhitungan 1 Pegawai ke Ketua Remunerasi
+     * Sesuai Dokumen SRS Sprint 2 Poin 2.2.4
+     * Akses: Super Admin
      */
-    public function penyesuaian(Request $request, $id_pegawai)
+    public function ajukanVerifikasi(Request $request, $id_pegawai)
     {
         $validator = Validator::make($request->all(), [
             'id_periode' => 'required|exists:periode_remunerasi,id_periode',
-            'total_diterima_baru' => 'required|numeric|min:0',
-            'alasan_perubahan' => 'required|string|max:500',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
+            return response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first()
+            ], 422);
         }
 
         $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
@@ -304,7 +306,107 @@ class RemunerasiController extends Controller
             ->first();
 
         if (!$remun) {
-            return response()->json(['status' => 'error', 'message' => 'Data perhitungan belum ditemukan.'], 404);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data perhitungan remunerasi pegawai ini belum ditemukan pada periode yang dipilih.'
+            ], 404);
+        }
+
+        if ($remun->status_perhitungan === 'terverifikasi') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Remunerasi ini sudah berstatus terverifikasi dan tidak dapat diajukan ulang.'
+            ], 422);
+        }
+
+        $remun->update([
+            'status_perhitungan' => 'menunggu_verifikasi'
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Hasil perhitungan remunerasi berhasil dikirimkan ke Ketua Remunerasi untuk diverifikasi.',
+            'data' => [
+                'id_pegawai' => $id_pegawai,
+                'id_periode' => $request->id_periode,
+                'status_verifikasi' => 'menunggu_verifikasi'
+            ]
+        ], 200);
+    }
+
+    /**
+     * Fitur 1B: Mengirim Seluruh Hasil Perhitungan Periode Terpilih ke Ketua Remunerasi (Bulk Submit)
+     * Sesuai Dokumen SRS Sprint 2 Poin 2.2.4
+     * Akses: Super Admin
+     */
+    public function kirimSemuaVerifikasi(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_periode' => 'required|exists:periode_remunerasi,id_periode',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first()
+            ], 422);
+        }
+
+        $updatedCount = PerhitunganRemunerasi::where('id_periode', $request->id_periode)
+            ->whereIn('status_perhitungan', ['belum_diajukan', 'perubahan_pengajuan'])
+            ->update([
+                'status_perhitungan' => 'menunggu_verifikasi'
+            ]);
+
+        if ($updatedCount === 0) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Tidak ada data remunerasi yang siap dikirim (seluruh data mungkin sudah menunggu verifikasi atau terverifikasi).'
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Sebanyak {$updatedCount} hasil perhitungan remunerasi berhasil dikirim ke Ketua Remunerasi.",
+            'data' => [
+                'id_periode' => $request->id_periode,
+                'total_dikirim' => $updatedCount
+            ]
+        ], 200);
+    }
+
+    /**
+     * Fitur 2: Reset & Mengubah Perhitungan Remunerasi Pegawai (dengan Audit Trail)
+     * Sesuai Dokumen SRS Sprint 2 Poin 2.2.7 & Notulensi Diskusi
+     * Akses: Super Admin
+     */
+    public function resetPerhitungan(Request $request, $id_pegawai)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_periode' => 'required|exists:periode_remunerasi,id_periode',
+            'total_diterima_baru' => 'required|numeric|min:0', // jika diisi 0 berarti reset murni, jika > 0 berarti ubah nominal
+            'alasan_perubahan' => 'required|string|min:5|max:500',
+        ], [
+            'total_diterima_baru.required' => 'Nominal total akhir baru (atau 0 untuk reset) wajib diisi.',
+            'alasan_perubahan.required' => 'Alasan reset/perubahan perhitungan wajib disertakan sebagai audit pimpinan.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first()
+            ], 422);
+        }
+
+        $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
+            ->where('id_periode', $request->id_periode)
+            ->first();
+
+        if (!$remun) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data perhitungan remunerasi pegawai tidak ditemukan pada periode ini.'
+            ], 404);
         }
 
         $nilaiLama = (float) $remun->total_diterima;
@@ -312,18 +414,18 @@ class RemunerasiController extends Controller
 
         DB::beginTransaction();
         try {
-            // 1. Catat ke tabel audit riwayat perubahan
+            // 1. Catat ke tabel riwayat audit trail (poin 2.2.7)
             DB::table('riwayat_perubahan_remunerasi')->insert([
                 'id_perhitungan' => $remun->id_perhitungan,
                 'id_pegawai' => $id_pegawai,
                 'nilai_sebelum' => $nilaiLama,
                 'nilai_sesudah' => $nilaiBaru,
                 'alasan_perubahan' => $request->alasan_perubahan,
-                'diubah_oleh' => $request->user()->nama ?? $request->user()->email,
+                'diubah_oleh' => $request->user()->nama ?? $request->user()->email ?? 'Super Admin',
                 'waktu_perubahan' => now(),
             ]);
 
-            // 2. Perbarui nilai akhir dan status perhitungan
+            // 2. Perbarui nilai akhir remunerasi dan ubah status ke 'perubahan_pengajuan'
             $remun->total_diterima = $nilaiBaru;
             $remun->status_perhitungan = 'perubahan_pengajuan';
             $remun->catatan_penyesuaian = $request->alasan_perubahan;
@@ -331,49 +433,35 @@ class RemunerasiController extends Controller
 
             DB::commit();
 
+            $aksi = ($nilaiBaru == 0) ? 'direset menjadi 0' : 'disesuaikan nominalnya';
+
             return response()->json([
                 'status' => 'success',
-                'message' => 'Nilai remunerasi berhasil disesuaikan dan dicatat ke riwayat audit.',
+                'message' => "Perhitungan remunerasi pegawai berhasil {$aksi} dan tercatat di riwayat audit.",
                 'data' => [
                     'id_pegawai' => $id_pegawai,
                     'nilai_sebelum' => $nilaiLama,
                     'nilai_sesudah' => $nilaiBaru,
+                    'alasan' => $request->alasan_perubahan,
                     'status_verifikasi' => 'perubahan_pengajuan'
                 ]
             ], 200);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal memproses perubahan perhitungan: ' . $e->getMessage()
+            ], 500);
         }
     }
 
     /**
-     * Mengajukan Hasil Perhitungan untuk Verifikasi Ketua Remunerasi (Super Admin)
-     * Sesuai Dokumen Sprint 2 Poin 2.2.4
+     * Alias penyesuaian (backward compatibility)
      */
-    public function ajukanVerifikasi(Request $request, $id_pegawai)
+    public function penyesuaian(Request $request, $id_pegawai)
     {
-        $idPeriode = $request->input('id_periode');
-        $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
-            ->when($idPeriode, fn($q) => $q->where('id_periode', $idPeriode))
-            ->first();
-
-        if (!$remun) {
-            return response()->json(['status' => 'error', 'message' => 'Data perhitungan belum tersedia.'], 404);
-        }
-
-        $remun->status_perhitungan = 'menunggu_verifikasi';
-        $remun->save();
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Hasil remunerasi berhasil diajukan untuk verifikasi Ketua Remunerasi.',
-            'data' => [
-                'id_pegawai' => $id_pegawai,
-                'status_verifikasi' => 'menunggu_verifikasi'
-            ]
-        ], 200);
+        return $this->resetPerhitungan($request, $id_pegawai);
     }
 
     /**

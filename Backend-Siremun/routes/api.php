@@ -65,10 +65,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/remunerasi/{id_pegawai}', [RemunerasiController::class, 'show']);
         Route::get('/remunerasi/{id_pegawai}/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
 
-        // Tindakan Perhitungan (Super Admin)
+        // Aksi Super Admin: Hitung, Reset/Ubah, dan Pengiriman Verifikasi
         Route::post('/remunerasi/hitung', [RemunerasiController::class, 'hitung']);
-        Route::put('/remunerasi/{id_pegawai}/penyesuaian', [RemunerasiController::class, 'penyesuaian']);
+        Route::post('/remunerasi/kirim-semua', [RemunerasiController::class, 'kirimSemuaVerifikasi']);
         Route::post('/remunerasi/{id_pegawai}/ajukan', [RemunerasiController::class, 'ajukanVerifikasi']);
+        Route::put('/remunerasi/{id_pegawai}/reset', [RemunerasiController::class, 'resetPerhitungan']);
+        Route::put('/remunerasi/{id_pegawai}/penyesuaian', [RemunerasiController::class, 'resetPerhitungan']); // Alias
 
         // Verifikasi Akhir (Ketua Remunerasi)
         Route::post('/remunerasi/{id_pegawai}/verifikasi', [RemunerasiController::class, 'verifikasi']);
