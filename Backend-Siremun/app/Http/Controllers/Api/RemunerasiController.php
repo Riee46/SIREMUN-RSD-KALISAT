@@ -15,15 +15,14 @@ class RemunerasiController extends Controller
 {
     /**
      * Menampilkan daftar tenaga medis beserta ringkasan hasil perhitungan remunerasi
-     * Sesuai Dokumen Sprint 2 Poin 2.2.3 & 2.2.5
-     * Akses: Super Admin & Ketua Remunerasi
+     * Sesuai request Frontend: Menampilkan semua data tanpa paginasi ketat & filter pencarian di-handle FE
      */
     public function index(Request $request)
     {
         // 1. Tentukan Periode (default periode terbaru jika tidak dipilih)
         $idPeriode = $request->query('id_periode');
-        $periodeAktif = $idPeriode
-            ? PeriodeRemunerasi::find($idPeriode)
+        $periodeAktif = $idPeriode 
+            ? PeriodeRemunerasi::find($idPeriode) 
             : PeriodeRemunerasi::latest('id_periode')->first();
 
         if (!$periodeAktif) {
@@ -33,37 +32,15 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
-        // 2. Query data pegawai beserta hasil perhitungannya di periode terkait
-        $query = Pegawai::with([
-            'akun',
-            'perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
-                $q->where('id_periode', $periodeAktif->id_periode);
-            }
-        ]);
+        // 2. Query seluruh pegawai beserta relasi perhitungannya di periode aktif
+        $pegawaiList = Pegawai::with(['perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
+            $q->where('id_periode', $periodeAktif->id_periode);
+        }])
+        ->orderBy('nama_pegawai', 'asc')
+        ->get();
 
-        // Filter status verifikasi (misal: belum_diajukan, menunggu_verifikasi, perubahan_pengajuan, terverifikasi)
-        if ($request->filled('status_verifikasi')) {
-            $status = $request->status_verifikasi;
-            $query->whereHas('perhitunganRemunerasi', function ($q) use ($periodeAktif, $status) {
-                $q->where('id_periode', $periodeAktif->id_periode)
-                    ->where('status_perhitungan', $status);
-            });
-        }
-
-        // Fitur Pencarian Nama/NIP
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_pegawai', 'like', "%{$search}%")
-                    ->orWhere('nip', 'like', "%{$search}%");
-            });
-        }
-
-        $perPage = (int) $request->input('per_page', 10);
-        $pegawaiList = $query->orderBy('nama_pegawai', 'asc')->paginate($perPage);
-
-        // Transformasi payload response
-        $pegawaiList->getCollection()->transform(function ($pegawai) {
+        // 3. Transformasi payload response
+        $dataRemunerasi = $pegawaiList->map(function ($pegawai) {
             $remun = $pegawai->perhitunganRemunerasi->first();
 
             return [
@@ -93,7 +70,7 @@ class RemunerasiController extends Controller
                     'id_periode' => $periodeAktif->id_periode,
                     'nama_periode' => $periodeAktif->nama_periode,
                 ],
-                'remunerasi_pegawai' => $pegawaiList
+                'remunerasi_pegawai' => $dataRemunerasi
             ]
         ], 200);
     }

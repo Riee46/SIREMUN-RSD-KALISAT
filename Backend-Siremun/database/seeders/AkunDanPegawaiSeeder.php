@@ -242,17 +242,26 @@ class AkunDanPegawaiSeeder extends Seeder
 
         $idPerhitungan3 = DB::table('perhitungan_remunerasi')->insertGetId([
             'id_pegawai' => 'PEG-001',
-            'id_periode' => 3,
+            'id_periode' => 3, // September 2026
             'total_pelayanan' => 19,
             'total_pasien' => 19,
-            'total_bruto' => 8500000.00,
-            'total_pajak' => 425000.00,
-            'total_diterima' => 8075000.00,
+            'jasa_rajal' => 3500000,
+            'jasa_ranap' => 2000000,
+            'jasa_operasi' => 3000000,
+            'jasa_anestesi' => 0,
+            'insentif_eracs' => 0,
+            'jasa_penunjang' => 0,
+            'jasa_jaga_visite' => 0,
+            'potongan_pengganti' => 0,
+            'penyesuaian_kepantasan' => 0,
+            'total_bruto' => 8500000,
+            'total_pajak' => 425000,
+            'total_diterima' => 8075000,
             'jenis_perhitungan' => 'reguler',
-            'status_perhitungan' => 'final',
+            'status_perhitungan' => 'belum_diajukan',
             'tanggal_perhitungan' => '2026-09-30',
             'created_at' => now(),
-            'updated_at' => now()
+            'updated_at' => now(),
         ]);
 
         DB::table('slip_gaji')->insert([

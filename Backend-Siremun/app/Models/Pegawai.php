@@ -28,4 +28,20 @@ class Pegawai extends Model
     {
         return $this->hasOne(Akun::class, 'id_pegawai', 'id_pegawai');
     }
+
+    /**
+     * Relasi ke Perhitungan Remunerasi
+     */
+    public function perhitunganRemunerasi()
+    {
+        return $this->hasMany(PerhitunganRemunerasi::class, 'id_pegawai', 'id_pegawai');
+    }
+
+    /**
+     * Relasi ke Pelayanan
+     */
+    public function pelayanan()
+    {
+        return $this->hasMany(Pelayanan::class, 'id_pegawai', 'id_pegawai');
+    }
 }
