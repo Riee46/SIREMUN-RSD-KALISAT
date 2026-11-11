@@ -437,6 +437,76 @@ class OpenApiSpec
     }
 
     /**
+     * Endpoint: Melihat Status Verifikasi Remunerasi
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/status-verifikasi",
+        summary: "Melihat rekapitulasi status verifikasi remunerasi (Sprint 2 Poin 2.2.5 & 2.3.3)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "Filter ID Periode (opsional, default: periode aktif terbaru)",
+                schema: new OA\Schema(type: "integer", example: 3)
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Data status verifikasi berhasil dimuat"),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
+    public function remunerasiStatusVerifikasi() {}
+
+    /**
+     * Endpoint: Riwayat Perubahan Remunerasi (Audit Trail Global)
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/riwayat-perubahan",
+        summary: "Melihat seluruh audit log perubahan remunerasi per periode (Sprint 2 Poin 2.2.7 & 2.3.2)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "Filter periode (opsional)",
+                schema: new OA\Schema(type: "integer", example: 3)
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Seluruh riwayat audit berhasil dimuat")
+        ]
+    )]
+    public function remunerasiRiwayatPerubahanGlobal() {}
+
+    /**
+     * Endpoint: Riwayat Perubahan Remunerasi per Pegawai
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/{id_pegawai}/riwayat-perubahan",
+        summary: "Melihat riwayat audit penyesuaian nominal remunerasi untuk 1 tenaga medis",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_pegawai",
+                in: "path",
+                required: true,
+                description: "ID Pegawai (contoh: PEG-001)",
+                schema: new OA\Schema(type: "string", example: "PEG-001")
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Riwayat audit pegawai berhasil dimuat")
+        ]
+    )]
+    public function remunerasiRiwayatPerubahanPegawai() {}
+
+    /**
      * Endpoint: Detail Hasil Perhitungan Remunerasi
      */
     #[OA\Get(

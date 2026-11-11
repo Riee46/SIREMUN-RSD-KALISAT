@@ -15,11 +15,9 @@ class RemunerasiController extends Controller
 {
     /**
      * Menampilkan daftar tenaga medis beserta ringkasan hasil perhitungan remunerasi
-     * Sesuai request Frontend: Menampilkan semua data tanpa paginasi ketat & filter pencarian di-handle FE
      */
     public function index(Request $request)
     {
-        // 1. Tentukan Periode (default periode terbaru jika tidak dipilih)
         $idPeriode = $request->query('id_periode');
         $periodeAktif = $idPeriode 
             ? PeriodeRemunerasi::find($idPeriode) 
@@ -32,14 +30,20 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
-        // 2. Query seluruh pegawai beserta relasi perhitungannya di periode aktif
-        $pegawaiList = Pegawai::with(['perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
+        $query = Pegawai::with(['perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
             $q->where('id_periode', $periodeAktif->id_periode);
-        }])
-        ->orderBy('nama_pegawai', 'asc')
-        ->get();
+        }]);
 
-        // 3. Transformasi payload response
+        if ($request->filled('status_verifikasi')) {
+            $status = $request->status_verifikasi;
+            $query->whereHas('perhitunganRemunerasi', function ($q) use ($periodeAktif, $status) {
+                $q->where('id_periode', $periodeAktif->id_periode)
+                  ->where('status_perhitungan', $status);
+            });
+        }
+
+        $pegawaiList = $query->orderBy('nama_pegawai', 'asc')->get();
+
         $dataRemunerasi = $pegawaiList->map(function ($pegawai) {
             $remun = $pegawai->perhitunganRemunerasi->first();
 
@@ -76,15 +80,143 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Menampilkan detail komponen dan rincian remunerasi satu tenaga medis
-     * Sesuai Dokumen Sprint 2 Poin 2.2.3 & 2.3.1
-     * Akses: Super Admin & Ketua Remunerasi
+     * FITUR: Melihat Status Verifikasi Remunerasi
+     * Sesuai Dokumen SRS Poin 2.2.5 (Super Admin) & Poin 2.3.3 (Ketua Remunerasi)
+     * Menyediakan agregasi ringkasan counter dan daftar status seluruh tenaga medis
+     */
+    public function statusVerifikasi(Request $request)
+    {
+        $idPeriode = $request->query('id_periode');
+        $periodeAktif = $idPeriode 
+            ? PeriodeRemunerasi::find($idPeriode) 
+            : PeriodeRemunerasi::latest('id_periode')->first();
+
+        if (!$periodeAktif) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data periode remunerasi belum tersedia.'
+            ], 404);
+        }
+
+        $perhitungan = PerhitunganRemunerasi::with('pegawai')
+            ->where('id_periode', $periodeAktif->id_periode)
+            ->get();
+
+        // Rekapitulasi jumlah status verifikasi
+        $ringkasan = [
+            'total_pegawai' => $perhitungan->count(),
+            'belum_diajukan' => $perhitungan->where('status_perhitungan', 'belum_diajukan')->count(),
+            'menunggu_verifikasi' => $perhitungan->where('status_perhitungan', 'menunggu_verifikasi')->count(),
+            'perubahan_pengajuan' => $perhitungan->where('status_perhitungan', 'perubahan_pengajuan')->count(),
+            'terverifikasi' => $perhitungan->where('status_perhitungan', 'terverifikasi')->count(),
+        ];
+
+        // Daftar detail status per tenaga medis
+        $daftarStatus = $perhitungan->map(function ($item) {
+            return [
+                'id_perhitungan' => $item->id_perhitungan,
+                'id_pegawai' => $item->id_pegawai,
+                'nama_pegawai' => $item->pegawai->nama_pegawai ?? '-',
+                'nip' => $item->pegawai->nip ?? '-',
+                'profesi' => $item->pegawai->profesi ?? '-',
+                'unit_kerja' => $item->pegawai->unit_kerja ?? '-',
+                'total_diterima' => (float) $item->total_diterima,
+                'total_diterima_format' => 'Rp ' . number_format($item->total_diterima, 0, ',', '.'),
+                'status_verifikasi' => $item->status_perhitungan,
+                'catatan_penyesuaian' => $item->catatan_penyesuaian,
+                'tanggal_perhitungan' => $item->tanggal_perhitungan,
+            ];
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Data status verifikasi remunerasi berhasil dimuat',
+            'data' => [
+                'periode' => [
+                    'id_periode' => $periodeAktif->id_periode,
+                    'nama_periode' => $periodeAktif->nama_periode,
+                ],
+                'ringkasan_status' => $ringkasan,
+                'daftar_status' => $daftarStatus
+            ]
+        ], 200);
+    }
+
+    /**
+     * FITUR: Riwayat Perubahan Remunerasi (Audit Trail)
+     * Sesuai Dokumen SRS Poin 2.2.7 (Super Admin) & Poin 2.3.2 (Ketua Remunerasi)
+     * Mendukung pemantauan log audit seluruh pegawai atau spesifik 1 pegawai
+     */
+    public function riwayatPerubahan(Request $request, $id_pegawai = null)
+    {
+        $idPeriode = $request->query('id_periode');
+
+        $query = DB::table('riwayat_perubahan_remunerasi')
+            ->join('pegawai', 'riwayat_perubahan_remunerasi.id_pegawai', '=', 'pegawai.id_pegawai')
+            ->join('perhitungan_remunerasi', 'riwayat_perubahan_remunerasi.id_perhitungan', '=', 'perhitungan_remunerasi.id_perhitungan')
+            ->select(
+                'riwayat_perubahan_remunerasi.id_riwayat',
+                'riwayat_perubahan_remunerasi.id_perhitungan',
+                'riwayat_perubahan_remunerasi.id_pegawai',
+                'pegawai.nama_pegawai',
+                'pegawai.nip',
+                'pegawai.profesi',
+                'pegawai.unit_kerja',
+                'perhitungan_remunerasi.id_periode',
+                'riwayat_perubahan_remunerasi.nilai_sebelum',
+                'riwayat_perubahan_remunerasi.nilai_sesudah',
+                'riwayat_perubahan_remunerasi.alasan_perubahan',
+                'riwayat_perubahan_remunerasi.diubah_oleh',
+                'riwayat_perubahan_remunerasi.waktu_perubahan'
+            )
+            ->orderBy('riwayat_perubahan_remunerasi.waktu_perubahan', 'desc');
+
+        if ($id_pegawai) {
+            $query->where('riwayat_perubahan_remunerasi.id_pegawai', $id_pegawai);
+        }
+
+        if ($idPeriode) {
+            $query->where('perhitungan_remunerasi.id_periode', $idPeriode);
+        }
+
+        $riwayat = $query->get()->map(function ($item) {
+            $selisih = (float) $item->nilai_sesudah - (float) $item->nilai_sebelum;
+
+            return [
+                'id_riwayat' => $item->id_riwayat,
+                'id_perhitungan' => $item->id_perhitungan,
+                'id_pegawai' => $item->id_pegawai,
+                'nama_pegawai' => $item->nama_pegawai,
+                'nip' => $item->nip,
+                'profesi' => $item->profesi,
+                'unit_kerja' => $item->unit_kerja,
+                'nilai_sebelum' => (float) $item->nilai_sebelum,
+                'nilai_sebelum_format' => 'Rp ' . number_format($item->nilai_sebelum, 0, ',', '.'),
+                'nilai_sesudah' => (float) $item->nilai_sesudah,
+                'nilai_sesudah_format' => 'Rp ' . number_format($item->nilai_sesudah, 0, ',', '.'),
+                'selisih' => $selisih,
+                'selisih_format' => ($selisih >= 0 ? '+' : '-') . 'Rp ' . number_format(abs($selisih), 0, ',', '.'),
+                'alasan_perubahan' => $item->alasan_perubahan,
+                'diubah_oleh' => $item->diubah_oleh,
+                'waktu_perubahan' => $item->waktu_perubahan,
+            ];
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Data riwayat perubahan remunerasi berhasil dimuat',
+            'data' => $riwayat
+        ], 200);
+    }
+
+    /**
+     * Menampilkan detail komponen remunerasi satu tenaga medis
      */
     public function show(Request $request, $id_pegawai)
     {
         $idPeriode = $request->query('id_periode');
-        $periodeAktif = $idPeriode
-            ? PeriodeRemunerasi::find($idPeriode)
+        $periodeAktif = $idPeriode 
+            ? PeriodeRemunerasi::find($idPeriode) 
             : PeriodeRemunerasi::latest('id_periode')->first();
 
         $pegawai = Pegawai::where('id_pegawai', $id_pegawai)
@@ -92,10 +224,7 @@ class RemunerasiController extends Controller
             ->first();
 
         if (!$pegawai) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Data pegawai tidak ditemukan.'
-            ], 404);
+            return response()->json(['status' => 'error', 'message' => 'Data pegawai tidak ditemukan.'], 404);
         }
 
         $remunerasi = PerhitunganRemunerasi::where('id_pegawai', $pegawai->id_pegawai)
@@ -154,7 +283,6 @@ class RemunerasiController extends Controller
 
     /**
      * Hitung Remunerasi Otomatis (Super Admin)
-     * Sesuai Dokumen Sprint 2 Poin 2.2.2 & Formula Pedoman RSD Kalisat
      */
     public function hitung(Request $request)
     {
@@ -168,8 +296,6 @@ class RemunerasiController extends Controller
 
         $idPeriode = $request->id_periode;
         $periode = PeriodeRemunerasi::find($idPeriode);
-
-        // Ambil seluruh dokter/tenaga medis yang memiliki transaksi tindakan di tabel pelayanan pada periode ini
         $pegawaiList = Pegawai::whereHas('pelayanan', fn($q) => $q->where('id_periode', $idPeriode))->get();
 
         if ($pegawaiList->isEmpty()) {
@@ -182,30 +308,19 @@ class RemunerasiController extends Controller
         DB::beginTransaction();
         try {
             foreach ($pegawaiList as $p) {
-                $pelayananQuery = Pelayanan::where('id_pegawai', $p->id_pegawai)
-                    ->where('id_periode', $idPeriode);
+                $pelayananQuery = Pelayanan::where('id_pegawai', $p->id_pegawai)->where('id_periode', $idPeriode);
 
                 $totalTindakan = (int) (clone $pelayananQuery)->sum('jumlah_tindakan');
                 $totalPasien = (int) (clone $pelayananQuery)->sum('jumlah_pasien');
 
-                // 1. Rawat Jalan: 17% dari klaim/tarif
                 $jasaRajal = (float) (clone $pelayananQuery)->where('jenis_tindakan', 'Rawat Jalan')->sum('jumlah_tindakan') * 100000 * 0.17;
-
-                // 2. Rawat Inap Standar: 7% dari klaim/tarif
                 $jasaRanap = (float) (clone $pelayananQuery)->where('jenis_tindakan', 'Rawat Inap')->sum('jumlah_tindakan') * 100000 * 0.07;
-
-                // 3. Operasi: 15% dari klaim
                 $jasaOperasi = (float) (clone $pelayananQuery)->where('jenis_tindakan', 'Operasi')->sum('jumlah_tindakan') * 1000000 * 0.15;
-
-                // 4. Anestesi: 40% dari jasa operator
                 $jasaAnestesi = (float) (clone $pelayananQuery)->where('jenis_tindakan', 'Anestesi')->sum('jumlah_tindakan') * 1000000 * 0.15 * 0.40;
-
-                // 5. Penunjang Medis (Lab, Rad, Eko)
                 $jasaPenunjang = (float) (clone $pelayananQuery)->where('jenis_tindakan', 'like', '%Pelayanan Khusus%')->sum('jumlah_tindakan') * 50000;
 
                 $totalBruto = $jasaRajal + $jasaRanap + $jasaOperasi + $jasaAnestesi + $jasaPenunjang;
 
-                // 6. Penyesuaian Jasa Kepantasan
                 $penyesuaianKepantasan = 0;
                 if (str_contains(strtolower($p->profesi), 'spesialis') && $totalBruto < 5000000) {
                     $penyesuaianKepantasan = 5000000 - $totalBruto;
@@ -215,16 +330,11 @@ class RemunerasiController extends Controller
                     $totalBruto = 3500000;
                 }
 
-                // 7. Pajak Jasa Medis (PPh 21 Flat 5%)
                 $pajak = $totalBruto * 0.05;
                 $totalDiterima = $totalBruto - $pajak;
 
-                // Simpan atau Perbarui Hasil Perhitungan Remunerasi
                 PerhitunganRemunerasi::updateOrCreate(
-                    [
-                        'id_pegawai' => $p->id_pegawai,
-                        'id_periode' => $idPeriode,
-                    ],
+                    ['id_pegawai' => $p->id_pegawai, 'id_periode' => $idPeriode],
                     [
                         'total_pelayanan' => $totalTindakan,
                         'total_pasien' => $totalPasien,
@@ -253,17 +363,12 @@ class RemunerasiController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Gagal menghitung remunerasi: ' . $e->getMessage()
-            ], 500);
+            return response()->json(['status' => 'error', 'message' => 'Gagal menghitung remunerasi: ' . $e->getMessage()], 500);
         }
     }
 
     /**
-     * Fitur 1A: Mengirim Hasil Perhitungan 1 Pegawai ke Ketua Remunerasi
-     * Sesuai Dokumen SRS Sprint 2 Poin 2.2.4
-     * Akses: Super Admin
+     * Mengajukan Hasil Perhitungan untuk Verifikasi Ketua Remunerasi (Super Admin)
      */
     public function ajukanVerifikasi(Request $request, $id_pegawai)
     {
@@ -312,9 +417,7 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Fitur 1B: Mengirim Seluruh Hasil Perhitungan Periode Terpilih ke Ketua Remunerasi (Bulk Submit)
-     * Sesuai Dokumen SRS Sprint 2 Poin 2.2.4
-     * Akses: Super Admin
+     * Mengirim Seluruh Hasil Perhitungan Periode Terpilih ke Ketua Remunerasi (Bulk Submit)
      */
     public function kirimSemuaVerifikasi(Request $request)
     {
@@ -331,9 +434,7 @@ class RemunerasiController extends Controller
 
         $updatedCount = PerhitunganRemunerasi::where('id_periode', $request->id_periode)
             ->whereIn('status_perhitungan', ['belum_diajukan', 'perubahan_pengajuan'])
-            ->update([
-                'status_perhitungan' => 'menunggu_verifikasi'
-            ]);
+            ->update(['status_perhitungan' => 'menunggu_verifikasi']);
 
         if ($updatedCount === 0) {
             return response()->json([
@@ -353,15 +454,13 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Fitur 2: Reset & Mengubah Perhitungan Remunerasi Pegawai (dengan Audit Trail)
-     * Sesuai Dokumen SRS Sprint 2 Poin 2.2.7 & Notulensi Diskusi
-     * Akses: Super Admin
+     * Reset / Mengubah Nominal Remunerasi Pegawai (Fitur Audit Trail)
      */
     public function resetPerhitungan(Request $request, $id_pegawai)
     {
         $validator = Validator::make($request->all(), [
             'id_periode' => 'required|exists:periode_remunerasi,id_periode',
-            'total_diterima_baru' => 'required|numeric|min:0', // jika diisi 0 berarti reset murni, jika > 0 berarti ubah nominal
+            'total_diterima_baru' => 'required|numeric|min:0',
             'alasan_perubahan' => 'required|string|min:5|max:500',
         ], [
             'total_diterima_baru.required' => 'Nominal total akhir baru (atau 0 untuk reset) wajib diisi.',
@@ -369,10 +468,7 @@ class RemunerasiController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => $validator->errors()->first()
-            ], 422);
+            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
         }
 
         $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
@@ -380,10 +476,7 @@ class RemunerasiController extends Controller
             ->first();
 
         if (!$remun) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Data perhitungan remunerasi pegawai tidak ditemukan pada periode ini.'
-            ], 404);
+            return response()->json(['status' => 'error', 'message' => 'Data perhitungan pegawai tidak ditemukan.'], 404);
         }
 
         $nilaiLama = (float) $remun->total_diterima;
@@ -391,7 +484,6 @@ class RemunerasiController extends Controller
 
         DB::beginTransaction();
         try {
-            // 1. Catat ke tabel riwayat audit trail (poin 2.2.7)
             DB::table('riwayat_perubahan_remunerasi')->insert([
                 'id_perhitungan' => $remun->id_perhitungan,
                 'id_pegawai' => $id_pegawai,
@@ -402,7 +494,6 @@ class RemunerasiController extends Controller
                 'waktu_perubahan' => now(),
             ]);
 
-            // 2. Perbarui nilai akhir remunerasi dan ubah status ke 'perubahan_pengajuan'
             $remun->total_diterima = $nilaiBaru;
             $remun->status_perhitungan = 'perubahan_pengajuan';
             $remun->catatan_penyesuaian = $request->alasan_perubahan;
@@ -410,11 +501,9 @@ class RemunerasiController extends Controller
 
             DB::commit();
 
-            $aksi = ($nilaiBaru == 0) ? 'direset menjadi 0' : 'disesuaikan nominalnya';
-
             return response()->json([
                 'status' => 'success',
-                'message' => "Perhitungan remunerasi pegawai berhasil {$aksi} dan tercatat di riwayat audit.",
+                'message' => 'Nilai remunerasi berhasil disesuaikan dan dicatat ke riwayat audit.',
                 'data' => [
                     'id_pegawai' => $id_pegawai,
                     'nilai_sebelum' => $nilaiLama,
@@ -426,10 +515,7 @@ class RemunerasiController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Gagal memproses perubahan perhitungan: ' . $e->getMessage()
-            ], 500);
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
         }
     }
 
@@ -443,7 +529,6 @@ class RemunerasiController extends Controller
 
     /**
      * Memverifikasi & Menyetujui Hasil Perhitungan (Ketua Remunerasi)
-     * Sesuai Dokumen Sprint 2 Poin 2.3.4
      */
     public function verifikasi(Request $request, $id_pegawai)
     {
@@ -466,24 +551,6 @@ class RemunerasiController extends Controller
                 'id_pegawai' => $id_pegawai,
                 'status_verifikasi' => 'terverifikasi'
             ]
-        ], 200);
-    }
-
-    /**
-     * Melihat Riwayat Perubahan/Audit Log Remunerasi
-     * Sesuai Dokumen Sprint 2 Poin 2.2.7
-     */
-    public function riwayatPerubahan($id_pegawai)
-    {
-        $riwayat = DB::table('riwayat_perubahan_remunerasi')
-            ->where('id_pegawai', $id_pegawai)
-            ->orderBy('waktu_perubahan', 'desc')
-            ->get();
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Riwayat perubahan remunerasi dimuat',
-            'data' => $riwayat
         ], 200);
     }
 }

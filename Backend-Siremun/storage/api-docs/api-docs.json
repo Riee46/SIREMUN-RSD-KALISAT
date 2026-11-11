@@ -625,6 +625,105 @@
                 ]
             }
         },
+        "/api/remunerasi/status-verifikasi": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Melihat rekapitulasi status verifikasi remunerasi (Sprint 2 Poin 2.2.5 & 2.3.3)",
+                "description": "Endpoint: Melihat Status Verifikasi Remunerasi",
+                "operationId": "7729c0107d6121d6fa3967e230923e40",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "Filter ID Periode (opsional, default: periode aktif terbaru)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data status verifikasi berhasil dimuat"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/riwayat-perubahan": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Melihat seluruh audit log perubahan remunerasi per periode (Sprint 2 Poin 2.2.7 & 2.3.2)",
+                "description": "Endpoint: Riwayat Perubahan Remunerasi (Audit Trail Global)",
+                "operationId": "e3953f6f0f72f20a46d5be642cb29dda",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "Filter periode (opsional)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Seluruh riwayat audit berhasil dimuat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/{id_pegawai}/riwayat-perubahan": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Melihat riwayat audit penyesuaian nominal remunerasi untuk 1 tenaga medis",
+                "description": "Endpoint: Riwayat Perubahan Remunerasi per Pegawai",
+                "operationId": "b58ba07fb9fbed01bab5564a3c3edd75",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "description": "ID Pegawai (contoh: PEG-001)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Riwayat audit pegawai berhasil dimuat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/remunerasi/{id_pegawai}": {
             "get": {
                 "tags": [

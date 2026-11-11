@@ -60,17 +60,21 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/pegawai/{id_pegawai}', [PegawaiController::class, 'show']);
         Route::get('/pegawai/{id_pegawai}/remunerasi', [PegawaiController::class, 'riwayatRemunerasi']);
 
-        // Data Remunerasi
+        // Data Remunerasi, Status Verifikasi, & Audit Trail Global
         Route::get('/remunerasi', [RemunerasiController::class, 'index']);
+        Route::get('/remunerasi/status-verifikasi', [RemunerasiController::class, 'statusVerifikasi']);
+        Route::get('/remunerasi/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
+        
+        // Data Remunerasi & Audit Trail per Pegawai
         Route::get('/remunerasi/{id_pegawai}', [RemunerasiController::class, 'show']);
         Route::get('/remunerasi/{id_pegawai}/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
 
-        // Aksi Super Admin: Hitung, Reset/Ubah, dan Pengiriman Verifikasi
+        // Aksi Super Admin: Hitung, Pengiriman Verifikasi, & Reset/Ubah Nominal
         Route::post('/remunerasi/hitung', [RemunerasiController::class, 'hitung']);
         Route::post('/remunerasi/kirim-semua', [RemunerasiController::class, 'kirimSemuaVerifikasi']);
         Route::post('/remunerasi/{id_pegawai}/ajukan', [RemunerasiController::class, 'ajukanVerifikasi']);
         Route::put('/remunerasi/{id_pegawai}/reset', [RemunerasiController::class, 'resetPerhitungan']);
-        Route::put('/remunerasi/{id_pegawai}/penyesuaian', [RemunerasiController::class, 'resetPerhitungan']); // Alias
+        Route::put('/remunerasi/{id_pegawai}/penyesuaian', [RemunerasiController::class, 'resetPerhitungan']);
 
         // Verifikasi Akhir (Ketua Remunerasi)
         Route::post('/remunerasi/{id_pegawai}/verifikasi', [RemunerasiController::class, 'verifikasi']);

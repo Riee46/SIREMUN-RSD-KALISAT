@@ -22,4 +22,12 @@ class PerhitunganRemunerasi extends Model
         'status_perhitungan',
         'tanggal_perhitungan',
     ];
+
+    /**
+     * Relasi ke data Pegawai
+     */
+    public function pegawai()
+    {
+        return $this->belongsTo(Pegawai::class, 'id_pegawai', 'id_pegawai');
+    }
 }
