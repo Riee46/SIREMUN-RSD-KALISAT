@@ -528,20 +528,29 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Memverifikasi & Menyetujui Hasil Perhitungan (Ketua Remunerasi)
+     * Memverifikasi & Menyetujui Hasil Perhitungan 1 Pegawai (Ketua Remunerasi)
+     * Ditambahkan: Dukungan input catatan opsional dari Ketua Remunerasi
      */
     public function verifikasi(Request $request, $id_pegawai)
     {
         $idPeriode = $request->input('id_periode');
+        $catatan = $request->input('catatan'); // Catatan apresiasi / persetujuan
+
         $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
             ->when($idPeriode, fn($q) => $q->where('id_periode', $idPeriode))
             ->first();
 
         if (!$remun) {
-            return response()->json(['status' => 'error', 'message' => 'Data remunerasi tidak ditemukan.'], 404);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data remunerasi pegawai tidak ditemukan pada periode ini.'
+            ], 404);
         }
 
         $remun->status_perhitungan = 'terverifikasi';
+        if ($catatan) {
+            $remun->catatan_penyesuaian = $catatan;
+        }
         $remun->save();
 
         return response()->json([
@@ -549,7 +558,99 @@ class RemunerasiController extends Controller
             'message' => 'Hasil perhitungan remunerasi berhasil diverifikasi dan disetujui.',
             'data' => [
                 'id_pegawai' => $id_pegawai,
-                'status_verifikasi' => 'terverifikasi'
+                'status_verifikasi' => 'terverifikasi',
+                'catatan' => $remun->catatan_penyesuaian
+            ]
+        ], 200);
+    }
+
+    /**
+     * Menolak / Mengembalikan Pengajuan Remunerasi untuk Direvisi (Ketua Remunerasi)
+     * Status dikembalikan ke 'belum_diajukan' dengan catatan wajib perbaikan
+     */
+    public function tolakVerifikasi(Request $request, $id_pegawai)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_periode' => 'required|exists:periode_remunerasi,id_periode',
+            'catatan_revisi' => 'required|string|min:5|max:500',
+        ], [
+            'catatan_revisi.required' => 'Catatan alasan revisi wajib diisi agar Super Admin mengetahui bagian yang perlu diperbaiki.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first()
+            ], 422);
+        }
+
+        $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
+            ->where('id_periode', $request->id_periode)
+            ->first();
+
+        if (!$remun) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data remunerasi pegawai tidak ditemukan.'
+            ], 404);
+        }
+
+        // Kembalikan status ke belum_diajukan dan sematkan catatan revisi
+        $remun->status_perhitungan = 'belum_diajukan';
+        $remun->catatan_penyesuaian = "[Catatan Revisi Ketua]: " . $request->catatan_revisi;
+        $remun->save();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pengajuan remunerasi dikembalikan ke Super Admin untuk direvisi.',
+            'data' => [
+                'id_pegawai' => $id_pegawai,
+                'status_verifikasi' => 'belum_diajukan',
+                'catatan_revisi' => $remun->catatan_penyesuaian
+            ]
+        ], 200);
+    }
+
+    /**
+     * Verifikasi Semua Hasil Perhitungan Periode Terpilih Sekaligus (Bulk Verify)
+     * Akses: Ketua Remunerasi
+     */
+    public function verifikasiSemua(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_periode' => 'required|exists:periode_remunerasi,id_periode',
+            'catatan' => 'nullable|string|max:500'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
+        }
+
+        $query = PerhitunganRemunerasi::where('id_periode', $request->id_periode)
+            ->whereIn('status_perhitungan', ['menunggu_verifikasi', 'perubahan_pengajuan']);
+
+        $totalData = $query->count();
+
+        if ($totalData === 0) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Tidak ada data remunerasi yang berstatus menunggu verifikasi pada periode ini.'
+            ], 422);
+        }
+
+        $updateData = ['status_perhitungan' => 'terverifikasi'];
+        if ($request->filled('catatan')) {
+            $updateData['catatan_penyesuaian'] = $request->catatan;
+        }
+
+        $query->update($updateData);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Sebanyak {$totalData} data perhitungan remunerasi berhasil diverifikasi sekaligus.",
+            'data' => [
+                'id_periode' => $request->id_periode,
+                'total_terverifikasi' => $totalData
             ]
         ], 200);
     }

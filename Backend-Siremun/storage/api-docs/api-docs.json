@@ -1062,6 +1062,110 @@
                     }
                 ]
             }
+        },
+        "/api/remunerasi/verifikasi-semua": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Menyetujui seluruh hasil remunerasi yang menunggu verifikasi dalam 1 periode (Ketua Remunerasi)",
+                "description": "Endpoint: Verifikasi Semua Remunerasi Sekaligus (Bulk Verify)",
+                "operationId": "dcabe9c77973a8fdb758711107c9a6b3",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "catatan": {
+                                        "type": "string",
+                                        "example": "Disetujui untuk pencairan remunerasi September"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Seluruh remunerasi berhasil diverifikasi"
+                    },
+                    "422": {
+                        "description": "Tidak ada data yang menunggu verifikasi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/{id_pegawai}/tolak": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Mengembalikan pengajuan remunerasi ke Super Admin disertai catatan revisi (Ketua Remunerasi)",
+                "description": "Endpoint: Tolak / Minta Revisi Remunerasi",
+                "operationId": "3c97242dcd5530c4fbcc8c9375a29d8d",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode",
+                                    "catatan_revisi"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "catatan_revisi": {
+                                        "type": "string",
+                                        "example": "Mohon dicek kembali tindakan operasi tanggal 14"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Pengajuan berhasil dikembalikan ke Super Admin"
+                    },
+                    "422": {
+                        "description": "Catatan revisi tidak diisi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {

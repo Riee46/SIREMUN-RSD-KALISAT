@@ -689,4 +689,57 @@ class OpenApiSpec
     public function remunerasiVerifikasi()
     {
     }
+
+    /**
+     * Endpoint: Verifikasi Semua Remunerasi Sekaligus (Bulk Verify)
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/verifikasi-semua",
+        summary: "Menyetujui seluruh hasil remunerasi yang menunggu verifikasi dalam 1 periode (Ketua Remunerasi)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3),
+                    new OA\Property(property: "catatan", type: "string", example: "Disetujui untuk pencairan remunerasi September")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Seluruh remunerasi berhasil diverifikasi"),
+            new OA\Response(response: 422, description: "Tidak ada data yang menunggu verifikasi")
+        ]
+    )]
+    public function remunerasiVerifikasiSemua() {}
+
+    /**
+     * Endpoint: Tolak / Minta Revisi Remunerasi
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/{id_pegawai}/tolak",
+        summary: "Mengembalikan pengajuan remunerasi ke Super Admin disertai catatan revisi (Ketua Remunerasi)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_pegawai", in: "path", required: true, schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode", "catatan_revisi"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3),
+                    new OA\Property(property: "catatan_revisi", type: "string", example: "Mohon dicek kembali tindakan operasi tanggal 14")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Pengajuan berhasil dikembalikan ke Super Admin"),
+            new OA\Response(response: 422, description: "Catatan revisi tidak diisi")
+        ]
+    )]
+    public function remunerasiTolak() {}
 }
