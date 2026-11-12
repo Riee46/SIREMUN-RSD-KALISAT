@@ -234,7 +234,6 @@ const ContainerUbahProfile = ({ onSuccess, onCancel }: ContainerUbahProfileProps
               />
             </div>
           </div>
-
         </div>
       </div>
     </div>

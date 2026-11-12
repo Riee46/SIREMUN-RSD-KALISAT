@@ -11,6 +11,7 @@ import Riwayat from '../components/pages/Riwayat/Riwayat';
 import Laporan from '../components/pages/Laporan/Laporan';
 import Pegawai from '../components/pages/Pegawai/Pegawai';
 import DetailPegawai from '../components/pages/Pegawai/DetailPegawai';
+import Remunerasi from '../components/pages/Remunerasi/Remunerasi';
 
 const Login = lazy(() => import('../components/pages/Form Login/HalFormLogin'))
 
@@ -41,6 +42,14 @@ const routes: RouteObject[] = [
                     {
                         path:"Pegawai",
                         element:<Pegawai/>
+                    },
+                    {
+                        path:"Remunerasi",
+                        element:<Remunerasi/>
+                    },
+                    {
+                        path:"Remunerasi/:step",
+                        element:<Remunerasi/>
                     }
                 ]
             }

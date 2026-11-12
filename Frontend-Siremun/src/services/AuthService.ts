@@ -24,8 +24,8 @@ export interface ForgotPasswordPayload {
 
 export interface ForgotPasswordResult {
   nomor_whatsapp: string;
-  otp_code_dev?: string;
-  expires_at: string;
+  expired_in: string;
+  otp_testing: string;
 }
 
 export interface VerifyOtpPayload {

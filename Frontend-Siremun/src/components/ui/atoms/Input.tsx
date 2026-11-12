@@ -9,9 +9,11 @@ interface InputProps {
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
     classname?: string;
     icon?: string;
+    disabled?: boolean;
+    bg?: string;
 }
 
-const Input = ({ placeholder, value, type, onChange, name, classname, icon }: InputProps) => {
+const Input = ({ placeholder, value, type, onChange, name, classname, icon, disabled, bg ='bg-white' }: InputProps) => {
   return (
     <div className='relative w-full flex items-center'>
         {icon && (
@@ -26,7 +28,8 @@ const Input = ({ placeholder, value, type, onChange, name, classname, icon }: In
             value={value || ""} 
             placeholder={placeholder} 
             name={name} 
-            className={`${classname} w-full border rounded-[10px] p-4 ${icon ? 'pl-11' : ''} bg-white text-sm font-inter placeholder:text-[12px] leading-none focus:outline-none`}
+            disabled={disabled}
+            className={`w-full border rounded-[10px] p-4 ${icon ? 'pl-11' : ''} ${bg} text-sm font-inter placeholder:text-[12px] leading-none focus:outline-none disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed ${classname}`}
         />
     </div>
   )

@@ -39,15 +39,9 @@ const Sidebar = () => {
 
   return (
     <aside
-      className={`bg-white w-[350px] h-screen
-                  fixed top-0 left-0 z-40
-                  flex flex-col
-                  overflow-y-auto
-                  shadow-lg
-                  transition-transform duration-300
-                  ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
+      className={`bg-white w-[350px] h-screen fixed top-0 left-0 z-40 flex flex-col shadow-lg transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
     >
-      <div className='px-4 pt-4'>
+      <div className='flex flex-col flex-1 overflow-y-auto px-4 pt-4'>
         <SiremunCardLogo />
         <div className='mt-4'>
           <UserCard icon='ant-design:user-outlined' />
@@ -58,14 +52,28 @@ const Sidebar = () => {
         </h4>
 
         <div className='w-full flex flex-col gap-1'>
-          {filterNavItem.map((item) => (
+          {filterNavItem
+            .filter((item) => item.id !== "logout")
+            .map((item) => (
+              <SideBarNavItem
+                key={item.id}
+                item={item}
+                onClick={() => handleMenuClick(item)}
+              />
+          ))}
+        </div>
+      </div>
+
+      <div className='px-4 pb-6 pt-4'>
+        {filterNavItem
+          .filter((item) => item.id === "logout")
+          .map((item) => (
             <SideBarNavItem
               key={item.id}
               item={item}
               onClick={() => handleMenuClick(item)}
             />
-          ))}
-        </div>
+        ))}
       </div>
 
       <LogoutPopup

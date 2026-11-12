@@ -23,6 +23,13 @@ export const sideBarMenuItems: sideBarMenuItem[] = [
         allowedRoles:["super_admin", "ketua_remunerasi"]
     },
     {
+        id: "remunerasi",
+        label: "Remunerasi",
+        path: "/Remunerasi",
+        icon: "cil:money",
+        allowedRoles:["super_admin", "ketua_remunerasi"]
+    },
+    {
         id: "riwayat",
         label: "Riwayat",
         path: "/Riwayat",

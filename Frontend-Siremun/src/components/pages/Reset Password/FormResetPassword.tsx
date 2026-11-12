@@ -11,9 +11,11 @@ const ResetPass = () => {
   const [step, setStep] = useState<Step>('input-wa');
   const [userPhone, setUserPhone] = useState('');
   const [resetToken, setResetToken] = useState('');
+  const [otpTesting, setOtpTesting] = useState<string | undefined>('')
 
-  const handlePhoneSubmit = (phone: string) => {
+  const handlePhoneSubmit = (phone: string, otpTest?: string) => {
     setUserPhone(phone);
+    setOtpTesting(otpTest);
     setStep('input-otp');
   };
 
@@ -37,7 +39,7 @@ const ResetPass = () => {
 
           {
           step === 'input-otp' && (
-            <CardOtp nomorWhatsapp={userPhone} onVerified={handleOtpVerified} onBack={() => setStep('input-wa')}/>
+            <CardOtp nomorWhatsapp={userPhone} onVerified={handleOtpVerified} onBack={() => setStep('input-wa')} otpTesting={otpTesting}/>
           )
           }
 

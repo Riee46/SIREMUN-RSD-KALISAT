@@ -12,13 +12,14 @@ interface formProps {
     name?: string;
     classname?: string;
     icon?: string;
+    bg?: string;
 }
 
-const Formfield = ({placeholder, namaLabel, value, type, onChange, classname, icon}: formProps) => {
+const Formfield = ({placeholder, namaLabel, value, type, onChange, classname, icon, bg}: formProps) => {
   return (
     <div className='font-inter'>
         <Label namaLabel={namaLabel} classname='font-semibold text-[#475569] text-[13px]'/>
-        <Input placeholder={placeholder} value={value} type={type} onChange={onChange} name='name' classname={classname} icon={icon}/>
+        <Input placeholder={placeholder} value={value} type={type} onChange={onChange} name='name' classname={classname} icon={icon} bg={bg}/>
     </div>
   )
 }
