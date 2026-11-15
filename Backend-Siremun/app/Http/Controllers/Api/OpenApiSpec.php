@@ -742,4 +742,96 @@ class OpenApiSpec
         ]
     )]
     public function remunerasiTolak() {}
+
+    /**
+     * Endpoint: Upload File Excel Remunerasi
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/import",
+        summary: "Upload dan baca file Excel pelayanan medis (RJ Umum, RI Umum, RJ BPJS, RI BPJS, Raber, Raber ICU, OK)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: "multipart/form-data",
+                schema: new OA\Schema(
+                    required: ["id_periode", "files[]"],
+                    properties: [
+                        new OA\Property(property: "id_periode", type: "integer", example: 3),
+                        new OA\Property(
+                            property: "files[]",
+                            type: "array",
+                            items: new OA\Items(type: "string", format: "binary")
+                        )
+                    ]
+                )
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "File Excel berhasil diimport dan diproses"),
+            new OA\Response(response: 422, description: "Validasi file gagal")
+        ]
+    )]
+    public function remunerasiImportExcel() {}
+
+    /**
+     * Endpoint: Preview Data Hasil Import Excel
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/import/preview",
+        summary: "Menampilkan ringkasan file dan tabel data dokter hasil pembacaan Excel (Step 2 Wizard)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Data preview import berhasil dimuat")
+        ]
+    )]
+    public function remunerasiPreviewImport() {}
+
+    /**
+     * Endpoint: Simpan Input Manual & Hitung Final Remunerasi
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/simpan-perhitungan",
+        summary: "Menyimpan input manual (IGD, Anestesi, ERACS, Radiologi, Lab, Eko, Mata) + Excel ke tabel perhitungan (Step 3-5 Wizard)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode", "items"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3),
+                    new OA\Property(property: "ajukan_langsung", type: "boolean", example: true),
+                    new OA\Property(
+                        property: "items",
+                        type: "array",
+                        items: new OA\Items(
+                            properties: [
+                                new OA\Property(property: "id_pegawai", type: "string", example: "PEG-001"),
+                                new OA\Property(property: "igd_shift", type: "integer", example: 4),
+                                new OA\Property(property: "igd_ada_internsip", type: "boolean", example: true),
+                                new OA\Property(property: "eracs_tindakan", type: "integer", example: 2),
+                                new OA\Property(property: "xray_pasien", type: "integer", example: 10),
+                                new OA\Property(property: "usg_pasien", type: "integer", example: 5),
+                                new OA\Property(property: "patologi_tindakan", type: "integer", example: 20),
+                                new OA\Property(property: "eko_pasien", type: "integer", example: 3),
+                                new OA\Property(property: "operasi_mata_tindakan", type: "integer", example: 0),
+                                new OA\Property(property: "nominal_penyesuaian", type: "number", example: 0),
+                                new OA\Property(property: "alasan_penyesuaian", type: "string", example: "")
+                            ]
+                        )
+                    )
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Hasil perhitungan tersimpan dan muncul di Ketua Remunerasi")
+        ]
+    )]
+    public function remunerasiSimpanPerhitungan() {}
 }

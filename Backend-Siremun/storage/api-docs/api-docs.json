@@ -1166,6 +1166,183 @@
                     }
                 ]
             }
+        },
+        "/api/remunerasi/import": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Upload dan baca file Excel pelayanan medis (RJ Umum, RI Umum, RJ BPJS, RI BPJS, Raber, Raber ICU, OK)",
+                "description": "Endpoint: Upload File Excel Remunerasi",
+                "operationId": "129df0e5c9ebec11cdb024ee303031bc",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "id_periode",
+                                    "files[]"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "files[]": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "File Excel berhasil diimport dan diproses"
+                    },
+                    "422": {
+                        "description": "Validasi file gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/import/preview": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Menampilkan ringkasan file dan tabel data dokter hasil pembacaan Excel (Step 2 Wizard)",
+                "description": "Endpoint: Preview Data Hasil Import Excel",
+                "operationId": "8781e71cc36177fdbbcbc5c60871a1d2",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data preview import berhasil dimuat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/simpan-perhitungan": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Menyimpan input manual (IGD, Anestesi, ERACS, Radiologi, Lab, Eko, Mata) + Excel ke tabel perhitungan (Step 3-5 Wizard)",
+                "description": "Endpoint: Simpan Input Manual & Hitung Final Remunerasi",
+                "operationId": "27f291da9ede6f70d584243917423d61",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "ajukan_langsung": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "id_pegawai": {
+                                                    "type": "string",
+                                                    "example": "PEG-001"
+                                                },
+                                                "igd_shift": {
+                                                    "type": "integer",
+                                                    "example": 4
+                                                },
+                                                "igd_ada_internsip": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "eracs_tindakan": {
+                                                    "type": "integer",
+                                                    "example": 2
+                                                },
+                                                "xray_pasien": {
+                                                    "type": "integer",
+                                                    "example": 10
+                                                },
+                                                "usg_pasien": {
+                                                    "type": "integer",
+                                                    "example": 5
+                                                },
+                                                "patologi_tindakan": {
+                                                    "type": "integer",
+                                                    "example": 20
+                                                },
+                                                "eko_pasien": {
+                                                    "type": "integer",
+                                                    "example": 3
+                                                },
+                                                "operasi_mata_tindakan": {
+                                                    "type": "integer",
+                                                    "example": 0
+                                                },
+                                                "nominal_penyesuaian": {
+                                                    "type": "number",
+                                                    "example": 0
+                                                },
+                                                "alasan_penyesuaian": {
+                                                    "type": "string",
+                                                    "example": ""
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Hasil perhitungan tersimpan dan muncul di Ketua Remunerasi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {

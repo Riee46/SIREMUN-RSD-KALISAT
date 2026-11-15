@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PegawaiController;
 use App\Http\Controllers\Api\RemunerasiController;
+use App\Http\Controllers\Api\RemunerasiImportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -65,6 +66,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/remunerasi/status-verifikasi', [RemunerasiController::class, 'statusVerifikasi']);
         Route::get('/remunerasi/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
         
+        // Upload Excel, Preview Import (Gambar 1), & Simpan Input Manual + Hasil Akhir (Gambar 2 & 3)
+        Route::post('/remunerasi/import', [RemunerasiImportController::class, 'uploadExcel']);
+        Route::get('/remunerasi/import/preview', [RemunerasiImportController::class, 'previewImport']);
+        Route::post('/remunerasi/simpan-perhitungan', [RemunerasiImportController::class, 'simpanPerhitunganLengkap']);
+
         // Data Remunerasi & Audit Trail per Pegawai
         Route::get('/remunerasi/{id_pegawai}', [RemunerasiController::class, 'show']);
         Route::get('/remunerasi/{id_pegawai}/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
