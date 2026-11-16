@@ -92,39 +92,51 @@ class RemunerasiController extends Controller
             : PeriodeRemunerasi::latest('id_periode')->first();
 
         if (!$periodeAktif) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Data periode remunerasi belum tersedia.'
-            ], 404);
+            return response()->json(['status' => 'error', 'message' => 'Data periode remunerasi belum tersedia.'], 404);
         }
 
-        $perhitungan = PerhitunganRemunerasi::with('pegawai')
-            ->where('id_periode', $periodeAktif->id_periode)
-            ->get();
+        // Ambil SEMUA PEGAWAI, kecuali yang memiliki role super_admin atau ketua_remunerasi
+        $pegawaiList = Pegawai::whereDoesntHave('akun', function ($query) {
+            $query->whereIn('role', ['super_admin', 'ketua_remunerasi']);
+        })->get();
 
-        // Rekapitulasi jumlah status verifikasi
+        // Ambil data perhitungan untuk periode ini
+        $perhitungan = PerhitunganRemunerasi::where('id_periode', $periodeAktif->id_periode)
+            ->get()
+            ->keyBy('id_pegawai');
+
         $ringkasan = [
-            'total_pegawai' => $perhitungan->count(),
-            'belum_diajukan' => $perhitungan->where('status_perhitungan', 'belum_diajukan')->count(),
-            'menunggu_verifikasi' => $perhitungan->where('status_perhitungan', 'menunggu_verifikasi')->count(),
-            'perubahan_pengajuan' => $perhitungan->where('status_perhitungan', 'perubahan_pengajuan')->count(),
-            'terverifikasi' => $perhitungan->where('status_perhitungan', 'terverifikasi')->count(),
+            'total_pegawai' => $pegawaiList->count(),
+            'belum_diajukan' => 0,
+            'menunggu_verifikasi' => 0,
+            'perubahan_pengajuan' => 0,
+            'terverifikasi' => 0,
         ];
 
-        // Daftar detail status per tenaga medis
-        $daftarStatus = $perhitungan->map(function ($item) {
+        $daftarStatus = $pegawaiList->map(function ($pegawai) use ($perhitungan, &$ringkasan) {
+            $remun = $perhitungan->get($pegawai->id_pegawai);
+            
+            // Jika tidak ada data perhitungan, statusnya 'belum_diajukan'
+            $status = $remun ? $remun->status_perhitungan : 'belum_diajukan';
+            $totalDiterima = $remun ? (float) $remun->total_diterima : 0;
+
+            // Hitung ringkasan
+            if (isset($ringkasan[$status])) {
+                $ringkasan[$status]++;
+            }
+
             return [
-                'id_perhitungan' => $item->id_perhitungan,
-                'id_pegawai' => $item->id_pegawai,
-                'nama_pegawai' => $item->pegawai->nama_pegawai ?? '-',
-                'nip' => $item->pegawai->nip ?? '-',
-                'profesi' => $item->pegawai->profesi ?? '-',
-                'unit_kerja' => $item->pegawai->unit_kerja ?? '-',
-                'total_diterima' => (float) $item->total_diterima,
-                'total_diterima_format' => 'Rp ' . number_format($item->total_diterima, 0, ',', '.'),
-                'status_verifikasi' => $item->status_perhitungan,
-                'catatan_penyesuaian' => $item->catatan_penyesuaian,
-                'tanggal_perhitungan' => $item->tanggal_perhitungan,
+                'id_perhitungan' => $remun ? $remun->id_perhitungan : null,
+                'id_pegawai' => $pegawai->id_pegawai,
+                'nama_pegawai' => $pegawai->nama_pegawai,
+                'nip' => $pegawai->nip,
+                'profesi' => $pegawai->profesi,
+                'unit_kerja' => $pegawai->unit_kerja,
+                'total_diterima' => $totalDiterima,
+                'total_diterima_format' => 'Rp ' . number_format($totalDiterima, 0, ',', '.'),
+                'status_verifikasi' => $status,
+                'catatan_penyesuaian' => $remun ? $remun->catatan_penyesuaian : null,
+                'tanggal_perhitungan' => $remun ? $remun->tanggal_perhitungan : null,
             ];
         });
 
@@ -141,7 +153,6 @@ class RemunerasiController extends Controller
             ]
         ], 200);
     }
-
     /**
      * FITUR: Riwayat Perubahan Remunerasi (Audit Trail)
      * Sesuai Dokumen SRS Poin 2.2.7 (Super Admin) & Poin 2.3.2 (Ketua Remunerasi)
