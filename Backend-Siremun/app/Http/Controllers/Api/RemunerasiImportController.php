@@ -14,8 +14,10 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class RemunerasiImportController extends Controller
 {
     /**
-     * 1. Upload & Parse File Excel (Mendukung Multi-File & Multi-Sheet)
-     * Sesuai format sheet PERHITUNGAN.xlsx & TEMPLATE REMUNERASI MEDIS.xlsx
+     * 1. Upload & Parse File Excel
+     * - BPJS & UMUM: RJ x 17%, RI x 7%
+     * - OPERASI (OK): Tarif x 15%
+     * - RABER (Inap & ICU): Satu file/kategori, langsung ambil nominal hasil akhir dari Excel
      */
     public function uploadExcel(Request $request)
     {
@@ -46,7 +48,6 @@ class RemunerasiImportController extends Controller
                 $sheetNames = $spreadsheet->getSheetNames();
                 $totalRowsImported = 0;
 
-                // Buat log import untuk file ini
                 $idImport = DB::table('import_remunerasi_logs')->insertGetId([
                     'id_periode' => $idPeriode,
                     'nama_file' => $originalName,
@@ -61,7 +62,7 @@ class RemunerasiImportController extends Controller
                 foreach ($sheetNames as $sheetName) {
                     $kategori = $this->deteksiKategoriSheet($sheetName, $originalName);
                     if (!$kategori) {
-                        continue; // Lewati sheet yang bukan kategori perhitungan (misal: pivot/rekap/igd kosong)
+                        continue;
                     }
 
                     $sheet = $spreadsheet->getSheetByName($sheetName);
@@ -70,7 +71,6 @@ class RemunerasiImportController extends Controller
                         continue;
                     }
 
-                    // Deteksi header baris pertama
                     $header = array_map(fn($h) => strtolower(trim((string) $h)), $rows[1]);
                     $agregasiDokter = [];
 
@@ -80,16 +80,16 @@ class RemunerasiImportController extends Controller
                             continue;
                         }
 
-                        // Parsing khusus sheet Raber & Raber ICU
-                        if (in_array($kategori, ['raber', 'raber_icu'])) {
-                            $this->parseBarisRaber($row, $header, $kategori, $agregasiDokter);
+                        // RABER (Inap & ICU): langsung ambil nominal akhir dari Excel tanpa perkalian persentase
+                        if ($kategori === 'raber') {
+                            $this->parseBarisRaber($row, $header, $sheetName, $agregasiDokter);
                             $totalRowsImported++;
                             continue;
                         }
 
-                        // Parsing standar (RJ Umum, RI Umum, RJ BPJS, RI BPJS, OK)
+                        // Kategori RJ Umum, RI Umum, RJ BPJS, RI BPJS, OK
                         $namaDokter = $this->ambilNilaiKolom($row, $header, ['nama dokter', 'dpjp', 'nama_dokter', 'dokter']);
-                        $tarif = (float) $this->ambilNilaiKolom($row, $header, ['total_tarif', 'total tarif', 'biaya', 'total_tarif ok', 'tarif']);
+                        $tarif = (float) $this->ambilNilaiKolom($row, $header, ['total_tarif', 'total tarif', 'biaya', 'total_tarif ok', 'tarif', 'nominal']);
 
                         if (!$namaDokter || $tarif <= 0) {
                             continue;
@@ -101,6 +101,7 @@ class RemunerasiImportController extends Controller
                                 'nama_asli' => trim($namaDokter),
                                 'jumlah_pasien' => 0,
                                 'total_tarif' => 0,
+                                'nominal_jasa' => 0,
                             ];
                         }
 
@@ -109,10 +110,13 @@ class RemunerasiImportController extends Controller
                         $totalRowsImported++;
                     }
 
-                    // Simpan hasil agregasi per dokter ke import_remunerasi_details
                     foreach ($agregasiDokter as $item) {
                         $pegawaiCocok = $this->cariPegawaiByNama($item['nama_asli'], $allPegawai);
-                        $nominalJasa = $this->hitungPersentaseKategori($kategori, $item['total_tarif'], $item['nominal_jasa'] ?? null);
+                        $nominalJasa = $this->hitungPersentaseKategori(
+                            $kategori,
+                            $item['total_tarif'],
+                            $item['nominal_jasa'] ?? 0
+                        );
 
                         DB::table('import_remunerasi_details')->insert([
                             'id_import' => $idImport,
@@ -158,7 +162,7 @@ class RemunerasiImportController extends Controller
     }
 
     /**
-     * 2. Preview Data Import (Untuk Halaman Gambar 1 & Kolom Read-Only Gambar 2)
+     * 2. Preview Data Hasil Import Excel
      */
     public function previewImport(Request $request)
     {
@@ -171,13 +175,11 @@ class RemunerasiImportController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Periode tidak ditemukan.'], 404);
         }
 
-        // Ambil daftar file sumber yang sudah diupload pada periode ini
         $sumberFiles = DB::table('import_remunerasi_logs')
             ->where('id_periode', $periodeAktif->id_periode)
             ->orderBy('created_at', 'desc')
             ->get();
 
-        // Ambil rincian data hasil pembacaan Excel
         $details = DB::table('import_remunerasi_details')
             ->where('id_periode', $periodeAktif->id_periode)
             ->get();
@@ -200,14 +202,14 @@ class RemunerasiImportController extends Controller
                         'ri_umum' => ['pasien' => 0, 'total_tarif' => 0, 'nominal_jasa' => 0],
                         'ri_bpjs' => ['pasien' => 0, 'total_tarif' => 0, 'nominal_jasa' => 0],
                         'rj_bpjs' => ['pasien' => 0, 'total_tarif' => 0, 'nominal_jasa' => 0],
-                        'raber_icu' => ['pasien' => 0, 'total_tarif' => 0, 'nominal_jasa' => 0],
                         'raber' => ['pasien' => 0, 'total_tarif' => 0, 'nominal_jasa' => 0],
                         'ok' => ['pasien' => 0, 'total_tarif' => 0, 'nominal_jasa' => 0],
                     ]
                 ];
             }
 
-            $kat = $d->kategori;
+            // Gabungkan raber_icu lama ke kategori raber jika masih ada data lama
+            $kat = ($d->kategori === 'raber_icu') ? 'raber' : $d->kategori;
             if (isset($groupedDokter[$groupKey]['kategori'][$kat])) {
                 $groupedDokter[$groupKey]['kategori'][$kat]['pasien'] += (int) $d->jumlah_pasien;
                 $groupedDokter[$groupKey]['kategori'][$kat]['total_tarif'] += (float) $d->total_tarif;
@@ -235,8 +237,8 @@ class RemunerasiImportController extends Controller
     }
 
     /**
-     * 3. Simpan Input Manual (Gambar 2) + Kalkulasi Final ke Tabel Perhitungan Remunerasi (Gambar 3)
-     * Setelah endpoint ini dipanggil, data langsung tersimpan di DB dan muncul di role Ketua Remunerasi!
+     * 3. Simpan Input Manual + Excel ke Tabel Perhitungan Remunerasi
+     * Status disimpan sebagai 'belum_diajukan' agar konsisten dengan alur Super Admin
      */
     public function simpanPerhitunganLengkap(Request $request)
     {
@@ -244,7 +246,7 @@ class RemunerasiImportController extends Controller
             'id_periode' => 'required|exists:periode_remunerasi,id_periode',
             'items' => 'required|array|min:1',
             'items.*.id_pegawai' => 'required|exists:pegawai,id_pegawai',
-            'ajukan_langsung' => 'nullable|boolean', // true jika langsung dikirim ke Ketua Remunerasi
+            'ajukan_langsung' => 'nullable|boolean',
         ]);
 
         if ($validator->fails()) {
@@ -252,7 +254,8 @@ class RemunerasiImportController extends Controller
         }
 
         $idPeriode = $request->id_periode;
-        $statusTarget = $request->boolean('ajukan_langsung') ? 'menunggu_verifikasi' : 'belum_diajukan';
+        // Default status: belum_diajukan (kecuali FE eksplisit mengirim ajukan_langsung = true)
+        $statusTarget = $request->boolean('ajukan_langsung', false) ? 'menunggu_verifikasi' : 'belum_diajukan';
 
         DB::beginTransaction();
         try {
@@ -262,58 +265,57 @@ class RemunerasiImportController extends Controller
                 $idPegawai = $item['id_pegawai'];
                 $pegawai = Pegawai::find($idPegawai);
 
-                // A. Ambil akumulasi jasa dari Excel (import_remunerasi_details)
+                // A. Akumulasi Jasa dari Excel
                 $excelDetails = DB::table('import_remunerasi_details')
                     ->where('id_periode', $idPeriode)
                     ->where('id_pegawai', $idPegawai)
                     ->get();
 
                 $totalPasienExcel = (int) $excelDetails->sum('jumlah_pasien');
+                // RJ (BPJS & UMUM) = 17%
                 $jasaRajal = (float) $excelDetails->whereIn('kategori', ['rj_umum', 'rj_bpjs'])->sum('nominal_jasa');
+                // RI (BPJS & UMUM = 7%) + RABER (Inap & ICU langsung nilai akhir dari Excel)
                 $jasaRanap = (float) $excelDetails->whereIn('kategori', ['ri_umum', 'ri_bpjs', 'raber', 'raber_icu'])->sum('nominal_jasa');
+                // OPERASI (OK) = 15%
                 $jasaOperasi = (float) $excelDetails->where('kategori', 'ok')->sum('nominal_jasa');
 
-                // B. Hitung komponen Input Manual (sesuai Gambar 2)
-                // 1. IGD: Rp350.000/shift (ada internsip) atau Rp250.000/shift (tidak ada internsip)
-                $shiftIgd = (int) ($item['igd_shift'] ?? 0);
-                $adaInternsip = (bool) ($item['igd_ada_internsip'] ?? true);
-                $tarifIgd = $adaInternsip ? 350000 : 250000;
-                $jasaIgd = $shiftIgd * $tarifIgd;
+                // B. Perhitungan Input Manual (Sesuai Note Perbaikan)
+                // 1. Anestesi: (Tarif OK Dokter Operator Bedah x 15%) x 40%
+                $tarifOkOperator = (float) ($item['tarif_ok_operator'] ?? $item['nilai_operator'] ?? 0);
+                $jasaAnestesi = ($tarifOkOperator * 0.15) * 0.40;
 
-                // 2. Anestesi: 40% dari nilai operator (atau input manual tindakan anestesi)
-                $jasaAnestesi = (float) ($item['nominal_anestesi'] ?? 0);
-                if (isset($item['nilai_operator']) && $item['nilai_operator'] > 0) {
-                    $jasaAnestesi = (float) $item['nilai_operator'] * 0.40;
-                }
-
-                // 3. ERACS: Rp100.000 per tindakan
+                // 2. ERACS: 100.000 x jumlah eracs
                 $tindakanEracs = (int) ($item['eracs_tindakan'] ?? 0);
                 $insentifEracs = $tindakanEracs * 100000;
 
-                // 4. Radiologi X-Ray: Rp8.000 per pasien
-                $pasienXray = (int) ($item['xray_pasien'] ?? 0);
-                $jasaXray = $pasienXray * 8000;
+                // 3. JAGA IGD: total jaga x 350.000
+                $shiftIgd = (int) ($item['igd_shift'] ?? 0);
+                $jasaIgd = $shiftIgd * 350000;
 
-                // 5. Radiologi USG: Rp50.000 per pasien
-                $pasienUsg = (int) ($item['usg_pasien'] ?? 0);
-                $jasaUsg = $pasienUsg * 50000;
-
-                // 6. Patologi Klinik: Rp2.000 per tindakan
+                // 4. PATOLOGI KLINIK: jumlah total x 2.000
                 $tindakanPatologi = (int) ($item['patologi_tindakan'] ?? 0);
                 $jasaPatologi = $tindakanPatologi * 2000;
 
-                // 7. Ekokardiografi: Rp75.000 per pasien
+                // 5. X-RAY: total x 8.000
+                $pasienXray = (int) ($item['xray_pasien'] ?? 0);
+                $jasaXray = $pasienXray * 8000;
+
+                // 6. USG: total usg x 50.000
+                $pasienUsg = (int) ($item['usg_pasien'] ?? 0);
+                $jasaUsg = $pasienUsg * 50000;
+
+                // 7. Echo: total x 75.000
                 $pasienEko = (int) ($item['eko_pasien'] ?? 0);
                 $jasaEko = $pasienEko * 75000;
 
-                // 8. Operasi Mata (Anestesi Mandiri): Rp260.000 per tindakan
+                // 8. Operasi Mata: jumlah operator x 260.000
                 $tindakanOpMata = (int) ($item['operasi_mata_tindakan'] ?? 0);
                 $jasaOpMata = $tindakanOpMata * 260000;
 
-                // Total Penunjang Medis (Lab + Rad + Eko)
+                // Total Penunjang Medis
                 $jasaPenunjang = $jasaXray + $jasaUsg + $jasaPatologi + $jasaEko;
 
-                // 9. Penyesuaian Manual (+/-)
+                // Penyesuaian Manual (+/-) jika ada
                 $nominalPenyesuaian = (float) ($item['nominal_penyesuaian'] ?? 0);
                 $alasanPenyesuaian = $item['alasan_penyesuaian'] ?? null;
 
@@ -322,7 +324,7 @@ class RemunerasiImportController extends Controller
                             + $jasaAnestesi + $insentifEracs + $jasaPenunjang
                             + $jasaIgd + $nominalPenyesuaian;
 
-                // D. Jasa Kepantasan (Minimum Spesialis Rp5.000.000, Gigi Rp3.500.000)
+                // D. Jasa Kepantasan (Spesialis min Rp 5.000.000, Gigi min Rp 3.500.000)
                 $penyesuaianKepantasan = 0;
                 $profesiLower = strtolower($pegawai->profesi ?? '');
                 if (str_contains($profesiLower, 'spesialis') && $totalBruto < 5000000) {
@@ -341,7 +343,7 @@ class RemunerasiImportController extends Controller
                                 + $pasienXray + $pasienUsg + $tindakanPatologi
                                 + $pasienEko + $tindakanOpMata;
 
-                // F. Simpan ke tabel utama perhitungan_remunerasi agar tampil di Ketua Remunerasi!
+                // F. Simpan ke tabel perhitungan_remunerasi
                 $record = PerhitunganRemunerasi::updateOrCreate(
                     [
                         'id_pegawai' => $idPegawai,
@@ -386,7 +388,6 @@ class RemunerasiImportController extends Controller
                 ];
             }
 
-            // Tandai file import sebagai dikonfirmasi
             DB::table('import_remunerasi_logs')
                 ->where('id_periode', $idPeriode)
                 ->update(['status' => 'dikonfirmasi']);
@@ -395,7 +396,7 @@ class RemunerasiImportController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Perhitungan remunerasi berhasil disimpan dan siap diverifikasi.',
+                'message' => 'Perhitungan remunerasi berhasil disimpan dengan status ' . $statusTarget . '.',
                 'data' => $hasilSimpan
             ], 200);
 
@@ -409,7 +410,7 @@ class RemunerasiImportController extends Controller
     }
 
     // =========================================================================
-    // HELPER PARSING EXCEL & MATCHING NAMA DOKTER
+    // HELPER PARSING EXCEL
     // =========================================================================
 
     private function deteksiKategoriSheet(string $sheetName, string $fileName): ?string
@@ -417,7 +418,7 @@ class RemunerasiImportController extends Controller
         $s = strtolower(trim($sheetName));
         $f = strtolower(trim($fileName));
 
-        if (str_contains($s, 'raber icu') || str_contains($s, 'raber_icu')) return 'raber_icu';
+        // Raber Inap & Raber ICU dijadikan satu kategori 'raber'
         if (str_contains($s, 'raber')) return 'raber';
         if (str_contains($s, 'rj umum') || str_contains($s, 'rawat jalan umum')) return 'rj_umum';
         if (str_contains($s, 'ri umum') || str_contains($s, 'rawat inap umum')) return 'ri_umum';
@@ -425,8 +426,6 @@ class RemunerasiImportController extends Controller
         if (str_contains($s, 'rawat inap bpjs') || str_contains($s, 'ri bpjs') || $s === 'ri') return 'ri_bpjs';
         if ($s === 'ok' || str_contains($s, 'operasi')) return 'ok';
 
-        // Fallback jika sheet bernama "Sheet1" maka deteksi dari nama file
-        if (str_contains($f, 'raber icu')) return 'raber_icu';
         if (str_contains($f, 'raber')) return 'raber';
         if (str_contains($f, 'rj umum')) return 'rj_umum';
         if (str_contains($f, 'ri umum')) return 'ri_umum';
@@ -447,37 +446,48 @@ class RemunerasiImportController extends Controller
         return null;
     }
 
-    private function parseBarisRaber(array $row, array $header, string $kategori, array &$agregasiDokter): void
+    private function parseBarisRaber(array $row, array $header, string $sheetName, array &$agregasiDokter): void
     {
-        if ($kategori === 'raber') {
-            $dpjp = $this->ambilNilaiKolom($row, $header, ['dpjp utama']);
-            $raber1 = $this->ambilNilaiKolom($row, $header, ['raber 1']);
-            $raber2 = $this->ambilNilaiKolom($row, $header, ['raber 2']);
-            $nilaiTotal = (float) $this->ambilNilaiKolom($row, $header, ['nilai']);
-            $jasa1 = (float) $this->ambilNilaiKolom($row, $header, ['nilai 1']);
-            $jasa2 = (float) $this->ambilNilaiKolom($row, $header, ['nilai 2']);
+        $isIcu = str_contains(strtolower($sheetName), 'icu');
 
-            if ($dpjp && $jasa1 > 0) {
-                $this->tambahAgregasiRaber($agregasiDokter, $dpjp, $nilaiTotal / 2, $jasa1);
-            }
-            $dokterPendamping = $raber1 ?: $raber2;
-            if ($dokterPendamping && $jasa2 > 0) {
-                $this->tambahAgregasiRaber($agregasiDokter, $dokterPendamping, $nilaiTotal / 2, $jasa2);
-            }
-        } elseif ($kategori === 'raber_icu') {
-            // Pada sheet raber icu terdapat pasangan kolom nama dokter (F,G,H,I) dan nominal jasanya (J,K,L,M)
+        if ($isIcu) {
             $nilaiTotal = (float) ($row['D'] ?? 0);
             $pasanganKolom = [
                 ['F', 'J'], // dpjp utama
                 ['G', 'K'], // raber 1
                 ['H', 'L'], // raber 2
-                ['I', 'M'], // raber 3 (dokter operasi)
+                ['I', 'M'], // raber 3
             ];
             foreach ($pasanganKolom as [$colNama, $colJasa]) {
                 $nama = $row[$colNama] ?? null;
                 $jasa = (float) ($row[$colJasa] ?? 0);
                 if ($nama && $jasa > 0) {
                     $this->tambahAgregasiRaber($agregasiDokter, $nama, $nilaiTotal, $jasa);
+                }
+            }
+        } else {
+            // Format Raber Rawat Inap standar atau kolom umum (nama dokter & nominal)
+            $dpjp = $this->ambilNilaiKolom($row, $header, ['dpjp utama']);
+            if ($dpjp) {
+                $raber1 = $this->ambilNilaiKolom($row, $header, ['raber 1']);
+                $raber2 = $this->ambilNilaiKolom($row, $header, ['raber 2']);
+                $nilaiTotal = (float) $this->ambilNilaiKolom($row, $header, ['nilai', 'total_tarif']);
+                $jasa1 = (float) $this->ambilNilaiKolom($row, $header, ['nilai 1', 'nominal']);
+                $jasa2 = (float) $this->ambilNilaiKolom($row, $header, ['nilai 2']);
+
+                if ($jasa1 > 0) {
+                    $this->tambahAgregasiRaber($agregasiDokter, $dpjp, $nilaiTotal / 2, $jasa1);
+                }
+                $dokterPendamping = $raber1 ?: $raber2;
+                if ($dokterPendamping && $jasa2 > 0) {
+                    $this->tambahAgregasiRaber($agregasiDokter, $dokterPendamping, $nilaiTotal / 2, $jasa2);
+                }
+            } else {
+                // Fallback jika file raber hanya terdiri dari kolom nama_dokter & nominal hasil akhir
+                $namaDokter = $this->ambilNilaiKolom($row, $header, ['nama dokter', 'dpjp', 'nama_dokter', 'dokter']);
+                $nominalAkhir = (float) $this->ambilNilaiKolom($row, $header, ['nominal', 'hasil_akhir', 'jasa', 'total_tarif', 'tarif']);
+                if ($namaDokter && $nominalAkhir > 0) {
+                    $this->tambahAgregasiRaber($agregasiDokter, $namaDokter, $nominalAkhir, $nominalAkhir);
                 }
             }
         }
@@ -496,18 +506,16 @@ class RemunerasiImportController extends Controller
         }
         $agregasiDokter[$key]['jumlah_pasien'] += 1;
         $agregasiDokter[$key]['total_tarif'] += $tarif;
-        $agregasiDokter[$key]['nominal_jasa'] = ($agregasiDokter[$key]['nominal_jasa'] ?? 0) + $jasa;
+        $agregasiDokter[$key]['nominal_jasa'] += $jasa;
     }
 
-    private function hitungPersentaseKategori(string $kategori, float $totalTarif, ?float $jasaSudahDihitung): float
+    private function hitungPersentaseKategori(string $kategori, float $totalTarif, float $jasaRaberLangsung = 0): float
     {
-        if ($jasaSudahDihitung !== null && $jasaSudahDihitung > 0) {
-            return $jasaSudahDihitung;
-        }
         return match ($kategori) {
             'rj_umum', 'rj_bpjs' => $totalTarif * 0.17,
             'ri_umum', 'ri_bpjs' => $totalTarif * 0.07,
             'ok' => $totalTarif * 0.15,
+            'raber' => $jasaRaberLangsung > 0 ? $jasaRaberLangsung : $totalTarif, // Langsung nominal akhir Excel
             default => 0,
         };
     }
@@ -527,7 +535,6 @@ class RemunerasiImportController extends Controller
     private function normalisasiNamaDokter(string $nama): string
     {
         $nama = strtolower($nama);
-        // Hapus gelar umum agar pencocokan nama inti dokter lebih akurat
         $nama = preg_replace('/\b(dr|sp\.pd|sp\.og|sp\.b|sp\.s|sp\.m|sp\.a|sp\.jp|sp\.an|sp\.ot|sp\.thtbkl|fiha|fipm|m\.biomed|m\.ked\.klin|mm\.kes|prof)\b\.?/i', '', $nama);
         $nama = preg_replace('/[^a-z]/', '', $nama);
         return trim($nama);

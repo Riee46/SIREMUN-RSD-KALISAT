@@ -15,6 +15,7 @@ class RemunerasiController extends Controller
 {
     /**
      * Menampilkan daftar tenaga medis beserta ringkasan hasil perhitungan remunerasi
+     * Menyesuaikan visibilitas status berdasarkan role (Super Admin vs Ketua Remunerasi)
      */
     public function index(Request $request)
     {
@@ -30,9 +31,22 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
+        $role = $request->user()->role ?? 'super_admin';
+
+        // Kecualikan akun struktural (super_admin & ketua_remunerasi)
         $query = Pegawai::with(['perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
             $q->where('id_periode', $periodeAktif->id_periode);
-        }]);
+        }])->whereDoesntHave('akun', function ($q) {
+            $q->whereIn('role', ['super_admin', 'ketua_remunerasi']);
+        });
+
+        // Jika role Ketua Remunerasi, hanya tampilkan yang sudah diajukan (menunggu_verifikasi & terverifikasi)
+        if ($role === 'ketua_remunerasi') {
+            $query->whereHas('perhitunganRemunerasi', function ($q) use ($periodeAktif) {
+                $q->where('id_periode', $periodeAktif->id_periode)
+                  ->whereIn('status_perhitungan', ['menunggu_verifikasi', 'terverifikasi']);
+            });
+        }
 
         if ($request->filled('status_verifikasi')) {
             $status = $request->status_verifikasi;
@@ -46,6 +60,9 @@ class RemunerasiController extends Controller
 
         $dataRemunerasi = $pegawaiList->map(function ($pegawai) {
             $remun = $pegawai->perhitunganRemunerasi->first();
+            $rawStatus = $remun ? $remun->status_perhitungan : 'belum_diajukan';
+            // Normalisasi status legacy perubahan_pengajuan ke belum_diajukan agar sesuai 3 status utama
+            $normalizedStatus = ($rawStatus === 'perubahan_pengajuan') ? 'belum_diajukan' : $rawStatus;
 
             return [
                 'id_pegawai' => $pegawai->id_pegawai,
@@ -61,7 +78,7 @@ class RemunerasiController extends Controller
                     'total_pajak' => (float) $remun->total_pajak,
                     'total_diterima' => (float) $remun->total_diterima,
                     'total_diterima_format' => 'Rp ' . number_format($remun->total_diterima, 0, ',', '.'),
-                    'status_verifikasi' => $remun->status_perhitungan ?? 'belum_diajukan',
+                    'status_verifikasi' => $normalizedStatus,
                 ] : null
             ];
         });
@@ -80,9 +97,9 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * FITUR: Melihat Status Verifikasi Remunerasi
-     * Sesuai Dokumen SRS Poin 2.2.5 (Super Admin) & Poin 2.3.3 (Ketua Remunerasi)
-     * Menyediakan agregasi ringkasan counter dan daftar status seluruh tenaga medis
+     * Melihat Status Verifikasi Remunerasi
+     * - Super Admin: belum_diajukan, menunggu_verifikasi, terverifikasi
+     * - Ketua Remunerasi: menunggu_verifikasi, terverifikasi
      */
     public function statusVerifikasi(Request $request)
     {
@@ -92,64 +109,78 @@ class RemunerasiController extends Controller
             : PeriodeRemunerasi::latest('id_periode')->first();
 
         if (!$periodeAktif) {
-            return response()->json(['status' => 'error', 'message' => 'Data periode remunerasi belum tersedia.'], 404);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data periode remunerasi belum tersedia.'
+            ], 404);
         }
 
-        // Ambil SEMUA PEGAWAI, kecuali yang memiliki role super_admin atau ketua_remunerasi
-        $pegawaiList = Pegawai::whereDoesntHave('akun', function ($query) {
-            $query->whereIn('role', ['super_admin', 'ketua_remunerasi']);
-        })->get();
+        $role = $request->user()->role ?? 'super_admin';
 
-        // Ambil data perhitungan untuk periode ini
-        $perhitungan = PerhitunganRemunerasi::where('id_periode', $periodeAktif->id_periode)
-            ->get()
-            ->keyBy('id_pegawai');
+        // Ambil seluruh dokter (mengecualikan akun super_admin dan ketua_remunerasi)
+        $dokterList = Pegawai::with(['perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
+            $q->where('id_periode', $periodeAktif->id_periode);
+        }])
+        ->whereDoesntHave('akun', function ($q) {
+            $q->whereIn('role', ['super_admin', 'ketua_remunerasi']);
+        })
+        ->orderBy('nama_pegawai', 'asc')
+        ->get();
 
-        $ringkasan = [
-            'total_pegawai' => $pegawaiList->count(),
-            'belum_diajukan' => 0,
-            'menunggu_verifikasi' => 0,
-            'perubahan_pengajuan' => 0,
-            'terverifikasi' => 0,
-        ];
+        $daftarStatus = collect();
 
-        $daftarStatus = $pegawaiList->map(function ($pegawai) use ($perhitungan, &$ringkasan) {
-            $remun = $perhitungan->get($pegawai->id_pegawai);
-            
-            // Jika tidak ada data perhitungan, statusnya 'belum_diajukan'
-            $status = $remun ? $remun->status_perhitungan : 'belum_diajukan';
-            $totalDiterima = $remun ? (float) $remun->total_diterima : 0;
+        foreach ($dokterList as $pegawai) {
+            $remun = $pegawai->perhitunganRemunerasi->first();
+            $rawStatus = $remun ? $remun->status_perhitungan : 'belum_diajukan';
+            $status = ($rawStatus === 'perubahan_pengajuan') ? 'belum_diajukan' : $rawStatus;
 
-            // Hitung ringkasan
-            if (isset($ringkasan[$status])) {
-                $ringkasan[$status]++;
+            // Jika Ketua Remunerasi, hanya tampilkan status menunggu_verifikasi dan terverifikasi
+            if ($role === 'ketua_remunerasi' && !in_array($status, ['menunggu_verifikasi', 'terverifikasi'])) {
+                continue;
             }
 
-            return [
+            $daftarStatus->push([
                 'id_perhitungan' => $remun ? $remun->id_perhitungan : null,
                 'id_pegawai' => $pegawai->id_pegawai,
                 'nama_pegawai' => $pegawai->nama_pegawai,
                 'nip' => $pegawai->nip,
                 'profesi' => $pegawai->profesi,
                 'unit_kerja' => $pegawai->unit_kerja,
-                'total_diterima' => $totalDiterima,
-                'total_diterima_format' => 'Rp ' . number_format($totalDiterima, 0, ',', '.'),
+                'total_diterima' => $remun ? (float) $remun->total_diterima : 0,
+                'total_diterima_format' => 'Rp ' . number_format($remun ? $remun->total_diterima : 0, 0, ',', '.'),
                 'status_verifikasi' => $status,
                 'catatan_penyesuaian' => $remun ? $remun->catatan_penyesuaian : null,
                 'tanggal_perhitungan' => $remun ? $remun->tanggal_perhitungan : null,
+            ]);
+        }
+
+        // Susun ringkasan counter berdasarkan role yang sedang login
+        if ($role === 'ketua_remunerasi') {
+            $ringkasan = [
+                'total_pegawai' => $daftarStatus->count(),
+                'menunggu_verifikasi' => $daftarStatus->where('status_verifikasi', 'menunggu_verifikasi')->count(),
+                'terverifikasi' => $daftarStatus->where('status_verifikasi', 'terverifikasi')->count(),
             ];
-        });
+        } else {
+            $ringkasan = [
+                'total_pegawai' => $daftarStatus->count(),
+                'belum_diajukan' => $daftarStatus->where('status_verifikasi', 'belum_diajukan')->count(),
+                'menunggu_verifikasi' => $daftarStatus->where('status_verifikasi', 'menunggu_verifikasi')->count(),
+                'terverifikasi' => $daftarStatus->where('status_verifikasi', 'terverifikasi')->count(),
+            ];
+        }
 
         return response()->json([
             'status' => 'success',
             'message' => 'Data status verifikasi remunerasi berhasil dimuat',
             'data' => [
+                'role_akses' => $role,
                 'periode' => [
                     'id_periode' => $periodeAktif->id_periode,
                     'nama_periode' => $periodeAktif->nama_periode,
                 ],
                 'ringkasan_status' => $ringkasan,
-                'daftar_status' => $daftarStatus
+                'daftar_status' => $daftarStatus->values()
             ]
         ], 200);
     }
@@ -506,7 +537,7 @@ class RemunerasiController extends Controller
             ]);
 
             $remun->total_diterima = $nilaiBaru;
-            $remun->status_perhitungan = 'perubahan_pengajuan';
+            $remun->status_perhitungan = 'belum_diajukan';
             $remun->catatan_penyesuaian = $request->alasan_perubahan;
             $remun->save();
 
@@ -520,7 +551,7 @@ class RemunerasiController extends Controller
                     'nilai_sebelum' => $nilaiLama,
                     'nilai_sesudah' => $nilaiBaru,
                     'alasan' => $request->alasan_perubahan,
-                    'status_verifikasi' => 'perubahan_pengajuan'
+                    'status_verifikasi' => 'belum_diajukan'
                 ]
             ], 200);
 
