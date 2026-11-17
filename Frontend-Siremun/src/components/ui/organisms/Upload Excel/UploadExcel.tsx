@@ -2,12 +2,14 @@ import React, { useRef, useState } from 'react'
 import { Icon } from '@iconify/react'
 import Label from '../../atoms/Label'
 import Button from '../../atoms/Button'
+import { DataRemunerasi } from '../../../../services/RemunerasiService'
 
 interface UploadExcelProps {
   onImportSuccess: (files: File[]) => void;
+  idPeriode?: number;
 }
 
-const UploadExcel = ({onImportSuccess}: UploadExcelProps) => {
+const UploadExcel = ({onImportSuccess, idPeriode}: UploadExcelProps) => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [isDragOver, setIsDragOver] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -30,14 +32,20 @@ const UploadExcel = ({onImportSuccess}: UploadExcelProps) => {
     return validFiles
   }
 
- //buat tes nanti diganti
   const handleImport = async () => {
+    if (selectedFiles.length === 0) return
+
     setIsLoading(true)
+    setErrorMsg('')
+    
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500)) 
+      for (const file of selectedFiles) {
+        await DataRemunerasi.importExcel(file, idPeriode)
+      }
       onImportSuccess(selectedFiles) 
-    } catch (error) {
-      setErrorMsg('Gagal mengimport file. Coba lagi.')
+    } catch (error: any) {
+      console.error("Error upload:", error)
+      setErrorMsg(error.response?.data?.message || 'Gagal mengimport file ke server. Coba lagi.')
     } finally {
       setIsLoading(false)
     }
@@ -137,7 +145,15 @@ const UploadExcel = ({onImportSuccess}: UploadExcelProps) => {
       )}
 
       <div className='mt-5 flex justify-end'>
-        <Button namaBtn='Import' disabled={selectedFiles.length === 0 || isLoading} onClick={handleImport} bg={selectedFiles.length > 0 ? 'bg-[#16B5A8]' : 'bg-[#E2E8F0]'} textColor={selectedFiles.length > 0 ? 'text-white' : 'text-[#94A3B8]'} loading={isLoading} loadingText='Proses'/>
+        <Button 
+          namaBtn='Import' 
+          disabled={selectedFiles.length === 0 || isLoading} 
+          onClick={handleImport} 
+          bg={selectedFiles.length > 0 && !isLoading ? 'bg-[#16B5A8]' : 'bg-[#E2E8F0]'} 
+          textColor={selectedFiles.length > 0 && !isLoading ? 'text-white' : 'text-[#94A3B8]'} 
+          loading={isLoading} 
+          loadingText='Memproses...'
+        />
       </div>
     </div>
   )

@@ -39,6 +39,7 @@ const TabelDataRemun = ({ data, isLoading, onDetail, defaultFilter = 'Semua', us
             <option value="Semua">Semua Status ({data.length})</option>
             <option value="belum_diajukan">Belum Diajukan</option>
             <option value="menunggu_verifikasi">Menunggu Verifikasi</option>
+            <option value="perubahan_pengajuan">Perubahan Pengajuan</option>
             <option value="terverifikasi">Terverifikasi</option>
           </select>
         </div>
@@ -60,13 +61,15 @@ const TabelDataRemun = ({ data, isLoading, onDetail, defaultFilter = 'Semua', us
             badgeClass = 'bg-[#16B5A8] text-white border border-[#16B5A8]';
           } else if (status === 'menunggu_verifikasi') {
             badgeClass = 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]';
+          } else if (status === 'perubahan_pengajuan') {
+            badgeClass = 'bg-[#FCE7F3] text-[#9D356B] border border-[#FBCFE8]';
           } else if (status === 'belum_diajukan') {
             badgeClass = 'bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]';
           }
 
           const showDetailButton = userRole === 'ketua_remunerasi' 
-            ? (status === 'terverifikasi' || status === 'menunggu_verifikasi')
-            : status === 'terverifikasi';
+            ? (status === 'menunggu_verifikasi' || status === 'terverifikasi' || status === 'perubahan_pengajuan')
+            : (status === 'terverifikasi' || status === 'perubahan_pengajuan' || status === 'menunggu_verifikasi');
 
           return (
             <div key={item.id_pegawai || index} className='grid grid-cols-[50px_2fr_1.5fr_1.5fr_1.5fr_1fr] items-center px-6 py-4 border-b border-[#E2E8F0] hover:bg-gray-50'>

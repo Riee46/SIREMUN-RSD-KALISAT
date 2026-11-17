@@ -31,14 +31,13 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
   const { user } = useAuth();
 
   const fetchData = async (idPeriode?: number) => {
-    if (idPeriode === undefined) return;
-
     const currentId = ++requestIdRef.current;
     setIsFetching(true);
     try {
+      const params = idPeriode !== undefined ? { id_periode: idPeriode } : undefined;
       const data = role === 'admin'
-        ? await dashboardService.getAdminDashboard({ id_periode: idPeriode })
-        : await dashboardService.getKetuaDashboard({ id_periode: idPeriode });
+        ? await dashboardService.getAdminDashboard(params)
+        : await dashboardService.getKetuaDashboard(params);
 
       if (currentId === requestIdRef.current) {
         setDashboardData(data);
@@ -55,9 +54,9 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
   };
 
   useEffect(() => {
-    fetchData(3);
+    fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [role]);
 
   const handlePeriodeChange = (idPeriode: number | undefined) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);

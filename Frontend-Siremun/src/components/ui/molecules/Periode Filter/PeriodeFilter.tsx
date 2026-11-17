@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Label from '../../atoms/Label';
 import Dropdown from '../../atoms/Dropdown/Dropdown';
 import type { DropdownOption } from '../../atoms/Dropdown/Dropdown';
+import { dashboardService } from '../../../../services/Dashboard';
 
 interface PeriodeFilterProps {
   namaPeriode: string;                       // "September 2026"
@@ -17,13 +18,10 @@ const BULAN_LIST = [
 
 const TAHUN_LIST = ['2026', '2027'];
 
-// ⬇️ MAPPING: (bulan, tahun) → id_periode
-// sesuaikan dengan data dari backend kamu
-const PERIODE_MAP: Record<string, number> = {
+const PERIODE_MAP_DEFAULT: Record<string, number> = {
   'Juli 2026': 1,
   'Agustus 2026': 2,
   'September 2026': 3,
-  // tambah sesuai backend
 };
 
 const PeriodeFilter = ({
@@ -32,6 +30,26 @@ const PeriodeFilter = ({
   disabled = false,
   classname = '',
 }: PeriodeFilterProps) => {
+  const [periodeMap, setPeriodeMap] = useState<Record<string, number>>(PERIODE_MAP_DEFAULT);
+
+  useEffect(() => {
+    dashboardService.getPeriodeList()
+      .then((list) => {
+        if (list && Array.isArray(list)) {
+          const map: Record<string, number> = { ...PERIODE_MAP_DEFAULT };
+          list.forEach((p) => {
+            if (p.nama_periode && p.id_periode) {
+              map[p.nama_periode.trim()] = p.id_periode;
+            }
+          });
+          setPeriodeMap(map);
+        }
+      })
+      .catch((err) => {
+        console.error("Gagal memuat list periode:", err);
+      });
+  }, []);
+
   const [bulanAwal, tahunAwal] = useMemo(() => {
     const parts = (namaPeriode ?? '').trim().split(' ');
     return [parts[0] ?? 'September', parts[1] ?? '2026'];
@@ -53,7 +71,7 @@ const PeriodeFilter = ({
     setBulan(newBulan);
 
     const key = `${newBulan} ${tahun}`;
-    const id = PERIODE_MAP[key];
+    const id = periodeMap[key];
     onChange?.(id); // ⬅️ Kirim id (bisa undefined jika tidak ada)
   };
 
@@ -62,7 +80,7 @@ const PeriodeFilter = ({
     setTahun(newTahun);
 
     const key = `${bulan} ${newTahun}`;
-    const id = PERIODE_MAP[key];
+    const id = periodeMap[key];
     onChange?.(id); // ⬅️ Kirim id (bisa undefined jika tidak ada)
   };
 

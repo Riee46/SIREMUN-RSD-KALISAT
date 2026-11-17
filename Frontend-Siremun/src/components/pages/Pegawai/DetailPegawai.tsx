@@ -3,17 +3,15 @@ import Navbar from '../../ui/molecules/Navbar/Navbar'
 import Label from '../../ui/atoms/Label'
 import { Icon } from '@iconify/react'
 import ProfileBox from '../../ui/molecules/ProfileBox/ProfileBox'
-import { useAuth } from '../../../contexts/AuthContext'
 import Button from '../../ui/atoms/Button'
+import type { PegawaiItem } from '../../../services/PegawaiService'
 
 interface DetailPegawaiProps {
-  pegawai: any;
+  pegawai: PegawaiItem | null;
   onBack: () => void;
 }
 
-const DetailPegawai = ({pegawai, onBack}: DetailPegawaiProps) => {
-
-    const { user } = useAuth()
+const DetailPegawai = ({ pegawai, onBack }: DetailPegawaiProps) => {
   return (
     <div className='mx-7'>
         <Navbar/>
@@ -35,13 +33,13 @@ const DetailPegawai = ({pegawai, onBack}: DetailPegawaiProps) => {
                     </div>
                 </div>
             </div>
-            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-5 mt-'>
+            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-5'>
                 <div className='grid grid-cols-2 grid-rows-5 gap-4 mx-5 pt-5'>
-                    <ProfileBox namaLabel='Nama Lengkap' dataLabel={user?.nama}/>
-                    <ProfileBox namaLabel='Email' dataLabel={user?.email}/>
-                    <ProfileBox namaLabel='NIK' dataLabel={user?.nik}/>
-                    <ProfileBox namaLabel='NIP' dataLabel={user?.nip}/>
-                    <ProfileBox namaLabel='Nomor WhatsApp' dataLabel={user?.nomor_whatsapp}/>
+                    <ProfileBox namaLabel='Nama Lengkap' dataLabel={pegawai?.nama_pegawai || '-'}/>
+                    <ProfileBox namaLabel='Email' dataLabel={pegawai?.akun?.email || '-'}/>
+                    <ProfileBox namaLabel='NIK' dataLabel={pegawai?.nik || '-'}/>
+                    <ProfileBox namaLabel='NIP' dataLabel={pegawai?.nip || '-'}/>
+                    <ProfileBox namaLabel='Nomor WhatsApp' dataLabel={pegawai?.akun?.nomor_whatsapp || '-'}/>
                     <ProfileBox namaLabel='Tanggal Lahir' dataLabel='-'/>
                     <ProfileBox namaLabel='Jenis Kelamin' dataLabel='-'/>
                     <ProfileBox namaLabel='Agama' dataLabel='-'/>
@@ -68,13 +66,13 @@ const DetailPegawai = ({pegawai, onBack}: DetailPegawaiProps) => {
                     </div>
                 </div>
             </div>
-            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-5 mt-'>
+            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-5'>
                 <div className='grid grid-cols-2 grid-rows-5 gap-4 mx-5 pt-5'>
-                    <ProfileBox namaLabel='Jabatan' dataLabel={user?.jabatan}/>
-                    <ProfileBox namaLabel='Profesi' dataLabel={user?.profesi}/>
+                    <ProfileBox namaLabel='Jabatan' dataLabel={pegawai?.jabatan || '-'}/>
+                    <ProfileBox namaLabel='Profesi' dataLabel={pegawai?.profesi || '-'}/>
                     <ProfileBox namaLabel='Pangkat Sekarang' dataLabel='-'/>
                     <ProfileBox namaLabel='Golongan Ruang' dataLabel='-'/>
-                    <ProfileBox namaLabel='Unit Kerja' dataLabel='-'/>
+                    <ProfileBox namaLabel='Unit Kerja' dataLabel={pegawai?.unit_kerja || '-'}/>
                     <ProfileBox namaLabel='Jenis Pegawai' dataLabel='-'/>
                     <ProfileBox namaLabel='Tanggal Masuk' dataLabel='-'/>
                     <ProfileBox namaLabel='Masa Kerja' dataLabel='-'/>

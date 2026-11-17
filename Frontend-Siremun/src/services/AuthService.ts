@@ -59,6 +59,17 @@ export const authService = {
     return response.data;
   },
 
+  getProfile: async () => {
+    const token = localStorage.getItem('token');
+    const response = await axios.get(`${API_URL}/api/auth/profile`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    });
+    return response.data.data;
+  },
+
   updateProfile: async (payload: UpdateProfilePayload): Promise<UpdateProfileResult> => {
     const token = localStorage.getItem('token');
 

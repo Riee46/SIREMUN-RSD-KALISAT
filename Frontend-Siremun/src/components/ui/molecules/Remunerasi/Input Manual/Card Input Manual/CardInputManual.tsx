@@ -1,28 +1,56 @@
 import React from 'react'
 import Input from '../../../../atoms/Input'
 import Button from '../../../../atoms/Button'
+import { useAuth } from '../../../../../../contexts/AuthContext';
+import { Icon } from '@iconify/react';
 
 interface CardInputManualProps {
   onCancel?: () => void;
   onCalculate?: () => void;
-  form: any; handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>, dokterId: number) => void;
+  onClick?: () => void;
+  form: any; 
+  handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>, dokterId: number | string) => void;
   isReadOnly?: boolean;
   dataDokter: any[];
+  statusVerifikasi?: string;
+  catatanPenyesuaian?: string;
+  onVerifikasi?: () => void;
+  isActionLoading?: boolean;
 }
 
-const CardInputManual = ({ onCancel, onCalculate, form, handleChange, isReadOnly = false, dataDokter }: CardInputManualProps) => {
+const CardInputManual = ({ 
+  onCancel, onCalculate, onClick, form, handleChange, 
+  isReadOnly = false, dataDokter, statusVerifikasi, 
+  catatanPenyesuaian, onVerifikasi, isActionLoading 
+}: CardInputManualProps) => {
   const formatRp = (angka: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka)
   const num = (val: string) => Number(val || 0)
+  
+  const parseRp = (val: string | number) => {
+    if (!val) return 0;
+    if (typeof val === 'number') return val;
+    return Number(val.replace(/[^0-9,-]+/g, "").replace(",", ".")) || 0
+  }
+
+  const { user } = useAuth()
 
   const dataExcel = ['RJ Umum', 'RI Umum', 'RI BPJS', 'RJ BPJS', 'Raber ICU', 'Raber']
-  const dataManual = ['IGD', 'Anestesi', 'ERACS', 'Radiologi X-Ray', 'Radiologi USG', 'Patologi Klinik', 'Ekokardiografi', 'Operasi Mata', 'Jasa Kepantasan', 'Penyesuaian Remunerasi', 'Pengurangan Jasa Pelayanan']
+  const dataManual = ['IGD', 'Anestesi', 'ERACS', 'Radiologi X-Ray', 'Radiologi USG', 'Patologi Klinik', 'Ekokardiografi', 'Operasi Mata', 'Operasi', 'Pengurangan Jasa Pelayanan']
+  
+  const excelKeys = ['rjUmum', 'riUmum', 'riBpjs', 'rjBpjs', 'raberIcu', 'raber']
+
+  const isKetua = user?.role === 'ketua_remunerasi'
 
   return (
     <div className='mb-10'>
       {!isReadOnly && (
         <div className='flex justify-between mt-5'>
           <Button namaBtn='Kembali' icon='akar-icons:arrow-left' classname='!w-auto px-6 border' bg='bg-white' textColor='text-[#0F766E]' type='button' onClick={onCancel} />
-          <Button namaBtn='Hitung Remunerasi' icon='andrsrxn:calculator' bg='bg-white' textColor='text-[#0F766E]' classname='border !w-auto px-6' type='button' onClick={onCalculate} />
+          {user?.role !== 'ketua_remunerasi' && (
+            <div>
+              <Button namaBtn='Hitung Remunerasi' icon='andrsrxn:calculator' bg='bg-white' textColor='text-[#0F766E]' classname='border !w-auto px-6' type='button' onClick={onCalculate} />
+            </div>
+          )}
         </div>
       )}
       {isReadOnly && (
@@ -30,8 +58,19 @@ const CardInputManual = ({ onCancel, onCalculate, form, handleChange, isReadOnly
           <Button namaBtn='Kembali' icon='akar-icons:arrow-left' classname='!w-auto px-6 border' bg='bg-white' textColor='text-[#0F766E]' type='button' onClick={onCancel} />
         </div>
       )}
+
+      {catatanPenyesuaian && (
+        <div className='mt-5 bg-red-50 border border-red-200 rounded-xl p-4 flex gap-3 text-red-800'>
+          <Icon icon={'mdi:alert-circle-outline'} className='text-xl shrink-0 mt-0.5' />
+          <div>
+            <span className='font-bold text-[13px] block'>Catatan Revisi dari Ketua Remunerasi:</span>
+            <span className='text-[13px]'>{catatanPenyesuaian}</span>
+          </div>
+        </div>
+      )}
+
       <div className='w-full overflow-x-auto bg-white rounded-t-xl border border-[#E2E8F0] mt-5'>
-        <div className='min-w-[2700px] relative'>
+        <div className='min-w-[2800px] relative'>
           <div className='flex border-b border-[#E2E8F0]'>
             <div className='w-[15%] bg-white px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#475569]'>IDENTITAS DOKTER · READ ONLY</span></div>
             <div className='w-[25%] bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#2563EB]'>DATA EXCEL · READ ONLY</span></div>
@@ -52,80 +91,141 @@ const CardInputManual = ({ onCancel, onCalculate, form, handleChange, isReadOnly
             </div>
             <div className='w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='font-jakarta font-bold text-[13px] text-[#047857]'>Total Remunerasi</span><span className='font-jakarta text-[11px] text-[#64748B]'>Hasil akhir per dokter</span></div>
           </div>
-          {dataDokter.map((dokter) => {
-            const currentForm = form[`dokter_${dokter.id}`] || {}
-            const subtotals = { igd: num(currentForm.shiftIgd) * 350000, anestesi: 1000000 * 0.4, eracs: num(currentForm.eracs), xray: num(currentForm.xray) * 8000, usg: num(currentForm.usg) * 50000, patologi: num(currentForm.patologi) * 2000, ekokardiografi: num(currentForm.ekokardiografi) * 75000, operasiMata: num(currentForm.operasiMata), selisihKepantasan: Math.max(0, num(currentForm.minProfesi) - num(currentForm.jasaAwal)), penyesuaian: num(currentForm.penyesuaianNominal), pengurangan: num(currentForm.penguranganJasa) }
+          
+          {dataDokter.map((dokter, index) => {
+            const dokterId = dokter.id || dokter.id_pegawai || index;
+            const currentForm = form[`dokter_${dokterId}`] || {}
+            
+            const rjUmumExcel = parseRp(dokter?.rjUmum?.total)
+            const riUmumExcel = parseRp(dokter?.riUmum?.total)
+            const rjBpjsExcel = parseRp(dokter?.rjBpjs?.total)
+            const riBpjsExcel = parseRp(dokter?.riBpjs?.total)
 
-            const totalAkhir = subtotals.igd + subtotals.anestesi + subtotals.eracs + subtotals.xray + subtotals.usg + subtotals.patologi + subtotals.ekokardiografi + subtotals.operasiMata + subtotals.selisihKepantasan + subtotals.penyesuaian - subtotals.pengurangan
+            const jasaRjUmum = rjUmumExcel * 0.17
+            const jasaRiUmum = riUmumExcel * 0.07
+            const jasaRjBpjs = rjBpjsExcel * 0.17
+            const jasaRiBpjs = riBpjsExcel * 0.07
+
+            const nilaiIgd = num(currentForm.shiftIgd) * 350000;
+            const nilaiEracs = num(currentForm.eracs) * 100000;
+            const nilaiPatologi = num(currentForm.patologi) * 2000;
+            const nilaiXray = num(currentForm.xray) * 8000;
+            const nilaiUsg = num(currentForm.usg) * 50000;
+            const nilaiEcho = num(currentForm.ekokardiografi) * 75000;
+            const nilaiOperasiMata = num(currentForm.operasiMata) * 260000;
+            const nilaiPengurangan = num(currentForm.penguranganJasa);
+
+            const inputAnestesi = num(currentForm.anestesi);
+            const anestesi15Persen = inputAnestesi * 0.15;
+            const nilaiAnestesi = anestesi15Persen * 0.40;
+
+            // Operasi Manual (Input)
+            const inputOperasi = num(currentForm.operasi);
+            const nilaiOperasi15Persen = inputOperasi * 0.15;
+
+            const totalManual = 
+              jasaRjUmum + jasaRiUmum + jasaRjBpjs + jasaRiBpjs + 
+              nilaiAnestesi + nilaiOperasi15Persen + 
+              nilaiIgd + nilaiEracs + nilaiPatologi + nilaiXray + nilaiUsg + nilaiEcho + nilaiOperasiMata - 
+              nilaiPengurangan;
+
+            const backendTotal = (dokter?.total_diterima !== undefined && dokter?.total_diterima !== null && Number(dokter.total_diterima) > 0) 
+              ? Number(dokter.total_diterima) 
+              : null;
+
+            const totalAkhir = backendTotal !== null ? backendTotal : totalManual;
 
             return (
-              <div key={dokter.id} className='flex bg-white items-stretch border-b border-[#E2E8F0]'>
+              <div key={dokterId} className='flex bg-white items-stretch border-b border-[#E2E8F0]'>
                 <div className='w-[15%] flex border-r border-[#E2E8F0] shrink-0'>
-                  <div className='flex-[2] px-4 py-4 border-r border-[#E2E8F0]'><span className='font-bold text-[13px] text-[#0F172A]'>{dokter.nama}</span></div>
-                  <div className='flex-[1.5] px-4 py-4 border-r border-[#E2E8F0] flex flex-col'><span className='text-[13px] text-[#475569]'>{dokter.nik}</span><span className='text-[10px] text-[#94A3B8] mt-2'>Belum tersedia</span></div>
+                  <div className='flex-[2] px-4 py-4 border-r border-[#E2E8F0]'><span className='font-bold text-[13px] text-[#0F172A]'>{dokter.nama || dokter.nama_pegawai}</span></div>
+                  <div className='flex-[1.5] px-4 py-4 border-r border-[#E2E8F0] flex flex-col'><span className='text-[13px] text-[#475569]'>{dokter.nik}</span><span className='text-[10px] text-[#94A3B8] mt-2'>-</span></div>
                   <div className='flex-[1] px-4 py-4'><span className='text-[13px] text-[#475569]'>{dokter.profesi}</span></div>
                 </div>
+                
                 <div className='w-[25%] flex border-r border-[#E2E8F0] shrink-0'>
-                  {[1, 2, 3, 4, 5, 6].map((_, i) => <div key={i} className={`flex-1 px-4 py-4 flex flex-col gap-1 ${i !== dataExcel.length - 1 ? 'border-r border-[#E2E8F0]' : ''}`}><span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>—</span><span className='font-jakarta text-[10px] text-[#94A3B8] leading-tight'>Excel belum tersedia</span></div>)}
+                  {excelKeys.map((key, i) => {
+                    const excelData = dokter[key] || { pasien: 0, tarif: 'Rp0', total: 'Rp0' };
+                    return (
+                      <div key={i} className={`flex-1 px-4 py-4 flex flex-col gap-1 ${i !== excelKeys.length - 1 ? 'border-r border-[#E2E8F0]' : ''}`}>
+                        <span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>{excelData.pasien} <span className='text-[10px] text-[#64748B] font-normal'>pasien</span></span>
+                        <span className='font-jakarta text-[11px] text-[#475569]'>Total: {excelData.total}</span>
+                        
+                        {key === 'rjUmum' && <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>Hasil (17%): {formatRp(jasaRjUmum)}</span>}
+                        {key === 'riUmum' && <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>Hasil (7%): {formatRp(jasaRiUmum)}</span>}
+                        {key === 'rjBpjs' && <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>Hasil (17%): {formatRp(jasaRjBpjs)}</span>}
+                        {key === 'riBpjs' && <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>Hasil (7%): {formatRp(jasaRiBpjs)}</span>}
+                      </div>
+                    )
+                  })}
                 </div>
+
                 <div className='w-[50%] flex border-r border-[#E2E8F0] shrink-0 bg-[#FFFCFD]'>
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah shift</span><Input disabled={isReadOnly} name="shiftIgd" value={currentForm.shiftIgd || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Kondisi jaga</span><select disabled={isReadOnly} name="kondisiJaga" value={currentForm.kondisiJaga || ''} onChange={(e) => handleChange(e, dokter.id)} className='border border-[#E2E8F0] rounded px-2 py-1 text-[11px] w-full bg-white h-[32px]'><option>Ada internship</option></select></div>
-                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Rp350.000 / shift</span><span className='text-[9px] text-[#64748B]'>Persentase: — (tarif tetap)</span><span className='text-[10px] text-[#64748B]'>{currentForm.shiftIgd} × Rp350.000</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal IGD</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.igd)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah shift</span><Input disabled={isReadOnly} name="shiftIgd" value={currentForm.shiftIgd || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Rp350.000 / shift</span><span className='text-[9px] text-[#64748B]'>Persentase: — (tarif tetap)</span><span className='text-[10px] text-[#64748B]'>{currentForm.shiftIgd || 0} × Rp350.000</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal IGD</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiIgd)}</span></div>
                   </div>
+                  
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah tindakan (rincian)</span><Input disabled={isReadOnly} name="anestesi" value={currentForm.anestesi || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] text-[#64748B] mt-1'>Total nilai operator: Rp1.000.000</span><span className='text-[10px] font-bold text-[#BE185D] mt-2'>Persentase tetap: 40%</span><span className='text-[10px] text-[#64748B]'>Rp1.000.000 × 40%</span><span className='text-[9px] text-[#94A3B8] italic'>Jumlah tidak diakumkan lagi</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Anestesi</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.anestesi)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal (Rupiah)</span><Input disabled={isReadOnly} name="anestesi" value={currentForm.anestesi || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] text-[#64748B] mt-1'>Total nilai operator: {formatRp(nilaiOperasi15Persen)}</span>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-1'>Rumus: (15% × 40%) × Jumlah Tindakan</span>
+                    <span className='text-[9px] text-[#94A3B8] italic'>
+                      Hasil 15%: {formatRp(anestesi15Persen)} × 40% = {formatRp(nilaiAnestesi)}
+                    </span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Anestesi</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiAnestesi)}</span></div>
                   </div>
+
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal tambahan</span><Input disabled={isReadOnly} name="eracs" value={currentForm.eracs || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif tambahan: Rp100.000</span><span className='text-[9px] text-[#94A3B8] italic'>Tidak diakumkan per pasien. 0 = contoh tidak ada tindakan.</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal ERACS</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.eracs)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal tambahan</span><Input disabled={isReadOnly} name="eracs" value={currentForm.eracs || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp100.000</span><span className='text-[9px] text-[#94A3B8] italic mt-1'>100.000 × jumlah eracs</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal ERACS</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiEracs)}</span></div>
                   </div>
+
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah pasien</span><Input disabled={isReadOnly} name="xray" value={currentForm.xray || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp8.000 / pasien</span><span className='text-[9px] text-[#64748B]'>Persentase: — (tarif tetap)</span><span className='text-[10px] text-[#64748B] mt-1'>{currentForm.xray} × Rp8.000</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal X-Ray</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.xray)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah pasien</span><Input disabled={isReadOnly} name="xray" value={currentForm.xray || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp8.000 / pasien</span><span className='text-[10px] text-[#64748B] mt-1'>{currentForm.xray || 0} × Rp8.000</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal X-Ray</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiXray)}</span></div>
                   </div>
+
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah pasien</span><Input disabled={isReadOnly} name="usg" value={currentForm.usg || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp50.000 / pasien</span><span className='text-[10px] text-[#64748B]'>{currentForm.usg} × Rp50.000</span><span className='text-[9px] text-[#0F766E] font-semibold mt-1'>Gabungan Radiologi:<br/>{formatRp(subtotals.xray)} + {formatRp(subtotals.usg)} = {formatRp(subtotals.xray + subtotals.usg)}. X-Ray + USG: bukan tambahan baru.</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal USG</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.usg)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah pasien</span><Input disabled={isReadOnly} name="usg" value={currentForm.usg || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp50.000 / pasien</span><span className='text-[10px] text-[#64748B]'>{currentForm.usg || 0} × Rp50.000</span>
+                    <span className='text-[9px] text-[#0F766E] font-semibold mt-1'>Gabungan Radiologi:<br/>{formatRp(nilaiXray)} + {formatRp(nilaiUsg)} = {formatRp(nilaiXray + nilaiUsg)}</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal USG</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiUsg)}</span></div>
                   </div>
+
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah tindakan</span><Input disabled={isReadOnly} name="patologi" value={currentForm.patologi || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp2.000 / tindakan</span><span className='text-[10px] text-[#64748B]'>{currentForm.patologi} × Rp2.000</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Patologi</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.patologi)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah tindakan</span><Input disabled={isReadOnly} name="patologi" value={currentForm.patologi || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp2.000 / tindakan</span><span className='text-[10px] text-[#64748B]'>{currentForm.patologi || 0} × Rp2.000</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Patologi</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiPatologi)}</span></div>
                   </div>
+
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah pasien</span><Input disabled={isReadOnly} name="ekokardiografi" value={currentForm.ekokardiografi || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp75.000 / pasien</span><span className='text-[10px] text-[#64748B]'>{currentForm.ekokardiografi} × Rp75.000</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Ekokardiografi</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.ekokardiografi)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jumlah pasien</span><Input disabled={isReadOnly} name="ekokardiografi" value={currentForm.ekokardiografi || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp75.000 / pasien</span><span className='text-[10px] text-[#64748B]'>{currentForm.ekokardiografi || 0} × Rp75.000</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Ekokardiografi</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiEcho)}</span></div>
                   </div>
+
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal tambahan</span><Input disabled={isReadOnly} name="operasiMata" value={currentForm.operasiMata || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif tambahan: Rp260.000</span><span className='text-[9px] text-[#94A3B8] italic mt-1'>Tidak diakumkan per pasien. 0 = contoh tidak ada tindakan.</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Operasi Mata</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.operasiMata)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal tambahan</span><Input disabled={isReadOnly} name="operasiMata" value={currentForm.operasiMata || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Tarif: Rp260.000</span><span className='text-[9px] text-[#94A3B8] italic mt-1'>jumlah operator × 260.000</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Operasi Mata</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiOperasiMata)}</span></div>
                   </div>
+
+                  {/* OPERASI MANUAL */}
                   <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Jasa awal (simulasi)</span><Input disabled={isReadOnly} name="jasaAwal" value={currentForm.jasaAwal || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Minimum profesi</span><Input disabled={isReadOnly} name="minProfesi" value={currentForm.minProfesi || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[10px] text-[#64748B] mt-1'>Jumlah / persentase: tidak berlaku</span><span className='text-[10px] text-[#64748B]'>Selisih = {formatRp(num(currentForm.minProfesi))} - {formatRp(num(currentForm.jasaAwal))}</span><span className='text-[9px] text-[#94A3B8] italic'>Tambahan = maks(0, minimum - jasa awal). Minimum tidak ditambahkan penuh.</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal selisih kepantasan</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.selisihKepantasan)}</span><span className='text-[9px] text-[#047857] mt-1 block'>Nilai akhir: {formatRp(Math.max(num(currentForm.minProfesi), num(currentForm.jasaAwal)))}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal (Rupiah)</span><Input disabled={isReadOnly} name="operasi" value={currentForm.operasi || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[10px] font-bold text-[#BE185D] mt-2'>Dikalikan 15%</span>
+                    <span className='text-[9px] text-[#94A3B8] italic mt-1'>Nominal × 15%</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Operasi (15%)</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiOperasi15Persen)}</span></div>
                   </div>
-                  <div className='flex-1 px-3 py-3 border-r border-[#E2E8F0] flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal penyesuaian</span><Input disabled={isReadOnly} name="penyesuaianNominal" value={currentForm.penyesuaianNominal || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Alasan penyesuaian</span><Input disabled={isReadOnly} name="penyesuaianAlasan" value={currentForm.penyesuaianAlasan || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='Perlu dikonfirmasi' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[9px] text-[#94A3B8] italic mt-1'>Input khusus saat status periode ditetapkan.</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Penyesuaian</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.penyesuaian)}</span></div>
-                  </div>
+
                   <div className='flex-1 px-3 py-3 flex flex-col gap-2'>
-                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal pengurangan</span><Input disabled={isReadOnly} name="penguranganJasa" value={currentForm.penguranganJasa || ''} onChange={(e) => handleChange(e, dokter.id)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
-                    <span className='text-[9px] text-[#94A3B8] italic mt-1'>Nominal pengurangan jasa yang digantikan dokter lain</span>
-                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Pengurangan</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(subtotals.pengurangan)}</span></div>
+                    <div className='flex flex-col gap-1'><span className='text-[10px] text-[#64748B]'>Nominal pengurangan</span><Input disabled={isReadOnly} name="penguranganJasa" value={currentForm.penguranganJasa || ''} onChange={(e) => handleChange(e, dokterId)} placeholder='0' classname='h-[32px] text-[11px] px-2 py-1' /></div>
+                    <span className='text-[9px] text-[#94A3B8] italic mt-1'>Nominal pengurangan jasa</span>
+                    <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Pengurangan</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiPengurangan)}</span></div>
                   </div>
                 </div>
                 <div className='w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-4 py-4 gap-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
@@ -137,6 +237,22 @@ const CardInputManual = ({ onCancel, onCalculate, form, handleChange, isReadOnly
           })}
         </div>
       </div>
+      
+      {user?.role !== 'super_admin' && (
+        <div className='flex items-end justify-end mt-5 gap-3'>
+          {isKetua && (statusVerifikasi === 'menunggu_verifikasi' || statusVerifikasi === 'perubahan_pengajuan') ? (
+            <>
+              <Button namaBtn='Reset' icon='carbon:reset' bg='bg-white' classname='border border-[#0F766E]' textColor='text-[#0F766E]' onClick={onClick} disabled={isActionLoading} />
+              <Button namaBtn={isActionLoading ? 'Memproses...' : 'Verifikasi'} bg='bg-[#16B5A8]' classname='border border-[#16B5A8]' textColor='text-white' icon='akar-icons:check' onClick={onVerifikasi} disabled={isActionLoading} />
+            </>
+          ) : (
+            <>
+              <Button namaBtn='Reset' icon='carbon:reset' bg='bg-white' classname='border border-[#0F766E]' textColor='text-[#0F766E]' onClick={onClick}/>
+              <Button namaBtn='Verifikasi' bg='bg-[#16B5A8]' classname='border border-[#16B5A8]' textColor='text-white' icon='akar-icons:send'/>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

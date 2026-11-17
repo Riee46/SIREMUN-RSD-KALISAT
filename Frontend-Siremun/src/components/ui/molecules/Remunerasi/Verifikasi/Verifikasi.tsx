@@ -5,13 +5,33 @@ import { Icon } from '@iconify/react';
 
 interface verifikasiProps {
   onCancel?: () => void;
-  onClick: (id: number) => void;
+  onClick: (id: string | number) => void;
   dataDokter: any[];
   onRemunerasi?: () => void;
+  onKirimSemua?: () => void;
+  isSubmittingAll?: boolean;
 }
 
-const Verifikasi = ({ onCancel, onClick, dataDokter, onRemunerasi }: verifikasiProps) => {
-  const isAllVerified = dataDokter.length > 0 && dataDokter.every((item) => item.status === 'Terverifikasi')
+const Verifikasi = ({ onCancel, onClick, dataDokter, onRemunerasi, onKirimSemua, isSubmittingAll = false }: verifikasiProps) => {
+  
+  const isAllVerified = dataDokter.length > 0 && dataDokter.every((item) => 
+    (item.status_verifikasi === 'terverifikasi' || item.status_verifikasi === 'Terverifikasi')
+  )
+
+  const hasItemsToSubmit = dataDokter.some((item) =>
+    item.status_verifikasi === 'belum_diajukan' || item.status_verifikasi === 'perubahan_pengajuan'
+  )
+
+  const getStatusStyle = (status: string) => {
+    const s = status.toLowerCase()
+    if (s === 'terverifikasi') {
+      return 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
+    } else if (s === 'menunggu_verifikasi' || s === 'menunggu verifikasi') {
+      return 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
+    } else {
+      return 'bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]'
+    }
+  }
 
   return (
     <div>
@@ -26,26 +46,44 @@ const Verifikasi = ({ onCancel, onClick, dataDokter, onRemunerasi }: verifikasiP
             <span className='font-jakarta font-bold text-[13px] text-[#475569]'>Nama Dokter</span><span className='font-jakarta font-bold text-[13px] text-[#475569]'>Profesi</span><span className='font-jakarta font-bold text-[13px] text-[#475569] text-center'>Status Verifikasi</span><span className='font-jakarta font-bold text-[13px] text-[#475569] text-center'>Aksi</span>
           </div>
           <div className='flex flex-col border-x border-b rounded-b-xl border-[#E2E8F0]'>
-            {dataDokter.map((item, index) => (
-              <div key={item.id} className={`grid grid-cols-[2fr_1.5fr_1.5fr_1fr] gap-4 items-center px-4 py-4 border-b border-[#F1F5F9] hover:bg-gray-50 last:border-b-0`}>
-                <span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>{item.nama}</span><span className='font-inter text-[13px] text-[#475569]'>{item.profesi}</span>
-                <div className='flex justify-center'><span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${item.status === 'Terverifikasi' ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]' : 'bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]'}`}>{item.status}</span></div>
-                <div className='flex justify-center'><Button namaBtn='Detail' bg='bg-white' textColor='text-[#0F766E]' classname='border' onClick={() => onClick(item.id)} /></div>
-              </div>
-            ))}
+            {dataDokter.length === 0 ? (
+              <div className='text-center py-10 text-gray-500 text-[13px]'>Belum ada data verifikasi</div>
+            ) : (
+              dataDokter.map((item, index) => {
+                const currentStatus = item.status_verifikasi || item.status || 'belum_diajukan';
+                
+                return (
+                  <div key={item.id || item.id_pegawai || index} className={`grid grid-cols-[2fr_1.5fr_1.5fr_1fr] gap-4 items-center px-4 py-4 border-b border-[#F1F5F9] hover:bg-gray-50 last:border-b-0`}>
+                    <span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>{item.nama_pegawai || item.nama}</span>
+                    <span className='font-inter text-[13px] text-[#475569]'>{item.profesi}</span>
+                    <div className='flex justify-center'>
+                      <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold capitalize ${getStatusStyle(currentStatus)}`}>
+                        {currentStatus.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                    <div className='flex justify-center'>
+                      <Button namaBtn='Detail' bg='bg-white' textColor='text-[#0F766E]' classname='border' onClick={() => onClick(item.id_pegawai || item.id)} />
+                    </div>
+                  </div>
+                )
+              })
+            )}
           </div>
         </div>
       </div>
-      <div className='mt-5 flex justify-between'>
+      <div className='mt-5 flex items-center justify-between'>
         <Button namaBtn='Kembali' icon='akar-icons:arrow-left' bg='bg-white' classname='border-[#16B5A8] border !w-auto px-6' textColor='text-[#0F766E]' onClick={onCancel} />
-        <Button 
-          namaBtn='Remunerasi Baru' 
-          bg={isAllVerified ? 'bg-white' : 'bg-gray-200'} 
-          textColor={isAllVerified ? 'text-[#0F766E]' : 'text-gray-400'} 
-          classname={isAllVerified ? 'border border-[#16B5A8]' : 'border border-gray-300 cursor-not-allowed'} 
-          disabled={!isAllVerified}
-          onClick={onRemunerasi}
-        />
+        <div className='flex items-center gap-3'>
+          <Button 
+            namaBtn='Remunerasi Baru' 
+            icon='andrsrxn:plus'
+            bg={isAllVerified ? 'bg-white' : 'bg-gray-200'} 
+            textColor={isAllVerified ? 'text-[#0F766E]' : 'text-gray-400'} 
+            classname={isAllVerified ? 'border border-[#16B5A8]' : 'border border-gray-300 cursor-not-allowed'} 
+            disabled={!isAllVerified}
+            onClick={onRemunerasi}
+          />
+        </div>
       </div>
     </div>
   )

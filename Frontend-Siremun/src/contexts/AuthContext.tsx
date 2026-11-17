@@ -21,30 +21,61 @@ interface AuthContextType {
   setUser: Dispatch<SetStateAction<User | null>>;
   login: (credentials: { nik: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  useEffect(() => {
-    const storedToken = localStorage.getItem('token');
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+  const [user, setUser] = useState<User | null>(() => {
     const storedUser = localStorage.getItem('user');
-
-    if (storedToken) setToken(storedToken);
     if (storedUser) {
       try {
-        setUser(JSON.parse(storedUser));
+        return JSON.parse(storedUser);
       } catch (error) {
         console.error("Gagal parsing user dari localStorage:", error);
         localStorage.removeItem('user');
       }
     }
-    setIsLoading(false);
-  }, []);
+    return null;
+  });
+  const [isLoading, setIsLoading] = useState<boolean>(false); // used in provider value
+
+  const refreshProfile = async () => {
+    const currentToken = localStorage.getItem('token');
+    if (!currentToken) return;
+
+    try {
+      const profile = await authService.getProfile();
+      if (profile) {
+        const updatedUser: User = {
+          id_akun: profile.id_akun,
+          nip: profile.nip,
+          role: profile.role,
+          email: profile.email,
+          nomor_whatsapp: profile.nomor_whatsapp,
+          nama: profile.pegawai?.nama_pegawai ?? user?.nama ?? 'Pegawai',
+          nik: user?.nik,
+          profesi: profile.pegawai?.profesi ?? user?.profesi,
+          jabatan: profile.pegawai?.jabatan ?? user?.jabatan,
+          unit_kerja: profile.pegawai?.unit_kerja ?? user?.unit_kerja,
+        };
+        setUser(updatedUser);
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+      }
+    } catch (error: any) {
+      if (error?.response?.status === 401) {
+        logout();
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (token) {
+      refreshProfile();
+    }
+  }, [token]);
 
   const login = async (credentials: { nik: string; password: string }) => {
     const response = await authService.login(credentials);
@@ -83,6 +114,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         setUser,
         logout,
+        refreshProfile,
       }}
     >
       {children}
