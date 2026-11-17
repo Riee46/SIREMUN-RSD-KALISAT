@@ -497,6 +497,8 @@ class RemunerasiController extends Controller
 
     /**
      * Reset / Mengubah Nominal Remunerasi Pegawai (Fitur Audit Trail)
+     * - Jika dieksekusi Ketua Remunerasi: status tetap 'menunggu_verifikasi'
+     * - Jika dieksekusi Super Admin: status kembali ke 'belum_diajukan'
      */
     public function resetPerhitungan(Request $request, $id_pegawai)
     {
@@ -510,7 +512,10 @@ class RemunerasiController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
+            return response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first()
+            ], 422);
         }
 
         $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
@@ -518,11 +523,20 @@ class RemunerasiController extends Controller
             ->first();
 
         if (!$remun) {
-            return response()->json(['status' => 'error', 'message' => 'Data perhitungan pegawai tidak ditemukan.'], 404);
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data perhitungan pegawai tidak ditemukan.'
+            ], 404);
         }
 
         $nilaiLama = (float) $remun->total_diterima;
         $nilaiBaru = (float) $request->total_diterima_baru;
+        $role = $request->user()->role ?? 'super_admin';
+
+        // Tentukan status setelah reset berdasarkan role yang mengeksekusi
+        $statusSetelahReset = ($role === 'ketua_remunerasi') 
+            ? 'menunggu_verifikasi' 
+            : 'belum_diajukan';
 
         DB::beginTransaction();
         try {
@@ -532,12 +546,12 @@ class RemunerasiController extends Controller
                 'nilai_sebelum' => $nilaiLama,
                 'nilai_sesudah' => $nilaiBaru,
                 'alasan_perubahan' => $request->alasan_perubahan,
-                'diubah_oleh' => $request->user()->nama ?? $request->user()->email ?? 'Super Admin',
+                'diubah_oleh' => $request->user()->nama ?? $request->user()->email ?? $role,
                 'waktu_perubahan' => now(),
             ]);
 
             $remun->total_diterima = $nilaiBaru;
-            $remun->status_perhitungan = 'belum_diajukan';
+            $remun->status_perhitungan = $statusSetelahReset;
             $remun->catatan_penyesuaian = $request->alasan_perubahan;
             $remun->save();
 
@@ -550,14 +564,16 @@ class RemunerasiController extends Controller
                     'id_pegawai' => $id_pegawai,
                     'nilai_sebelum' => $nilaiLama,
                     'nilai_sesudah' => $nilaiBaru,
-                    'alasan' => $request->alasan_perubahan,
-                    'status_verifikasi' => 'belum_diajukan'
+                    'status_verifikasi' => $statusSetelahReset
                 ]
             ], 200);
 
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage()
+            ], 500);
         }
     }
 
