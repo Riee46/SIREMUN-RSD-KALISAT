@@ -5,10 +5,10 @@ import Label from '../../../atoms/Label';
 import Button from '../../../atoms/Button';
 import { Icon } from '@iconify/react';
 
-interface riwayatPerubahanProps {
-  dataDokter: any;
-  onCancel?: () => void;
-  idPeriode?: number;
+interface riwayatPerubahanProps { 
+  dataDokter: any; 
+  onCancel?: () => void; 
+  idPeriode?: number; 
 }
 
 const RiwayatPerubahanRemunerasi = ({ dataDokter, onCancel, idPeriode }: riwayatPerubahanProps) => {
@@ -21,7 +21,6 @@ const RiwayatPerubahanRemunerasi = ({ dataDokter, onCancel, idPeriode }: riwayat
   useEffect(() => {
     const fetchData = async () => {
       if (!idPegawai) return;
-      
       setIsLoading(true)
       try {
         const [detail, riwayat] = await Promise.all([
@@ -36,7 +35,6 @@ const RiwayatPerubahanRemunerasi = ({ dataDokter, onCancel, idPeriode }: riwayat
         setIsLoading(false)
       }
     }
-
     fetchData()
   }, [idPegawai, idPeriode])
 
@@ -60,7 +58,6 @@ const RiwayatPerubahanRemunerasi = ({ dataDokter, onCancel, idPeriode }: riwayat
             <div className='mx-5'>
                 <CardProfileDokterRiwayat dataDokter={mergedData}/>
             </div>
-
             {latestRiwayat ? (
               <>
                 <div className='mx-5 mt-5'>
@@ -87,14 +84,12 @@ const RiwayatPerubahanRemunerasi = ({ dataDokter, onCancel, idPeriode }: riwayat
                         </div>
                     </div>
                 </div>
-
                 <div className='mx-5 rounded-xl mt-5'>
                     <Label namaLabel='Alasan / Catatan Penyesuaian' classname='font-semibold text-[13px] text-[#111C2D] mb-2'/>
                     <div className='bg-[#F8FAFC] p-4 rounded-xl border border-[#E2E8F0] text-[13px] text-[#334155] leading-relaxed'>
                         {latestRiwayat.alasan_perubahan || '-'}
                     </div>
                 </div>
-
                 <div className='mx-5 mt-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pt-4 border-t border-[#F1F5F9]'>
                     <div className='text-[12px] text-[#6C7A77] flex flex-col gap-1'>
                         <span><strong>Diubah oleh:</strong> {latestRiwayat.diubah_oleh}</span>
@@ -102,7 +97,6 @@ const RiwayatPerubahanRemunerasi = ({ dataDokter, onCancel, idPeriode }: riwayat
                     </div>
                     <Button namaBtn='Kembali ke Daftar Pengajuan' icon='akar-icons:arrow-left' bg='bg-[#16B5A8]' onClick={onCancel}/>
                 </div>
-
                 {riwayatList.length > 1 && (
                   <div className='mx-5 mt-8'>
                     <h4 className='font-bold text-[14px] text-[#0F172A] mb-3'>Log Riwayat Perubahan Sebelumnya</h4>
@@ -143,5 +137,4 @@ const RiwayatPerubahanRemunerasi = ({ dataDokter, onCancel, idPeriode }: riwayat
     </div>
   )
 }
-
 export default RiwayatPerubahanRemunerasi

@@ -37,15 +37,12 @@ const Remunerasi = () => {
   const [successActionMsg, setSuccessActionMsg] = useState('')
   const [selectedDokterData, setSelectedDokterData] = useState<any>(null)
   const [filterStatus, setFilterStatus] = useState(user?.role === 'ketua_remunerasi' ? 'menunggu_verifikasi' : 'Semua')
-
   const [ringkasan, setRingkasan] = useState<any>(null)
-  
   const [dataPreview, setDataPreview] = useState<any[]>([])
   const [dataVerifikasi, setDataVerifikasi] = useState<any[]>([])
   const [sumberFiles, setSumberFiles] = useState<any[]>([])
   const [isLoadingPreview, setIsLoadingPreview] = useState(false)
   const [idPeriode, setIdPeriode] = useState<number>(0)
-
   const [isSubmittingAll, setIsSubmittingAll] = useState(false)
   const [isActionLoading, setIsActionLoading] = useState(false)
   const [isTolakModalOpen, setIsTolakModalOpen] = useState(false)
@@ -76,12 +73,10 @@ const Remunerasi = () => {
     try {
       const activeIdPeriode = periodeId || idPeriode;
       const result = await DataRemunerasi.getAllRemunerasi(activeIdPeriode || undefined)
-      
       setRingkasan(result.ringkasan_status)
       if (result.periode?.id_periode) {
         setIdPeriode(result.periode.id_periode)
       }
-      
       if (result.daftar_status) {
         const mappedVerifikasi = result.daftar_status.map((item: any) => ({
           ...item,
@@ -104,11 +99,9 @@ const Remunerasi = () => {
       alert("Periode remunerasi belum tersedia.");
       return;
     }
-
     if (!window.confirm("Kirim seluruh perhitungan remunerasi yang sudah siap ke Ketua Remunerasi untuk diverifikasi?")) {
       return;
     }
-
     setIsSubmittingAll(true);
     setErrorMsg('');
     try {
@@ -126,11 +119,9 @@ const Remunerasi = () => {
   const handleKetuaVerifikasi = async () => {
     const id = selectedDokterId || selectedDokterData?.id_pegawai || selectedDokterData?.id;
     if (!id) return;
-
     if (!window.confirm("Setujui dan verifikasi remunerasi untuk tenaga medis ini?")) {
       return;
     }
-
     setIsActionLoading(true);
     setErrorMsg('');
     try {
@@ -151,12 +142,10 @@ const Remunerasi = () => {
   const handleKetuaTolakSubmit = async () => {
     const id = selectedDokterId || selectedDokterData?.id_pegawai || selectedDokterData?.id;
     if (!id) return;
-
     if (!catatanRevisiInput || catatanRevisiInput.trim().length < 5) {
       alert("Catatan revisi wajib diisi minimal 5 karakter agar Super Admin mengetahui bagian yang perlu diperbaiki.");
       return;
     }
-
     setIsActionLoading(true);
     setErrorMsg('');
     try {
@@ -183,14 +172,11 @@ const Remunerasi = () => {
     setIsLoadingPreview(true)
     try {
       const responseData = await DataRemunerasi.getPreviewImport()
-      
       if (responseData) {
         setIdPeriode(responseData.periode?.id_periode || 0)
-        
         if (responseData.data_import) {
           const mappedData = responseData.data_import.map((item: any) => {
             const formatRp = (angka: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka || 0)
-            
             return {
               id: item.id_pegawai,
               id_pegawai: item.id_pegawai,
@@ -198,7 +184,6 @@ const Remunerasi = () => {
               nik: item.nik,
               profesi: item.profesi,
               status_verifikasi: 'belum_diajukan',
-              
               rjUmum: { pasien: item.kategori?.rj_umum?.pasien || 0, tarif: formatRp(item.kategori?.rj_umum?.total_tarif || 0), total: formatRp(item.kategori?.rj_umum?.nominal_jasa || 0) },
               riUmum: { pasien: item.kategori?.ri_umum?.pasien || 0, tarif: formatRp(item.kategori?.ri_umum?.total_tarif || 0), total: formatRp(item.kategori?.ri_umum?.nominal_jasa || 0) },
               riBpjs: { pasien: item.kategori?.ri_bpjs?.pasien || 0, tarif: formatRp(item.kategori?.ri_bpjs?.total_tarif || 0), total: formatRp(item.kategori?.ri_bpjs?.nominal_jasa || 0) },
@@ -208,10 +193,8 @@ const Remunerasi = () => {
               ok: { pasien: item.kategori?.ok?.pasien || 0, tarif: formatRp(item.kategori?.ok?.total_tarif || 0), total: formatRp(item.kategori?.ok?.nominal_jasa || 0) }
             }
           })
-          
           setDataPreview(mappedData)
         }
-
         if (responseData.ringkasan_import && responseData.ringkasan_import.sumber_files) {
           setSumberFiles(responseData.ringkasan_import.sumber_files)
         }
@@ -242,15 +225,15 @@ const Remunerasi = () => {
     setSelectedDokterData(dataDokter)
     const id = dataDokter.id_pegawai ?? dataDokter.id
 
-    if (user?.role === 'ketua_remunerasi') {
+    if (filterStatus === 'Semua') {
+      changeStep(9)
+    } else {
       setSelectedDokterId(id)
       setFormManual((prev: any) => ({
         ...prev,
         [`dokter_${id}`]: prev[`dokter_${id}`] || { shiftIgd: '0', kondisiJaga: 'Ada internship', anestesi: '0', eracs: '0', xray: '0', usg: '0', patologi: '0', ekokardiografi: '0', operasiMata: '0', operasi: '0', jasaAwal: '0', minProfesi: '0', penyesuaianNominal: '0', penyesuaianAlasan: '', penguranganJasa: '0' }
       }))
-      changeStep(10)
-    } else {
-      changeStep(9)
+      changeStep(6)
     }
   }
 
@@ -269,11 +252,9 @@ const Remunerasi = () => {
 
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>, dokterId: number | string) => {
     const { name, value } = e.target
-
     if (name !== 'penyesuaianAlasan' && value !== '' && !/^\d*$/.test(value)) {
       return
     }
-
     setFormManual((prev: any) => ({ ...prev, [`dokter_${dokterId}`]: { ...prev[`dokter_${dokterId}`], [name]: value } }))
     setErrorMsg('')
   }
@@ -288,7 +269,6 @@ const Remunerasi = () => {
     const dokterData = dataVerifikasi.find(
       (d) => String(d.id_pegawai) === targetId || String(d.id) === targetId
     )
-    
     if (dokterData) {
       setSelectedDokterId(targetId)
       setSelectedDokterData(dokterData)
@@ -355,19 +335,14 @@ const Remunerasi = () => {
         {step === 2 && (
           <div className='mt-5'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
-            <div>
-              <SumberImportCard files={importedFiles.length > 0 ? importedFiles : sumberFiles} />
-            </div>
-            
+            <div><SumberImportCard files={importedFiles.length > 0 ? importedFiles : sumberFiles} /></div>
             {isLoadingPreview ? (
               <div className='flex flex-col justify-center items-center py-20 gap-4 mt-5'>
                 <Icon icon={'svg-spinners:ring-resolver'} className='text-[#16B5A8] w-10 h-10' />
                 <Label namaLabel='Memuat Data Preview...' classname='text-[#64748B] text-[14px] font-medium animate-pulse' />
               </div>
             ) : (
-              <div>
-                <CardDataImport dataDokter={dataPreview} onCancel={() => changeStep(1)} onCalculate={() => changeStep(3)} />
-              </div>
+              <div><CardDataImport dataDokter={dataPreview} onCancel={() => changeStep(1)} onCalculate={() => changeStep(3)} /></div>
             )}
           </div>
         )}
@@ -408,36 +383,20 @@ const Remunerasi = () => {
 
         {step === 6 && (
           <div className='mt-5'>
-            {user?.role === 'ketua_remunerasi' ? (
-              <div className='flex flex-col items-center justify-center py-20 gap-4'>
-                <Icon icon={'mdi:alert-circle-outline'} className='text-red-500 w-16 h-16' />
-                <Label namaLabel='Akses Ditolak' classname='text-[#0F172A] text-[24px] font-bold' />
-                <Label namaLabel='Ketua Remunerasi tidak memiliki akses ke halaman detail verifikasi ini.' classname='text-[#64748B] text-[14px]' />
-                <Button 
-                  namaBtn='Kembali ke Daftar Pengajuan' 
-                  bg='bg-[#16B5A8]' 
-                  textColor='text-white' 
-                  onClick={() => changeStep(8)} 
-                  classname='mt-4 !w-auto px-6'
-                />
-              </div>
-            ) : (
-              <>
-                <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
-                <DetailVerifikasi 
-                  formManual={formManual} 
-                  dataDokter={selectedDokterData ? [selectedDokterData] : []} 
-                  selectedDokterId={selectedDokterId || 0} 
-                  idPeriode={idPeriode}
-                  onCancel={() => changeStep(5)} 
-                  onReset={() => changeStep(7)} 
-                  onSuccess={() => {
-                    fetchStatusVerifikasi(idPeriode)
-                    changeStep(5)
-                  }}
-                />
-              </>
-            )}
+            {/* <RemunerasiStep currentStep={currentStep} steps={stepsArray} /> */}
+            <DetailVerifikasi 
+              formManual={formManual} 
+              dataDokter={selectedDokterData ? [selectedDokterData] : []} 
+              selectedDokterId={selectedDokterId || 0} 
+              idPeriode={idPeriode}
+              onCancel={() => changeStep(8)} 
+              onReset={() => changeStep(7)}
+              onVerif={handleKetuaVerifikasi}
+              onSuccess={() => {
+                fetchStatusVerifikasi(idPeriode)
+                changeStep(8)
+              }}
+            />
           </div>
         )}
 
@@ -449,11 +408,8 @@ const Remunerasi = () => {
               selectedDokterId={selectedDokterId || 0} 
               idPeriode={idPeriode}
               onCancel={() => {
-                if (user?.role === 'ketua_remunerasi') {
-                  changeStep(8)
-                } else {
-                  changeStep(6)
-                }
+                if (user?.role === 'ketua_remunerasi') changeStep(8)
+                else changeStep(6)
               }} 
               onSuccess={() => {
                 fetchStatusVerifikasi(idPeriode)
@@ -482,11 +438,7 @@ const Remunerasi = () => {
 
         {step === 9 && (
           <div>
-            <RiwayatPerubahanRemunerasi 
-              dataDokter={selectedDokterData} 
-              idPeriode={idPeriode}
-              onCancel={() => changeStep(8)} 
-            />
+            <RiwayatPerubahanRemunerasi dataDokter={selectedDokterData} idPeriode={idPeriode} onCancel={() => changeStep(8)} />
           </div>
         )}
 
@@ -528,32 +480,13 @@ const Remunerasi = () => {
                 <p className='text-[12px] text-gray-500'>Berikan catatan perbaikan yang wajib ditinjau ulang oleh Super Admin.</p>
               </div>
             </div>
-
             <div className='mb-4'>
               <label className='block text-[12px] font-bold text-gray-700 mb-1'>Catatan Alasan Revisi (Minimal 5 karakter) *</label>
-              <textarea
-                className='w-full border border-gray-300 rounded-lg p-3 text-[13px] outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 h-28'
-                placeholder='Contoh: Mohon periksa kembali rincian IGD dan tindakan anestesi...'
-                value={catatanRevisiInput}
-                onChange={(e) => setCatatanRevisiInput(e.target.value)}
-              />
+              <textarea className='w-full border border-gray-300 rounded-lg p-3 text-[13px] outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 h-28' placeholder='Contoh: Mohon periksa kembali rincian IGD dan tindakan anestesi...' value={catatanRevisiInput} onChange={(e) => setCatatanRevisiInput(e.target.value)} />
             </div>
-
             <div className='flex justify-end gap-3'>
-              <Button 
-                namaBtn='Batal' 
-                bg='bg-white border border-gray-300' 
-                textColor='text-gray-700' 
-                onClick={() => setIsTolakModalOpen(false)}
-                disabled={isActionLoading}
-              />
-              <Button 
-                namaBtn={isActionLoading ? 'Mengirim...' : 'Kembalikan Pengajuan'} 
-                bg='bg-red-600' 
-                textColor='text-white' 
-                onClick={handleKetuaTolakSubmit}
-                disabled={isActionLoading}
-              />
+              <Button namaBtn='Batal' bg='bg-white border border-gray-300' textColor='text-gray-700' onClick={() => setIsTolakModalOpen(false)} disabled={isActionLoading} />
+              <Button namaBtn={isActionLoading ? 'Mengirim...' : 'Kembalikan Pengajuan'} bg='bg-red-600' textColor='text-white' onClick={handleKetuaTolakSubmit} disabled={isActionLoading} />
             </div>
           </div>
         </div>,

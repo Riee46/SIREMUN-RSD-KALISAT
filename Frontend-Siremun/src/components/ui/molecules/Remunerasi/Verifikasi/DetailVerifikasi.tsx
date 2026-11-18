@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
-import Button from '../../../atoms/Button';
 import CardInputManual from '../Input Manual/Card Input Manual/CardInputManual';
 import CardProfileDokter from './CardProfileDokter';
 import { Icon } from '@iconify/react';
 import Label from '../../../atoms/Label';
 import { DataRemunerasi } from '../../../../../services/RemunerasiService';
+import { useAuth } from '../../../../../contexts/AuthContext';
 
 interface DetailVerifikasiProps {
     onCancel: () => void;
@@ -14,18 +14,20 @@ interface DetailVerifikasiProps {
     idPeriode: number;
     onReset?: () => void;
     onSuccess?: () => void;
+    onVerif?: () => void;
 }
 
-const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, idPeriode, onReset, onSuccess }: DetailVerifikasiProps) => {
+const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, idPeriode, onReset, onSuccess, onVerif }: DetailVerifikasiProps) => {
   const [isSuccess, setIsSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const dummyHandleChange = () => {}
+
+  const { user } = useAuth()
   
   const dokterTerpilih = dataDokter?.[0] || dataDokter?.find((dokter) => dokter.id === selectedDokterId || dokter.id_pegawai === selectedDokterId)
 
   const handleSimpan = async () => {
     if (!dokterTerpilih) return;
-
     setIsLoading(true)
 
     try {
@@ -52,13 +54,8 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
       }
 
       await DataRemunerasi.simpanPerhitungan(payload)
-      
       setIsSuccess(true)
-
-      if (onSuccess) {
-        onSuccess()
-      }
-
+      if (onSuccess) onSuccess()
     } catch (error) {
       console.error("Gagal menyimpan perhitungan", error)
       alert("Gagal mengajukan verifikasi. Silakan coba lagi.")
@@ -66,6 +63,9 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
       setIsLoading(false)
     }
   }
+
+  // Ambil status untuk dikirim ke CardInputManual
+  const statusDokter = String(dokterTerpilih?.status_verifikasi || dokterTerpilih?.status || '').toLowerCase().trim()
 
   return (
     <div>
@@ -79,22 +79,23 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
           <Label namaLabel='Menunggu di verifikasi oleh ketua remunerasi' classname='text-[#0F766E] text-[13px] mx-8'/>
         </div>
       )}
-      <CardInputManual form={formManual} handleChange={dummyHandleChange} isReadOnly={true} dataDokter={dokterTerpilih ? [dokterTerpilih] : []} />
-      <div className='justify-between flex'>
-        <div>
-            <Button namaBtn='Kembali ke daftar Verifikasi' icon='akar-icons:arrow-left' bg='bg-white' textColor='text-[#0F766E]' classname='border' onClick={onCancel}/>
-        </div>
-        <div className='flex gap-3'>
-            <Button namaBtn='Reset' icon='carbon:reset' bg='bg-white' classname='border' textColor='text-[#0F766E]' onClick={onReset}/>
-            <Button 
-              namaBtn={isLoading ? 'Menyimpan...' : 'Ajukan Verifikasi'} 
-              icon='akar-icons:send' 
-              bg={isSuccess || isLoading ? 'bg-gray-400' : 'bg-[#16B5A8]'} 
-              onClick={handleSimpan} 
-              disabled={isSuccess || isLoading}
-            />
-        </div>
-      </div>
+
+      {/* 
+        PERBAIKAN UTAMA: 
+        Ubah isReadOnly menjadi false agar tombol di dalam CardInputManual muncul.
+        Kirim onVerifikasi={handleSimpan} dan onReset={onReset}.
+      */}
+      <CardInputManual 
+        form={formManual} 
+        handleChange={dummyHandleChange} 
+        isReadOnly={false} 
+        dataDokter={dokterTerpilih ? [dokterTerpilih] : []} 
+        onCancel={onCancel} 
+        onReset={onReset}
+        onVerifikasi={onVerif} 
+        statusVerifikasi={statusDokter}
+        isActionLoading={isLoading}
+      />
     </div>
   )
 }
