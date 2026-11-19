@@ -45,4 +45,12 @@ class PerhitunganRemunerasi extends Model
     {
         return $this->belongsTo(Pegawai::class, 'id_pegawai', 'id_pegawai');
     }
+
+    /**
+     * Relasi ke Periode Remunerasi
+     */
+    public function periode()
+    {
+        return $this->belongsTo(PeriodeRemunerasi::class, 'id_periode', 'id_periode');
+    }
 }

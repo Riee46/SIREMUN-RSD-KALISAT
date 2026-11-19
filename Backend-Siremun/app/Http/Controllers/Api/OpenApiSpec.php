@@ -834,4 +834,33 @@ class OpenApiSpec
         ]
     )]
     public function remunerasiSimpanPerhitungan() {}
+
+    /**
+     * Endpoint: Riwayat Remunerasi Setiap Periode (User / Dokter Login)
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/riwayat-saya",
+        summary: "Melihat riwayat perhitungan dan penerimaan remunerasi setiap periode untuk dokter yang sedang login",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        responses: [
+            new OA\Response(response: 200, description: "Riwayat remunerasi lintas periode berhasil dimuat"),
+            new OA\Response(response: 404, description: "Profil pegawai tidak ditemukan")
+        ]
+    )]
+    public function remunerasiRiwayatSaya() {}
+
+    /**
+     * Endpoint: Rekapitulasi Riwayat Remunerasi Setiap Periode (Admin & Ketua Remunerasi)
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/riwayat-periode",
+        summary: "Melihat daftar histori dan rekapitulasi total remunerasi setiap periode",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        responses: [
+            new OA\Response(response: 200, description: "Rekapitulasi seluruh periode berhasil dimuat")
+        ]
+    )]
+    public function remunerasiRiwayatSetiapPeriode() {}
 }
