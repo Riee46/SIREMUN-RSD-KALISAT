@@ -1343,6 +1343,49 @@
                     }
                 ]
             }
+        },
+        "/api/remunerasi/riwayat-saya": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Melihat riwayat perhitungan dan penerimaan remunerasi setiap periode untuk dokter yang sedang login",
+                "description": "Endpoint: Riwayat Remunerasi Setiap Periode (User / Dokter Login)",
+                "operationId": "0f55e5a61a2c92888e4cea062138354f",
+                "responses": {
+                    "200": {
+                        "description": "Riwayat remunerasi lintas periode berhasil dimuat"
+                    },
+                    "404": {
+                        "description": "Profil pegawai tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/riwayat-periode": {
+            "get": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Melihat daftar histori dan rekapitulasi total remunerasi setiap periode",
+                "description": "Endpoint: Rekapitulasi Riwayat Remunerasi Setiap Periode (Admin & Ketua Remunerasi)",
+                "operationId": "c9f5968a6178cc2b4d5152b085386b55",
+                "responses": {
+                    "200": {
+                        "description": "Rekapitulasi seluruh periode berhasil dimuat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {
