@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PegawaiController;
 use App\Http\Controllers\Api\RemunerasiController;
 use App\Http\Controllers\Api\RemunerasiImportController;
+use App\Http\Controllers\Api\AkunController;
 
 /*
 |--------------------------------------------------------------------------
@@ -90,5 +91,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/remunerasi/verifikasi-semua', [RemunerasiController::class, 'verifikasiSemua']);
         Route::post('/remunerasi/{id_pegawai}/verifikasi', [RemunerasiController::class, 'verifikasi']);
         Route::post('/remunerasi/{id_pegawai}/tolak', [RemunerasiController::class, 'tolakVerifikasi']);
+    });
+
+    // ----------------------------------------------------------------------
+    // MANAJEMEN AKUN PENGGUNA (Khusus Super Admin)
+    // ----------------------------------------------------------------------
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('/akun', [AkunController::class, 'index']);
+        Route::post('/akun', [AkunController::class, 'store']);
+        Route::get('/akun/{id_akun}', [AkunController::class, 'show']);
+        Route::put('/akun/{id_akun}', [AkunController::class, 'update']);
+        Route::delete('/akun/{id_akun}', [AkunController::class, 'destroy']);
     });
 });

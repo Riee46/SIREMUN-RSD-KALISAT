@@ -1386,6 +1386,241 @@
                     }
                 ]
             }
+        },
+        "/api/akun": {
+            "get": {
+                "tags": [
+                    "Manajemen Akun"
+                ],
+                "summary": "Menampilkan daftar seluruh akun pengguna (Super Admin)",
+                "description": "Endpoint: Daftar Akun Pengguna",
+                "operationId": "bac50c1efb07b8bcd805b7f1c066443e",
+                "parameters": [
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "super_admin",
+                                "ketua_remunerasi",
+                                "user"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "3509"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar akun berhasil dimuat"
+                    },
+                    "403": {
+                        "description": "Akses ditolak selain Super Admin"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Manajemen Akun"
+                ],
+                "summary": "Membuat akun pengguna baru (Super Admin)",
+                "description": "Endpoint: Tambah Akun Pengguna Baru",
+                "operationId": "b5dc5ddaf5e09938b0d6afa5c5af544e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nik",
+                                    "password",
+                                    "role"
+                                ],
+                                "properties": {
+                                    "nik": {
+                                        "type": "string",
+                                        "example": "3509211205950006"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "password123"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "user"
+                                    },
+                                    "id_pegawai": {
+                                        "type": "string",
+                                        "example": "PEG-006"
+                                    },
+                                    "no_wa": {
+                                        "type": "string",
+                                        "example": "081234567890"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Akun berhasil dibuat"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/akun/{id_akun}": {
+            "get": {
+                "tags": [
+                    "Manajemen Akun"
+                ],
+                "summary": "Menampilkan detail satu akun pengguna (Super Admin)",
+                "description": "Endpoint: Detail Akun Pengguna",
+                "operationId": "1c082d86706e5eac0e82a2353dc09e70",
+                "parameters": [
+                    {
+                        "name": "id_akun",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail akun berhasil dimuat"
+                    },
+                    "404": {
+                        "description": "Akun tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Manajemen Akun"
+                ],
+                "summary": "Memperbarui data NIK, role, penautan pegawai, atau password akun (Super Admin)",
+                "description": "Endpoint: Perbarui Akun Pengguna",
+                "operationId": "9c403b0aaf77449f25136a353f24b52d",
+                "parameters": [
+                    {
+                        "name": "id_akun",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "nik": {
+                                        "type": "string",
+                                        "example": "3509211205950006"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "ketua_remunerasi"
+                                    },
+                                    "id_pegawai": {
+                                        "type": "string",
+                                        "example": "PEG-002"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    },
+                                    "no_wa": {
+                                        "type": "string",
+                                        "example": "081234567890"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Data akun berhasil diperbarui"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Manajemen Akun"
+                ],
+                "summary": "Menghapus akun pengguna (Super Admin)",
+                "description": "Endpoint: Hapus Akun Pengguna",
+                "operationId": "5b075a8f898c394c4caec42f66a8dd56",
+                "parameters": [
+                    {
+                        "name": "id_akun",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 5
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Akun berhasil dihapus"
+                    },
+                    "422": {
+                        "description": "Tidak dapat menghapus akun sendiri"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -1414,6 +1649,10 @@
         {
             "name": "Remunerasi",
             "description": "Remunerasi"
+        },
+        {
+            "name": "Manajemen Akun",
+            "description": "Manajemen Akun"
         }
     ]
 }
