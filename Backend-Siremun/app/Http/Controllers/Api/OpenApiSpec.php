@@ -863,4 +863,117 @@ class OpenApiSpec
         ]
     )]
     public function remunerasiRiwayatSetiapPeriode() {}
+
+    /**
+     * Endpoint: Daftar Akun Pengguna
+     */
+    #[OA\Get(
+        path: "/api/akun",
+        summary: "Menampilkan daftar seluruh akun pengguna (Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Akun"],
+        parameters: [
+            new OA\Parameter(name: "role", in: "query", required: false, schema: new OA\Schema(type: "string", enum: ["super_admin", "ketua_remunerasi", "user"])),
+            new OA\Parameter(name: "search", in: "query", required: false, schema: new OA\Schema(type: "string", example: "3509"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Daftar akun berhasil dimuat"),
+            new OA\Response(response: 403, description: "Akses ditolak selain Super Admin")
+        ]
+    )]
+    public function akunIndex() {}
+
+    /**
+     * Endpoint: Tambah Akun Pengguna Baru
+     */
+    #[OA\Post(
+        path: "/api/akun",
+        summary: "Membuat akun pengguna baru (Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Akun"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["nik", "password", "role"],
+                properties: [
+                    new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "password", type: "string", example: "password123"),
+                    new OA\Property(property: "role", type: "string", example: "user"),
+                    new OA\Property(property: "id_pegawai", type: "string", example: "PEG-006"),
+                    new OA\Property(property: "no_wa", type: "string", example: "081234567890")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: "Akun berhasil dibuat"),
+            new OA\Response(response: 422, description: "Validasi gagal")
+        ]
+    )]
+    public function akunStore() {}
+
+    /**
+     * Endpoint: Detail Akun Pengguna
+     */
+    #[OA\Get(
+        path: "/api/akun/{id_akun}",
+        summary: "Menampilkan detail satu akun pengguna (Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Akun"],
+        parameters: [
+            new OA\Parameter(name: "id_akun", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Detail akun berhasil dimuat"),
+            new OA\Response(response: 404, description: "Akun tidak ditemukan")
+        ]
+    )]
+    public function akunShow() {}
+
+    /**
+     * Endpoint: Perbarui Akun Pengguna
+     */
+    #[OA\Put(
+        path: "/api/akun/{id_akun}",
+        summary: "Memperbarui data NIK, role, penautan pegawai, atau password akun (Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Akun"],
+        parameters: [
+            new OA\Parameter(name: "id_akun", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 1))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "role", type: "string", example: "ketua_remunerasi"),
+                    new OA\Property(property: "id_pegawai", type: "string", example: "PEG-002"),
+                    new OA\Property(property: "password", type: "string", example: "passwordbaru123"),
+                    new OA\Property(property: "no_wa", type: "string", example: "081234567890")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Data akun berhasil diperbarui"),
+            new OA\Response(response: 422, description: "Validasi gagal")
+        ]
+    )]
+    public function akunUpdate() {}
+
+    /**
+     * Endpoint: Hapus Akun Pengguna
+     */
+    #[OA\Delete(
+        path: "/api/akun/{id_akun}",
+        summary: "Menghapus akun pengguna (Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Akun"],
+        parameters: [
+            new OA\Parameter(name: "id_akun", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 5))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Akun berhasil dihapus"),
+            new OA\Response(response: 422, description: "Tidak dapat menghapus akun sendiri")
+        ]
+    )]
+    public function akunDestroy() {}
 }
