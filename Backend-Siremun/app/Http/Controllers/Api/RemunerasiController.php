@@ -185,135 +185,217 @@ class RemunerasiController extends Controller
         ], 200);
     }
     /**
-     * FITUR: Melihat Riwayat Remunerasi Setiap Periode (Untuk User / Dokter yang Sedang Login)
-     * Menampilkan seluruh histori penerimaan remunerasi dokter lintas periode beserta rincian komponennya
+     * HALAMAN 1: Daftar Riwayat Periode Terverifikasi (Dikelompokkan per Tahun)
+     * - Tenaga Medis (role: user): Otomatis mengambil riwayat miliknya sendiri.
+     * - Super Admin & Ketua Remunerasi: Mengambil riwayat milik pegawai berdasarkan query ?id_pegawai=...
      */
-    public function riwayatSaya(Request $request)
+    public function riwayatPeriodeUnified(Request $request)
     {
         $akun = $request->user();
+        $role = $akun->role ?? 'user';
 
-        if (!$akun || !$akun->id_pegawai) {
+        // Tentukan target id_pegawai berdasarkan role
+        if ($role === 'user') {
+            $idPegawai = $akun->id_pegawai;
+        } else {
+            $idPegawai = $request->query('id_pegawai');
+            if (!$idPegawai) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Parameter id_pegawai wajib disertakan untuk melihat riwayat pegawai.'
+                ], 422);
+            }
+        }
+
+        $pegawai = Pegawai::find($idPegawai);
+        if (!$pegawai) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Data profil tenaga medis tidak terhubung dengan akun ini.'
+                'message' => 'Data tenaga medis tidak ditemukan.'
             ], 404);
         }
 
-        $pegawai = Pegawai::find($akun->id_pegawai);
-
-        // Ambil seluruh riwayat perhitungan milik pegawai yang login, diurutkan dari periode terbaru
-        $riwayatList = PerhitunganRemunerasi::with('periode')
-            ->where('id_pegawai', $akun->id_pegawai)
+        // Hanya ambil data remunerasi yang SUDAH DIVERIFIKASI Ketua Remunerasi
+        $verifiedList = PerhitunganRemunerasi::with('periode')
+            ->where('id_pegawai', $idPegawai)
+            ->where('status_perhitungan', 'terverifikasi')
             ->orderBy('id_periode', 'desc')
             ->get();
 
-        $daftarRiwayat = $riwayatList->map(function ($item) {
-            $rawStatus = $item->status_perhitungan ?? 'belum_diajukan';
-            $status = ($rawStatus === 'perubahan_pengajuan') ? 'belum_diajukan' : $rawStatus;
-
-            return [
-                'id_perhitungan' => $item->id_perhitungan,
-                'periode' => [
-                    'id_periode' => $item->id_periode,
-                    'nama_periode' => $item->periode->nama_periode ?? ('Periode #' . $item->id_periode),
-                    'tanggal_mulai' => $item->periode->tanggal_mulai ?? null,
-                    'tanggal_selesai' => $item->periode->tanggal_selesai ?? null,
-                ],
-                'total_pelayanan' => (int) $item->total_pelayanan,
-                'total_pasien' => (int) $item->total_pasien,
-                'komponen' => [
-                    'jasa_rajal' => (float) ($item->jasa_rajal ?? 0),
-                    'jasa_ranap' => (float) ($item->jasa_ranap ?? 0),
-                    'jasa_operasi' => (float) ($item->jasa_operasi ?? 0),
-                    'jasa_anestesi' => (float) ($item->jasa_anestesi ?? 0),
-                    'insentif_eracs' => (float) ($item->insentif_eracs ?? 0),
-                    'jasa_penunjang' => (float) ($item->jasa_penunjang ?? 0),
-                    'jasa_jaga_visite' => (float) ($item->jasa_jaga_visite ?? 0),
-                    'penyesuaian_kepantasan' => (float) ($item->penyesuaian_kepantasan ?? 0),
-                ],
-                'total_bruto' => (float) $item->total_bruto,
-                'total_pajak' => (float) $item->total_pajak,
-                'total_diterima' => (float) $item->total_diterima,
-                'total_diterima_format' => 'Rp ' . number_format($item->total_diterima, 0, ',', '.'),
-                'status_verifikasi' => $status,
-                'catatan' => $item->catatan_penyesuaian,
-                'tanggal_perhitungan' => $item->tanggal_perhitungan,
-            ];
+        // Kelompokkan daftar periode berdasarkan tahun (sesuai UI Daftar Periode)
+        $groupedByYear = $verifiedList->groupBy(function ($item) {
+            if ($item->periode && !empty($item->periode->tanggal_mulai)) {
+                return date('Y', strtotime($item->periode->tanggal_mulai));
+            }
+            if ($item->periode && preg_match('/(20\d{2})/', $item->periode->nama_periode, $matches)) {
+                return $matches[1];
+            }
+            return date('Y', strtotime($item->tanggal_perhitungan ?? now()));
         });
 
-        $totalAkumulasiDiterima = (float) $riwayatList->where('status_perhitungan', 'terverifikasi')->sum('total_diterima');
+        $daftarTahun = $groupedByYear->map(function ($items, $tahun) {
+            return [
+                'tahun' => (string) $tahun,
+                'jumlah_periode' => $items->count(),
+                'daftar_periode' => $items->map(function ($remun) {
+                    return [
+                        'id_perhitungan' => $remun->id_perhitungan,
+                        'id_periode' => $remun->id_periode,
+                        'nama_periode' => $remun->periode->nama_periode ?? ('Periode #' . $remun->id_periode),
+                        'status_label' => 'Remunerasi diterima',
+                        'total_diterima' => (float) $remun->total_diterima,
+                        'total_diterima_format' => 'Rp ' . number_format($remun->total_diterima, 0, ',', '.'),
+                        'tanggal_verifikasi' => $remun->updated_at ? $remun->updated_at->toDateString() : $remun->tanggal_perhitungan,
+                    ];
+                })->values()
+            ];
+        })->values();
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Riwayat remunerasi lintas periode berhasil dimuat.',
+            'message' => 'Daftar riwayat periode terverifikasi berhasil dimuat.',
             'data' => [
                 'pegawai' => [
-                    'id_pegawai' => $pegawai->id_pegawai ?? $akun->id_pegawai,
-                    'nama_pegawai' => $pegawai->nama_pegawai ?? '-',
-                    'nip' => $pegawai->nip ?? '-',
-                    'profesi' => $pegawai->profesi ?? '-',
-                    'unit_kerja' => $pegawai->unit_kerja ?? '-',
+                    'id_pegawai' => $pegawai->id_pegawai,
+                    'nama_dokter' => $pegawai->nama_pegawai,
+                    'nik' => $pegawai->nik,
+                    'profesi' => $pegawai->profesi,
                 ],
-                'ringkasan' => [
-                    'total_periode_tercatat' => $riwayatList->count(),
-                    'total_periode_terverifikasi' => $riwayatList->where('status_perhitungan', 'terverifikasi')->count(),
-                    'akumulasi_diterima_terverifikasi' => $totalAkumulasiDiterima,
-                    'akumulasi_diterima_format' => 'Rp ' . number_format($totalAkumulasiDiterima, 0, ',', '.'),
-                ],
-                'riwayat_periode' => $daftarRiwayat
+                'total_periode' => $verifiedList->count(),
+                'daftar_tahun' => $daftarTahun
             ]
         ], 200);
     }
 
     /**
-     * FITUR: Melihat Rekapitulasi Riwayat Remunerasi Setiap Periode (Super Admin & Ketua Remunerasi)
-     * Menampilkan daftar seluruh periode beserta agregasi total dokter dan nominal tiap periode
+     * HALAMAN 2: Rincian Remunerasi per Periode (Saat tombol "Lihat rincian ->" diklik)
+     * Mengembalikan 5 blok kolom tabel horizontal sesuai desain UI/UX
      */
-    public function riwayatSetiapPeriode(Request $request)
+    public function detailRiwayatPeriode(Request $request, $id_periode)
     {
-        $role = $request->user()->role ?? 'super_admin';
-        $periodeList = PeriodeRemunerasi::orderBy('id_periode', 'desc')->get();
+        $akun = $request->user();
+        $role = $akun->role ?? 'user';
 
-        $rekapPeriode = $periodeList->map(function ($periode) use ($role) {
-            $query = PerhitunganRemunerasi::where('id_periode', $periode->id_periode)
-                ->whereHas('pegawai', function ($q) {
-                    $q->whereDoesntHave('akun', function ($sub) {
-                        $sub->whereIn('role', ['super_admin', 'ketua_remunerasi']);
-                    });
-                });
+        $idPegawai = ($role === 'user')
+            ? $akun->id_pegawai
+            : $request->query('id_pegawai');
 
-            // Jika Ketua Remunerasi, hanya hitung yang sudah masuk tahap verifikasi
-            if ($role === 'ketua_remunerasi') {
-                $query->whereIn('status_perhitungan', ['menunggu_verifikasi', 'terverifikasi']);
-            }
+        if (!$idPegawai) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Parameter id_pegawai wajib disertakan.'
+            ], 422);
+        }
 
-            $dataPeriode = $query->get();
+        $pegawai = Pegawai::find($idPegawai);
+        if (!$pegawai) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data tenaga medis tidak ditemukan.'
+            ], 404);
+        }
 
-            $totalBruto = (float) $dataPeriode->sum('total_bruto');
-            $totalPajak = (float) $dataPeriode->sum('total_pajak');
-            $totalDiterima = (float) $dataPeriode->sum('total_diterima');
+        $remun = PerhitunganRemunerasi::with('periode')
+            ->where('id_pegawai', $idPegawai)
+            ->where('id_periode', $id_periode)
+            ->where('status_perhitungan', 'terverifikasi')
+            ->first();
 
-            return [
-                'id_periode' => $periode->id_periode,
-                'nama_periode' => $periode->nama_periode,
-                'tanggal_mulai' => $periode->tanggal_mulai ?? null,
-                'tanggal_selesai' => $periode->tanggal_selesai ?? null,
-                'status_periode' => $periode->status ?? 'aktif',
-                'jumlah_dokter_terhitung' => $dataPeriode->count(),
-                'jumlah_terverifikasi' => $dataPeriode->where('status_perhitungan', 'terverifikasi')->count(),
-                'jumlah_menunggu_verifikasi' => $dataPeriode->where('status_perhitungan', 'menunggu_verifikasi')->count(),
-                'total_bruto' => $totalBruto,
-                'total_pajak' => $totalPajak,
-                'total_diterima' => $totalDiterima,
-                'total_diterima_format' => 'Rp ' . number_format($totalDiterima, 0, ',', '.'),
-            ];
-        });
+        if (!$remun) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Rincian riwayat remunerasi tidak ditemukan atau belum diverifikasi.'
+            ], 404);
+        }
+
+        // Ambil rincian per kategori sheet Excel dari tabel import_remunerasi_details
+        $excelDetails = DB::table('import_remunerasi_details')
+            ->where('id_periode', $id_periode)
+            ->where('id_pegawai', $idPegawai)
+            ->get();
+
+        $rjUmum = (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa');
+        $riUmum = (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa');
+        $riBpjs = (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa');
+        $rjBpjs = (float) $excelDetails->where('kategori', 'rj_bpjs')->sum('nominal_jasa');
+        $raberIcu = (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa');
+        $raber = (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa');
+
+        $namaPeriode = $remun->periode->nama_periode ?? ('Periode #' . $id_periode);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Rekapitulasi riwayat remunerasi setiap periode berhasil dimuat.',
-            'data' => $rekapPeriode
+            'message' => 'Rincian riwayat remunerasi berhasil dimuat.',
+            'data' => [
+                // Kartu Ringkasan Header Atas
+                'header' => [
+                    'id_periode' => (int) $id_periode,
+                    'periode' => $namaPeriode,
+                    'tenaga_medis' => $pegawai->nama_pegawai,
+                    'profesi' => $pegawai->profesi,
+                    'total_diterima' => (float) $remun->total_diterima,
+                    'total_diterima_format' => 'Rp ' . number_format($remun->total_diterima, 0, ',', '.'),
+                ],
+                // Blok 1: Identitas Dokter (Read Only)
+                'identitas_dokter' => [
+                    'id_pegawai' => $pegawai->id_pegawai,
+                    'nama_dokter' => $pegawai->nama_pegawai,
+                    'nik' => $pegawai->nik,
+                    'profesi' => $pegawai->profesi,
+                ],
+                // Blok 2: Data Excel (Read Only)
+                'data_excel' => [
+                    'rj_umum' => $rjUmum,
+                    'ri_umum' => $riUmum,
+                    'ri_bpjs' => $riBpjs,
+                    'rj_bpjs' => $rjBpjs,
+                    'raber_icu' => $raberIcu,
+                    'raber' => $raber,
+                    'operasi_ok' => (float) max(0, ($remun->jasa_operasi ?? 0) - ($remun->jasa_operasi_mata ?? 0)),
+                ],
+                // Blok 3: Tambahan Manual
+                'tambahan_manual' => [
+                    'igd' => (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0),
+                    'anestesi' => (float) ($remun->jasa_anestesi ?? 0),
+                    'eracs' => (float) ($remun->insentif_eracs ?? 0),
+                    'radiologi_xray' => (float) ($remun->jasa_radiologi_xray ?? 0),
+                    'radiologi_usg' => (float) ($remun->jasa_radiologi_usg ?? 0),
+                    'patologi_klinik' => (float) ($remun->jasa_patologi_klinik ?? 0),
+                    'ekokardiografi' => (float) ($remun->jasa_ekokardiografi ?? 0),
+                    'operasi_mata' => (float) ($remun->jasa_operasi_mata ?? 0),
+                    'jasa_kepantasan' => (float) ($remun->penyesuaian_kepantasan ?? 0),
+                    'penyesuaian_remunerasi' => [
+                        'nominal' => 0,
+                        'alasan' => $remun->catatan_penyesuaian,
+                    ],
+                ],
+                // Blok 4: Pengurangan
+                'pengurangan' => [
+                    'pengurangan_jasa_pelayanan' => 0,
+                    'pajak_pph21' => (float) ($remun->total_pajak ?? 0),
+                ],
+                // Blok 5: Preview Hasil Akhir
+                'hasil_akhir' => [
+                    'total_bruto' => (float) ($remun->total_bruto ?? 0),
+                    'total_pajak' => (float) ($remun->total_pajak ?? 0),
+                    'total_diterima' => (float) ($remun->total_diterima ?? 0),
+                    'total_diterima_format' => 'Rp ' . number_format($remun->total_diterima, 0, ',', '.'),
+                ]
+            ]
         ], 200);
+    }
+
+    /**
+     * Alias backward-compatibility untuk endpoint riwayat lama
+     */
+    public function riwayatSaya(Request $request)
+    {
+        return $this->riwayatPeriodeUnified($request);
+    }
+
+    public function riwayatSetiapPeriode(Request $request)
+    {
+        return $this->riwayatPeriodeUnified($request);
     }
 
     /**
