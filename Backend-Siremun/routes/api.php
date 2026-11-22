@@ -36,8 +36,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // ----------------------------------------------------------------------
     Route::get('/periode', [DashboardController::class, 'listPeriode']);
 
-    // Riwayat Remunerasi Personal Lintas Periode (Akses: Dokter / User & Semua Role)
-    Route::get('/remunerasi/riwayat-saya', [RemunerasiController::class, 'riwayatSaya']);
+    // Riwayat Remunerasi Terverifikasi (Akses: Tenaga Medis, Super Admin, Ketua Remunerasi)
+    Route::get('/remunerasi/riwayat-periode', [RemunerasiController::class, 'riwayatPeriodeUnified']);
+    Route::get('/remunerasi/riwayat-periode/{id_periode}', [RemunerasiController::class, 'detailRiwayatPeriode']);
+    Route::get('/remunerasi/riwayat-saya', [RemunerasiController::class, 'riwayatPeriodeUnified']);
 
     // ----------------------------------------------------------------------
     // Dashboard Routes (Berdasarkan Role)
@@ -69,7 +71,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/remunerasi', [RemunerasiController::class, 'index']);
         Route::get('/remunerasi/status-verifikasi', [RemunerasiController::class, 'statusVerifikasi']);
         Route::get('/remunerasi/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
-        Route::get('/remunerasi/riwayat-periode', [RemunerasiController::class, 'riwayatSetiapPeriode']);
         
         // Upload Excel, Preview Import (Gambar 1), & Simpan Input Manual + Hasil Akhir (Gambar 2 & 3)
         Route::post('/remunerasi/import', [RemunerasiImportController::class, 'uploadExcel']);

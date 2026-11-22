@@ -836,33 +836,47 @@ class OpenApiSpec
     public function remunerasiSimpanPerhitungan() {}
 
     /**
-     * Endpoint: Riwayat Remunerasi Setiap Periode (User / Dokter Login)
-     */
-    #[OA\Get(
-        path: "/api/remunerasi/riwayat-saya",
-        summary: "Melihat riwayat perhitungan dan penerimaan remunerasi setiap periode untuk dokter yang sedang login",
-        security: [["sanctum" => []]],
-        tags: ["Remunerasi"],
-        responses: [
-            new OA\Response(response: 200, description: "Riwayat remunerasi lintas periode berhasil dimuat"),
-            new OA\Response(response: 404, description: "Profil pegawai tidak ditemukan")
-        ]
-    )]
-    public function remunerasiRiwayatSaya() {}
-
-    /**
-     * Endpoint: Rekapitulasi Riwayat Remunerasi Setiap Periode (Admin & Ketua Remunerasi)
+     * Endpoint: Daftar Riwayat Periode Terverifikasi (Grouped by Tahun)
      */
     #[OA\Get(
         path: "/api/remunerasi/riwayat-periode",
-        summary: "Melihat daftar histori dan rekapitulasi total remunerasi setiap periode",
+        summary: "Menampilkan daftar periode yang sudah terverifikasi dikelompokkan per tahun (3 Aktor)",
         security: [["sanctum" => []]],
         tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_pegawai",
+                in: "query",
+                required: false,
+                description: "Wajib diisi jika login sebagai Super Admin atau Ketua Remunerasi; otomatis terisi jika login sebagai Tenaga Medis",
+                schema: new OA\Schema(type: "string", example: "PEG-001")
+            )
+        ],
         responses: [
-            new OA\Response(response: 200, description: "Rekapitulasi seluruh periode berhasil dimuat")
+            new OA\Response(response: 200, description: "Daftar riwayat periode terverifikasi berhasil dimuat"),
+            new OA\Response(response: 422, description: "Parameter id_pegawai belum disertakan oleh Admin/Ketua")
         ]
     )]
-    public function remunerasiRiwayatSetiapPeriode() {}
+    public function remunerasiRiwayatPeriodeList() {}
+
+    /**
+     * Endpoint: Rincian Komponen Riwayat Remunerasi per Periode
+     */
+    #[OA\Get(
+        path: "/api/remunerasi/riwayat-periode/{id_periode}",
+        summary: "Menampilkan rincian lengkap komponen Excel, input manual, pengurangan, dan total diterima untuk periode terverifikasi",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 3)),
+            new OA\Parameter(name: "id_pegawai", in: "query", required: false, schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Rincian komponen remunerasi berhasil dimuat"),
+            new OA\Response(response: 404, description: "Data tidak ditemukan atau belum berstatus terverifikasi")
+        ]
+    )]
+    public function remunerasiDetailRiwayatPeriode() {}
 
     /**
      * Endpoint: Daftar Akun Pengguna
