@@ -651,6 +651,34 @@ class OpenApiSpec
     }
 
     /**
+     * Endpoint: Ajukan Verifikasi (Tunggal & Massal)
+     */
+    #[OA\Post(
+        path: "/api/remunerasi/ajukan",
+        summary: "Mengajukan verifikasi remunerasi untuk satu, banyak, atau semua dokter (Sprint 2 Poin 2.2.4)",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3),
+                    new OA\Property(property: "id_pegawai", type: "string", example: "PEG-001"),
+                    new OA\Property(property: "id_pegawai_list", type: "array", items: new OA\Items(type: "string"), example: ["PEG-001", "PEG-002"]),
+                    new OA\Property(property: "ids", type: "array", items: new OA\Items(type: "string"), example: ["PEG-001", "PEG-002"])
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Berhasil diajukan ke Ketua Remunerasi"),
+            new OA\Response(response: 404, description: "Periode remunerasi tidak ditemukan")
+        ]
+    )]
+    public function remunerasiAjukanMassal()
+    {
+    }
+
+    /**
      * Endpoint: Ajukan Verifikasi
      */
     #[OA\Post(
@@ -908,9 +936,11 @@ class OpenApiSpec
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ["nik", "password", "role"],
+                required: ["nama", "nik", "email", "password", "role"],
                 properties: [
+                    new OA\Property(property: "nama", type: "string", example: "dr. Ahmad Fauzi, Sp.PD"),
                     new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "email", type: "string", example: "ahmad.fauzi@rsdkalisat.go.id"),
                     new OA\Property(property: "password", type: "string", example: "password123"),
                     new OA\Property(property: "role", type: "string", example: "user"),
                     new OA\Property(property: "id_pegawai", type: "string", example: "PEG-006"),
@@ -958,7 +988,9 @@ class OpenApiSpec
             required: true,
             content: new OA\JsonContent(
                 properties: [
+                    new OA\Property(property: "nama", type: "string", example: "dr. Ahmad Fauzi, Sp.PD"),
                     new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "email", type: "string", example: "ahmad.fauzi@rsdkalisat.go.id"),
                     new OA\Property(property: "role", type: "string", example: "ketua_remunerasi"),
                     new OA\Property(property: "id_pegawai", type: "string", example: "PEG-002"),
                     new OA\Property(property: "password", type: "string", example: "passwordbaru123"),

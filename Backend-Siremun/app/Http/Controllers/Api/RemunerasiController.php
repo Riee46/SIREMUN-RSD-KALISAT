@@ -624,87 +624,146 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Mengajukan Hasil Perhitungan untuk Verifikasi Ketua Remunerasi (Super Admin)
+     * Mengajukan Verifikasi Remunerasi (Mendukung 1 Pegawai maupun Banyak Pegawai Sekaligus)
+     * POST /api/remunerasi/{id_pegawai}/ajukan  atau  POST /api/remunerasi/ajukan
      */
-    public function ajukanVerifikasi(Request $request, $id_pegawai)
+    public function ajukanVerifikasi(Request $request, $id_pegawai = null)
     {
-        $validator = Validator::make($request->all(), [
-            'id_periode' => 'required|exists:periode_remunerasi,id_periode',
-        ]);
+        $idPeriode = $request->input('id_periode') ?? $request->query('id_periode');
+        $periodeAktif = $idPeriode
+            ? PeriodeRemunerasi::find($idPeriode)
+            : PeriodeRemunerasi::latest('id_periode')->first();
 
-        if ($validator->fails()) {
+        if (!$periodeAktif) {
             return response()->json([
                 'status' => 'error',
-                'message' => $validator->errors()->first()
-            ], 422);
-        }
-
-        $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
-            ->where('id_periode', $request->id_periode)
-            ->first();
-
-        if (!$remun) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Data perhitungan remunerasi pegawai ini belum ditemukan pada periode yang dipilih.'
+                'message' => 'Periode remunerasi tidak ditemukan.'
             ], 404);
         }
 
-        if ($remun->status_perhitungan === 'terverifikasi') {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Remunerasi ini sudah berstatus terverifikasi dan tidak dapat diajukan ulang.'
-            ], 422);
+        // Kumpulkan target id_pegawai (bisa dari URL parameter atau array body)
+        $targetIds = [];
+        if ($id_pegawai) {
+            $targetIds[] = $id_pegawai;
+        }
+        if ($request->filled('id_pegawai_list') && is_array($request->id_pegawai_list)) {
+            $targetIds = array_merge($targetIds, $request->id_pegawai_list);
+        }
+        if ($request->filled('ids') && is_array($request->ids)) {
+            $targetIds = array_merge($targetIds, $request->ids);
+        }
+        if ($request->filled('id_pegawai') && !is_array($request->id_pegawai)) {
+            $targetIds[] = $request->id_pegawai;
         }
 
-        $remun->update([
-            'status_perhitungan' => 'menunggu_verifikasi'
-        ]);
+        $targetIds = array_unique(array_filter($targetIds));
+
+        // Jika tidak ada ID spesifik yang dikirim, ajukan seluruh tenaga medis yang masih 'belum_diajukan'
+        if (empty($targetIds)) {
+            return $this->kirimSemuaVerifikasi($request);
+        }
+
+        $jumlahDiajukan = 0;
+
+        foreach ($targetIds as $pegawaiId) {
+            $pegawai = Pegawai::find($pegawaiId);
+            if (!$pegawai) {
+                continue;
+            }
+
+            // Pastikan record perhitungan tersedia agar dokter selain dr. Budi Santoso juga bisa diajukan
+            $remun = PerhitunganRemunerasi::firstOrCreate(
+                [
+                    'id_pegawai' => $pegawaiId,
+                    'id_periode' => $periodeAktif->id_periode,
+                ],
+                [
+                    'total_pelayanan' => 0,
+                    'total_pasien' => 0,
+                    'total_bruto' => 0,
+                    'total_pajak' => 0,
+                    'total_diterima' => 0,
+                    'jenis_perhitungan' => 'reguler',
+                    'status_perhitungan' => 'belum_diajukan',
+                    'tanggal_perhitungan' => now()->toDateString(),
+                ]
+            );
+
+            if ($remun->status_perhitungan !== 'terverifikasi') {
+                $remun->status_perhitungan = 'menunggu_verifikasi';
+                $remun->save();
+                $jumlahDiajukan++;
+            }
+        }
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Hasil perhitungan remunerasi berhasil dikirimkan ke Ketua Remunerasi untuk diverifikasi.',
+            'message' => "Berhasil mengajukan {$jumlahDiajukan} data remunerasi tenaga medis untuk verifikasi Ketua Remunerasi.",
             'data' => [
-                'id_pegawai' => $id_pegawai,
-                'id_periode' => $request->id_periode,
+                'id_periode' => $periodeAktif->id_periode,
+                'jumlah_diajukan' => $jumlahDiajukan,
                 'status_verifikasi' => 'menunggu_verifikasi'
             ]
         ], 200);
     }
 
     /**
-     * Mengirim Seluruh Hasil Perhitungan Periode Terpilih ke Ketua Remunerasi (Bulk Submit)
+     * Mengirim SEMUA data remunerasi tenaga medis pada periode aktif ke Ketua Remunerasi
+     * POST /api/remunerasi/kirim-semua
      */
     public function kirimSemuaVerifikasi(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'id_periode' => 'required|exists:periode_remunerasi,id_periode',
-        ]);
+        $idPeriode = $request->input('id_periode') ?? $request->query('id_periode');
+        $periodeAktif = $idPeriode
+            ? PeriodeRemunerasi::find($idPeriode)
+            : PeriodeRemunerasi::latest('id_periode')->first();
 
-        if ($validator->fails()) {
+        if (!$periodeAktif) {
             return response()->json([
                 'status' => 'error',
-                'message' => $validator->errors()->first()
-            ], 422);
+                'message' => 'Periode remunerasi tidak ditemukan.'
+            ], 404);
         }
 
-        $updatedCount = PerhitunganRemunerasi::where('id_periode', $request->id_periode)
-            ->whereIn('status_perhitungan', ['belum_diajukan', 'perubahan_pengajuan'])
-            ->update(['status_perhitungan' => 'menunggu_verifikasi']);
+        // Ambil seluruh tenaga medis (mengecualikan super_admin dan ketua_remunerasi)
+        $dokterList = Pegawai::whereDoesntHave('akun', function ($q) {
+            $q->whereIn('role', ['super_admin', 'ketua_remunerasi']);
+        })->get();
 
-        if ($updatedCount === 0) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Tidak ada data remunerasi yang siap dikirim (seluruh data mungkin sudah menunggu verifikasi atau terverifikasi).'
-            ], 422);
+        $jumlahDiajukan = 0;
+
+        foreach ($dokterList as $pegawai) {
+            $remun = PerhitunganRemunerasi::firstOrCreate(
+                [
+                    'id_pegawai' => $pegawai->id_pegawai,
+                    'id_periode' => $periodeAktif->id_periode,
+                ],
+                [
+                    'total_pelayanan' => 0,
+                    'total_pasien' => 0,
+                    'total_bruto' => 0,
+                    'total_pajak' => 0,
+                    'total_diterima' => 0,
+                    'jenis_perhitungan' => 'reguler',
+                    'status_perhitungan' => 'belum_diajukan',
+                    'tanggal_perhitungan' => now()->toDateString(),
+                ]
+            );
+
+            if ($remun->status_perhitungan !== 'terverifikasi') {
+                $remun->status_perhitungan = 'menunggu_verifikasi';
+                $remun->save();
+                $jumlahDiajukan++;
+            }
         }
 
         return response()->json([
             'status' => 'success',
-            'message' => "Sebanyak {$updatedCount} hasil perhitungan remunerasi berhasil dikirim ke Ketua Remunerasi.",
+            'message' => "Seluruh ({$jumlahDiajukan}) data remunerasi tenaga medis berhasil dikirim ke Ketua Remunerasi.",
             'data' => [
-                'id_periode' => $request->id_periode,
-                'total_dikirim' => $updatedCount
+                'id_periode' => $periodeAktif->id_periode,
+                'jumlah_diajukan' => $jumlahDiajukan,
+                'status_verifikasi' => 'menunggu_verifikasi'
             ]
         ], 200);
     }
