@@ -983,6 +983,69 @@
                 ]
             }
         },
+        "/api/remunerasi/ajukan": {
+            "post": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Mengajukan verifikasi remunerasi untuk satu, banyak, atau semua dokter (Sprint 2 Poin 2.2.4)",
+                "description": "Endpoint: Ajukan Verifikasi (Tunggal & Massal)",
+                "operationId": "85a61a625a0b3449aec1d81490771f2d",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "id_pegawai": {
+                                        "type": "string",
+                                        "example": "PEG-001"
+                                    },
+                                    "id_pegawai_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "PEG-001",
+                                            "PEG-002"
+                                        ]
+                                    },
+                                    "ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "PEG-001",
+                                            "PEG-002"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil diajukan ke Ketua Remunerasi"
+                    },
+                    "404": {
+                        "description": "Periode remunerasi tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/remunerasi/{id_pegawai}/ajukan": {
             "post": {
                 "tags": [
@@ -1481,14 +1544,24 @@
                         "application/json": {
                             "schema": {
                                 "required": [
+                                    "nama",
                                     "nik",
+                                    "email",
                                     "password",
                                     "role"
                                 ],
                                 "properties": {
+                                    "nama": {
+                                        "type": "string",
+                                        "example": "dr. Ahmad Fauzi, Sp.PD"
+                                    },
                                     "nik": {
                                         "type": "string",
                                         "example": "3509211205950006"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "ahmad.fauzi@rsdkalisat.go.id"
                                     },
                                     "password": {
                                         "type": "string",
@@ -1584,9 +1657,17 @@
                         "application/json": {
                             "schema": {
                                 "properties": {
+                                    "nama": {
+                                        "type": "string",
+                                        "example": "dr. Ahmad Fauzi, Sp.PD"
+                                    },
                                     "nik": {
                                         "type": "string",
                                         "example": "3509211205950006"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "ahmad.fauzi@rsdkalisat.go.id"
                                     },
                                     "role": {
                                         "type": "string",

@@ -83,6 +83,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Aksi Super Admin: Hitung, Pengiriman Verifikasi, & Reset/Ubah Nominal
         Route::post('/remunerasi/hitung', [RemunerasiController::class, 'hitung']);
+        Route::post('/remunerasi/ajukan', [RemunerasiController::class, 'ajukanVerifikasi']);
         Route::post('/remunerasi/kirim-semua', [RemunerasiController::class, 'kirimSemuaVerifikasi']);
         Route::post('/remunerasi/{id_pegawai}/ajukan', [RemunerasiController::class, 'ajukanVerifikasi']);
         Route::put('/remunerasi/{id_pegawai}/reset', [RemunerasiController::class, 'resetPerhitungan']);
