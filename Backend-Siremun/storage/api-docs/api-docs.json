@@ -1546,6 +1546,7 @@
                                 "required": [
                                     "nama",
                                     "nik",
+                                    "profesi",
                                     "email",
                                     "password",
                                     "role"
@@ -1559,11 +1560,19 @@
                                         "type": "string",
                                         "example": "3509211205950006"
                                     },
+                                    "profesi": {
+                                        "type": "string",
+                                        "example": "Dokter Spesialis Penyakit Dalam"
+                                    },
                                     "email": {
                                         "type": "string",
                                         "example": "ahmad.fauzi@rsdkalisat.go.id"
                                     },
                                     "password": {
+                                        "type": "string",
+                                        "example": "password123"
+                                    },
+                                    "konfirmasi_password": {
                                         "type": "string",
                                         "example": "password123"
                                     },
@@ -1637,7 +1646,7 @@
                 "tags": [
                     "Manajemen Akun"
                 ],
-                "summary": "Memperbarui data NIK, role, penautan pegawai, atau password akun (Super Admin)",
+                "summary": "Memperbarui data NIK, profesi, role, penautan pegawai, atau password akun (Super Admin)",
                 "description": "Endpoint: Perbarui Akun Pengguna",
                 "operationId": "9c403b0aaf77449f25136a353f24b52d",
                 "parameters": [
@@ -1656,6 +1665,9 @@
                     "content": {
                         "application/json": {
                             "schema": {
+                                "required": [
+                                    "password_lama"
+                                ],
                                 "properties": {
                                     "nama": {
                                         "type": "string",
@@ -1664,6 +1676,10 @@
                                     "nik": {
                                         "type": "string",
                                         "example": "3509211205950006"
+                                    },
+                                    "profesi": {
+                                        "type": "string",
+                                        "example": "Dokter Spesialis Penyakit Dalam"
                                     },
                                     "email": {
                                         "type": "string",
@@ -1677,7 +1693,15 @@
                                         "type": "string",
                                         "example": "PEG-002"
                                     },
-                                    "password": {
+                                    "password_lama": {
+                                        "type": "string",
+                                        "example": "passwordlama123"
+                                    },
+                                    "password_baru": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    },
+                                    "konfirmasi_password": {
                                         "type": "string",
                                         "example": "passwordbaru123"
                                     },

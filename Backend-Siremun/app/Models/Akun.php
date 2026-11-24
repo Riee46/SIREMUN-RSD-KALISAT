@@ -17,6 +17,7 @@ class Akun extends Authenticatable
         'id_pegawai',
         'nama',
         'nik',
+        'profesi',
         'nip',
         'role',
         'password',
