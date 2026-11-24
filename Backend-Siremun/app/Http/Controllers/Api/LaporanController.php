@@ -1,0 +1,345 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Pegawai;
+use App\Models\PerhitunganRemunerasi;
+use App\Models\PeriodeRemunerasi;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+
+class LaporanController extends Controller
+{
+    /**
+     * Query builder bersama untuk Laporan Remunerasi Terverifikasi
+     */
+    private function buildLaporanQuery(Request $request)
+    {
+        $idPeriode = $request->query('id_periode');
+        $tahun = $request->query('tahun');
+        $bulan = $request->query('bulan');
+        $profesi = $request->query('profesi');
+        $search = $request->query('search');
+
+        $query = PerhitunganRemunerasi::with(['pegawai', 'periode'])
+            ->where('status_perhitungan', 'terverifikasi');
+
+        if ($idPeriode) {
+            $query->where('id_periode', $idPeriode);
+        }
+
+        if ($tahun) {
+            $query->whereHas('periode', function ($q) use ($tahun) {
+                $q->whereYear('tanggal_mulai', $tahun);
+            });
+        }
+
+        if ($bulan) {
+            $query->whereHas('periode', function ($q) use ($bulan) {
+                $q->whereMonth('tanggal_mulai', (int) $bulan);
+            });
+        }
+
+        if ($profesi) {
+            $query->whereHas('pegawai', function ($q) use ($profesi) {
+                $q->where('profesi', $profesi);
+            });
+        }
+
+        if ($search) {
+            $query->whereHas('pegawai', function ($q) use ($search) {
+                $q->where('nama_pegawai', 'like', "%{$search}%")
+                  ->orWhere('nip', 'like', "%{$search}%")
+                  ->orWhere('nik', 'like', "%{$search}%");
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Endpoint 1: GET /api/laporan/remunerasi
+     * Menampilkan ringkasan & rincian laporan remunerasi terverifikasi (Super Admin & Ketua Remunerasi)
+     */
+    public function index(Request $request)
+    {
+        $records = $this->buildLaporanQuery($request)
+            ->orderBy('id_periode', 'desc')
+            ->get();
+
+        // Daftar opsi profesi yang tersedia pada data terverifikasi
+        $profesiOptions = Pegawai::whereNotNull('profesi')
+            ->where('profesi', '!=', '')
+            ->distinct()
+            ->orderBy('profesi', 'asc')
+            ->pluck('profesi')
+            ->values();
+
+        $totalBruto = (float) $records->sum('total_bruto');
+        $totalPajak = (float) $records->sum('total_pajak');
+        $totalDiterima = (float) $records->sum('total_diterima');
+
+        $daftarRincian = $records->map(function ($item) {
+            return [
+                'id_perhitungan' => $item->id_perhitungan,
+                'id_periode' => $item->id_periode,
+                'nama_periode' => $item->periode->nama_periode ?? ('Periode #' . $item->id_periode),
+                'id_pegawai' => $item->id_pegawai,
+                'nama_pegawai' => $item->pegawai->nama_pegawai ?? '-',
+                'nip' => $item->pegawai->nip ?? '-',
+                'nik' => $item->pegawai->nik ?? '-',
+                'profesi' => $item->pegawai->profesi ?? '-',
+                'unit_kerja' => $item->pegawai->unit_kerja ?? '-',
+                'jasa_rajal' => (float) ($item->jasa_rajal ?? 0),
+                'jasa_ranap' => (float) ($item->jasa_ranap ?? 0),
+                'jasa_operasi' => (float) ($item->jasa_operasi ?? 0),
+                'jasa_anestesi' => (float) ($item->jasa_anestesi ?? 0),
+                'jasa_penunjang' => (float) ($item->jasa_penunjang ?? 0),
+                'penyesuaian_kepantasan' => (float) ($item->penyesuaian_kepantasan ?? 0),
+                'total_bruto' => (float) $item->total_bruto,
+                'total_pajak' => (float) $item->total_pajak,
+                'total_diterima' => (float) $item->total_diterima,
+                'total_diterima_format' => 'Rp ' . number_format((float) $item->total_diterima, 0, ',', '.'),
+                'status_perhitungan' => $item->status_perhitungan,
+                'tanggal_perhitungan' => $item->tanggal_perhitungan,
+            ];
+        })->values();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Laporan remunerasi terverifikasi berhasil dimuat.',
+            'data' => [
+                'ringkasan' => [
+                    'jumlah_tenaga_medis' => $records->pluck('id_pegawai')->unique()->count(),
+                    'total_data' => $records->count(),
+                    'total_bruto' => $totalBruto,
+                    'total_bruto_format' => 'Rp ' . number_format($totalBruto, 0, ',', '.'),
+                    'total_pajak' => $totalPajak,
+                    'total_pajak_format' => 'Rp ' . number_format($totalPajak, 0, ',', '.'),
+                    'total_diterima' => $totalDiterima,
+                    'total_diterima_format' => 'Rp ' . number_format($totalDiterima, 0, ',', '.'),
+                ],
+                'filter_options' => [
+                    'profesi' => $profesiOptions,
+                ],
+                'rincian' => $daftarRincian,
+            ],
+        ], 200);
+    }
+
+    /**
+     * Endpoint 2: GET /api/laporan/remunerasi/export-pdf
+     * Mengunduh laporan resmi RSD Kalisat dalam format PDF terproteksi password
+     */
+    public function exportPdf(Request $request)
+    {
+        $records = $this->buildLaporanQuery($request)
+            ->orderBy('id_periode', 'desc')
+            ->get();
+
+        $user = $request->user();
+        $password = $request->query('password');
+        if (empty($password)) {
+            $password = $user->nik ?? 'SIREMUN2026';
+        }
+
+        $periodeLabel = 'Semua Periode';
+        if ($request->filled('id_periode')) {
+            $periodeObj = PeriodeRemunerasi::find($request->query('id_periode'));
+            if ($periodeObj) {
+                $periodeLabel = $periodeObj->nama_periode;
+            }
+        } elseif ($request->filled('bulan') || $request->filled('tahun')) {
+            $periodeLabel = trim(($request->query('bulan') ? 'Bulan ' . $request->query('bulan') . ' ' : '') . ($request->query('tahun') ?? ''));
+        }
+
+        $pdf = Pdf::loadView('pdf.laporan_remunerasi', [
+            'records' => $records,
+            'periodeLabel' => $periodeLabel,
+            'profesiFilter' => $request->query('profesi') ?? 'Semua Profesi',
+            'totalBruto' => (float) $records->sum('total_bruto'),
+            'totalPajak' => (float) $records->sum('total_pajak'),
+            'totalDiterima' => (float) $records->sum('total_diterima'),
+            'dicetakOleh' => $user->nama ?? ($user->pegawai->nama_pegawai ?? 'Administrator'),
+            'tanggalCetak' => now()->format('d-m-Y H:i'),
+        ])->setPaper('a4', 'landscape');
+
+        $pdf->setEncryption($password);
+
+        $filename = 'Laporan_Remunerasi_RSD_Kalisat_' . now()->format('Ymd_His') . '.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'X-PDF-Password' => $password,
+            'Access-Control-Expose-Headers' => 'X-PDF-Password, Content-Disposition',
+        ]);
+    }
+
+    /**
+     * Helper mengambil data slip gaji 1 pegawai pada periode tertentu
+     */
+    private function resolveSlipGajiData(Request $request, $id_periode)
+    {
+        $akun = $request->user();
+        $role = $akun->role ?? 'user';
+
+        if ($role === 'user') {
+            $idPegawai = $akun->id_pegawai;
+            if (empty($idPegawai) && !empty($akun->nik)) {
+                $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
+                if ($pegawaiByNik) {
+                    $idPegawai = $pegawaiByNik->id_pegawai;
+                    $akun->id_pegawai = $idPegawai;
+                    $akun->save();
+                }
+            }
+        } else {
+            $idPegawai = $request->query('id_pegawai') ?? $akun->id_pegawai;
+        }
+
+        if (!$idPegawai) {
+            return [
+                'error' => response()->json([
+                    'status' => 'error',
+                    'message' => 'Parameter id_pegawai wajib disertakan.'
+                ], 422)
+            ];
+        }
+
+        $pegawai = Pegawai::find($idPegawai);
+        if (!$pegawai) {
+            return [
+                'error' => response()->json([
+                    'status' => 'error',
+                    'message' => 'Data tenaga medis tidak ditemukan.'
+                ], 404)
+            ];
+        }
+
+        $remun = PerhitunganRemunerasi::with('periode')
+            ->where('id_pegawai', $idPegawai)
+            ->where('id_periode', $id_periode)
+            ->where('status_perhitungan', 'terverifikasi')
+            ->first();
+
+        if (!$remun) {
+            return [
+                'error' => response()->json([
+                    'status' => 'error',
+                    'message' => 'Slip gaji tidak ditemukan atau remunerasi pada periode ini belum terverifikasi.'
+                ], 404)
+            ];
+        }
+
+        return [
+            'pegawai' => $pegawai,
+            'remun' => $remun,
+        ];
+    }
+
+    /**
+     * Endpoint 3: GET /api/remunerasi/slip-gaji/{id_periode}
+     * Mengembalikan data JSON lengkap slip gaji periode yang sudah terverifikasi (UC26)
+     */
+    public function slipGaji(Request $request, $id_periode)
+    {
+        $resolved = $this->resolveSlipGajiData($request, $id_periode);
+        if (isset($resolved['error'])) {
+            return $resolved['error'];
+        }
+
+        $pegawai = $resolved['pegawai'];
+        $remun = $resolved['remun'];
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Data slip gaji berhasil dimuat.',
+            'data' => [
+                'id_perhitungan' => $remun->id_perhitungan,
+                'periode' => [
+                    'id_periode' => $remun->id_periode,
+                    'nama_periode' => $remun->periode->nama_periode ?? ('Periode #' . $id_periode),
+                    'tanggal_mulai' => $remun->periode->tanggal_mulai ?? null,
+                    'tanggal_selesai' => $remun->periode->tanggal_selesai ?? null,
+                ],
+                'pegawai' => [
+                    'id_pegawai' => $pegawai->id_pegawai,
+                    'nama_pegawai' => $pegawai->nama_pegawai,
+                    'nik' => $pegawai->nik,
+                    'nip' => $pegawai->nip,
+                    'profesi' => $pegawai->profesi,
+                    'jabatan' => $pegawai->jabatan,
+                    'unit_kerja' => $pegawai->unit_kerja,
+                ],
+                'komponen_pendapatan' => [
+                    'jasa_rajal' => (float) ($remun->jasa_rajal ?? 0),
+                    'jasa_ranap' => (float) ($remun->jasa_ranap ?? 0),
+                    'jasa_operasi' => (float) ($remun->jasa_operasi ?? 0),
+                    'jasa_anestesi' => (float) ($remun->jasa_anestesi ?? 0),
+                    'insentif_eracs' => (float) ($remun->insentif_eracs ?? 0),
+                    'jasa_igd' => (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0),
+                    'jasa_radiologi_xray' => (float) ($remun->jasa_radiologi_xray ?? 0),
+                    'jasa_radiologi_usg' => (float) ($remun->jasa_radiologi_usg ?? 0),
+                    'jasa_patologi_klinik' => (float) ($remun->jasa_patologi_klinik ?? 0),
+                    'jasa_ekokardiografi' => (float) ($remun->jasa_ekokardiografi ?? 0),
+                    'jasa_operasi_mata' => (float) ($remun->jasa_operasi_mata ?? 0),
+                    'jasa_penunjang' => (float) ($remun->jasa_penunjang ?? 0),
+                    'penyesuaian_kepantasan' => (float) ($remun->penyesuaian_kepantasan ?? 0),
+                ],
+                'ringkasan' => [
+                    'total_pelayanan' => (int) ($remun->total_pelayanan ?? 0),
+                    'total_pasien' => (int) ($remun->total_pasien ?? 0),
+                    'total_bruto' => (float) $remun->total_bruto,
+                    'total_bruto_format' => 'Rp ' . number_format((float) $remun->total_bruto, 0, ',', '.'),
+                    'total_pajak' => (float) $remun->total_pajak,
+                    'total_pajak_format' => 'Rp ' . number_format((float) $remun->total_pajak, 0, ',', '.'),
+                    'total_diterima' => (float) $remun->total_diterima,
+                    'total_diterima_format' => 'Rp ' . number_format((float) $remun->total_diterima, 0, ',', '.'),
+                    'status_perhitungan' => $remun->status_perhitungan,
+                    'catatan_penyesuaian' => $remun->catatan_penyesuaian,
+                    'tanggal_perhitungan' => $remun->tanggal_perhitungan,
+                ],
+            ],
+        ], 200);
+    }
+
+    /**
+     * Endpoint 4: GET /api/remunerasi/slip-gaji/{id_periode}/download
+     * Mengunduh slip gaji PDF terproteksi password menggunakan NIK pegawai bersangkutan (UC27)
+     */
+    public function downloadSlipGaji(Request $request, $id_periode)
+    {
+        $resolved = $this->resolveSlipGajiData($request, $id_periode);
+        if (isset($resolved['error'])) {
+            return $resolved['error'];
+        }
+
+        $pegawai = $resolved['pegawai'];
+        $remun = $resolved['remun'];
+        $akunPegawai = $pegawai->akun;
+
+        $password = $request->query('password')
+            ?: ($pegawai->nik ?? $akunPegawai?->nik ?? 'SIREMUN2026');
+
+        $pdf = Pdf::loadView('pdf.slip_gaji', [
+            'pegawai' => $pegawai,
+            'remun' => $remun,
+            'namaPeriode' => $remun->periode->nama_periode ?? ('Periode #' . $id_periode),
+            'tanggalCetak' => now()->format('d-m-Y H:i'),
+        ])->setPaper('a4', 'portrait');
+
+        $pdf->setEncryption($password);
+
+        $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $pegawai->nama_pegawai ?? $pegawai->id_pegawai);
+        $filename = 'Slip_Gaji_' . $safeName . '_Periode_' . $id_periode . '.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'X-PDF-Password' => $password,
+            'Access-Control-Expose-Headers' => 'X-PDF-Password, Content-Disposition',
+        ]);
+    }
+}

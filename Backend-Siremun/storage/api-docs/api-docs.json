@@ -307,6 +307,65 @@
                         "sanctum": []
                     }
                 ]
+            },
+            "post": {
+                "tags": [
+                    "Manajemen Periode"
+                ],
+                "summary": "Membuat periode remunerasi baru (Khusus Super Admin)",
+                "operationId": "736eeebf79e6abe7679568d4f34434b0",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nama_periode",
+                                    "tanggal_mulai",
+                                    "tanggal_selesai"
+                                ],
+                                "properties": {
+                                    "nama_periode": {
+                                        "type": "string",
+                                        "example": "Oktober 2026"
+                                    },
+                                    "tanggal_mulai": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-10-01"
+                                    },
+                                    "tanggal_selesai": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-10-31"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "aktif",
+                                        "enum": [
+                                            "aktif",
+                                            "selesai"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Periode berhasil dibuat"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/user/dashboard": {
@@ -469,6 +528,70 @@
                         "sanctum": []
                     }
                 ]
+            },
+            "post": {
+                "tags": [
+                    "Pegawai"
+                ],
+                "summary": "Menambahkan data master pegawai baru (Khusus Super Admin)",
+                "operationId": "7a3c707894817bd7be140a04088b5d6b",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nik",
+                                    "nama_pegawai"
+                                ],
+                                "properties": {
+                                    "id_pegawai": {
+                                        "type": "string",
+                                        "example": "PEG-020"
+                                    },
+                                    "nik": {
+                                        "type": "string",
+                                        "example": "3509211205950020"
+                                    },
+                                    "nip": {
+                                        "type": "string",
+                                        "example": "199001012020121001"
+                                    },
+                                    "nama_pegawai": {
+                                        "type": "string",
+                                        "example": "dr. Siti Aminah, Sp.A"
+                                    },
+                                    "profesi": {
+                                        "type": "string",
+                                        "example": "Dokter Spesialis Anak"
+                                    },
+                                    "jabatan": {
+                                        "type": "string",
+                                        "example": "Dokter Madya"
+                                    },
+                                    "unit_kerja": {
+                                        "type": "string",
+                                        "example": "Poli Anak"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pegawai berhasil ditambahkan"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/pegawai/{id_pegawai}": {
@@ -500,6 +623,104 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Pegawai"
+                ],
+                "summary": "Memperbarui data master pegawai & sinkronisasi ke akun tertaut (Khusus Super Admin)",
+                "operationId": "cbdc5998cecc4940fdce9c366f12992d",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "nik": {
+                                        "type": "string",
+                                        "example": "3509211205950020"
+                                    },
+                                    "nip": {
+                                        "type": "string",
+                                        "example": "199001012020121001"
+                                    },
+                                    "nama_pegawai": {
+                                        "type": "string",
+                                        "example": "dr. Siti Aminah, Sp.A"
+                                    },
+                                    "profesi": {
+                                        "type": "string",
+                                        "example": "Dokter Spesialis Anak"
+                                    },
+                                    "jabatan": {
+                                        "type": "string",
+                                        "example": "Dokter Madya"
+                                    },
+                                    "unit_kerja": {
+                                        "type": "string",
+                                        "example": "Poli Anak"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Pegawai berhasil diperbarui"
+                    },
+                    "404": {
+                        "description": "Pegawai tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Pegawai"
+                ],
+                "summary": "Menghapus data master pegawai (Khusus Super Admin)",
+                "operationId": "55ca3e8dfc795d6179d5b44fda966534",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-020"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pegawai berhasil dihapus"
+                    },
+                    "404": {
+                        "description": "Pegawai tidak ditemukan"
                     }
                 },
                 "security": [
@@ -1560,6 +1781,11 @@
                                         "type": "string",
                                         "example": "3509211205950006"
                                     },
+                                    "nip": {
+                                        "type": "string",
+                                        "example": "198501152010011001",
+                                        "nullable": true
+                                    },
                                     "profesi": {
                                         "type": "string",
                                         "example": "Dokter Spesialis Penyakit Dalam"
@@ -1570,11 +1796,11 @@
                                     },
                                     "password": {
                                         "type": "string",
-                                        "example": "password123"
+                                        "example": "Password123"
                                     },
                                     "konfirmasi_password": {
                                         "type": "string",
-                                        "example": "password123"
+                                        "example": "Password123"
                                     },
                                     "role": {
                                         "type": "string",
@@ -1584,7 +1810,7 @@
                                         "type": "string",
                                         "example": "PEG-006"
                                     },
-                                    "no_wa": {
+                                    "nomor_whatsapp": {
                                         "type": "string",
                                         "example": "081234567890"
                                     }
@@ -1677,6 +1903,11 @@
                                         "type": "string",
                                         "example": "3509211205950006"
                                     },
+                                    "nip": {
+                                        "type": "string",
+                                        "example": "198501152010011001",
+                                        "nullable": true
+                                    },
                                     "profesi": {
                                         "type": "string",
                                         "example": "Dokter Spesialis Penyakit Dalam"
@@ -1695,17 +1926,17 @@
                                     },
                                     "password_lama": {
                                         "type": "string",
-                                        "example": "passwordlama123"
+                                        "example": "PasswordLama123"
                                     },
                                     "password_baru": {
                                         "type": "string",
-                                        "example": "passwordbaru123"
+                                        "example": "PasswordBaru123"
                                     },
                                     "konfirmasi_password": {
                                         "type": "string",
-                                        "example": "passwordbaru123"
+                                        "example": "PasswordBaru123"
                                     },
-                                    "no_wa": {
+                                    "nomor_whatsapp": {
                                         "type": "string",
                                         "example": "081234567890"
                                     }
@@ -1761,6 +1992,417 @@
                     }
                 ]
             }
+        },
+        "/api/laporan/remunerasi": {
+            "get": {
+                "tags": [
+                    "Laporan & Slip Gaji"
+                ],
+                "summary": "Menampilkan ringkasan & rincian laporan remunerasi terverifikasi",
+                "description": "======================================================================\nSPRINT 3: LAPORAN REMUNERASI, SLIP GAJI, PENGIRIMAN WA, PERIODE, PEGAWAI\n======================================================================",
+                "operationId": "68ab8c3c3410cd60a011fe6223e01498",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "tahun",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2026
+                        }
+                    },
+                    {
+                        "name": "bulan",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 9
+                        }
+                    },
+                    {
+                        "name": "profesi",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Dokter Spesialis"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Budi"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Laporan remunerasi berhasil dimuat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/laporan/remunerasi/export-pdf": {
+            "get": {
+                "tags": [
+                    "Laporan & Slip Gaji"
+                ],
+                "summary": "Mengunduh laporan resmi RSD Kalisat dalam format PDF terproteksi password",
+                "operationId": "9669a1797a6032fa1c0d12f83d383ad9",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "tahun",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2026
+                        }
+                    },
+                    {
+                        "name": "bulan",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 9
+                        }
+                    },
+                    {
+                        "name": "profesi",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Dokter Spesialis"
+                        }
+                    },
+                    {
+                        "name": "password",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "SIREMUN2026"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File PDF terproteksi password (header X-PDF-Password)"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/slip-gaji/{id_periode}": {
+            "get": {
+                "tags": [
+                    "Laporan & Slip Gaji"
+                ],
+                "summary": "Menampilkan rincian slip gaji terverifikasi untuk periode tertentu (UC26)",
+                "operationId": "ee910bb7893b2fd474114a00e2ecce42",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "id_pegawai",
+                        "in": "query",
+                        "description": "Opsional untuk Super Admin / Ketua Remunerasi",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data slip gaji berhasil dimuat"
+                    },
+                    "404": {
+                        "description": "Slip gaji tidak ditemukan atau belum terverifikasi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/slip-gaji/{id_periode}/download": {
+            "get": {
+                "tags": [
+                    "Laporan & Slip Gaji"
+                ],
+                "summary": "Mengunduh slip gaji PDF terproteksi password NIK pegawai (UC27)",
+                "operationId": "9a26f17842c3c545131bbb3b11ab81b2",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "id_pegawai",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File PDF slip gaji terproteksi password"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/pengiriman": {
+            "get": {
+                "tags": [
+                    "Pengiriman Remunerasi"
+                ],
+                "summary": "Menampilkan daftar status pengiriman hasil remunerasi via WhatsApp",
+                "operationId": "e553c1a0ab5d0833c5e584965603372b",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "status_pengiriman",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "belum_dikirim",
+                                "terkirim",
+                                "gagal"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar pengiriman berhasil dimuat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/remunerasi/pengiriman/kirim": {
+            "post": {
+                "tags": [
+                    "Pengiriman Remunerasi"
+                ],
+                "summary": "Mengirimkan rincian remunerasi & tautan slip gaji via WhatsApp",
+                "operationId": "14d770648d538b13a7bc9f760152d7af",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "id_periode"
+                                ],
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "kirim_semua": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "id_pegawai_list": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "PEG-001",
+                                            "PEG-002"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Pengiriman selesai diproses"
+                    },
+                    "404": {
+                        "description": "Tidak ada data terverifikasi untuk dikirim"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/periode/{id_periode}": {
+            "put": {
+                "tags": [
+                    "Manajemen Periode"
+                ],
+                "summary": "Memperbarui data atau status periode remunerasi (Khusus Super Admin)",
+                "operationId": "1848822885b129b9d24ba72ad1347c9e",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "nama_periode": {
+                                        "type": "string",
+                                        "example": "Oktober 2026"
+                                    },
+                                    "tanggal_mulai": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-10-01"
+                                    },
+                                    "tanggal_selesai": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-10-31"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "selesai",
+                                        "enum": [
+                                            "aktif",
+                                            "selesai"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Periode berhasil diperbarui"
+                    },
+                    "404": {
+                        "description": "Periode tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Manajemen Periode"
+                ],
+                "summary": "Menghapus periode remunerasi jika belum memiliki data perhitungan (Khusus Super Admin)",
+                "operationId": "43328308e56b99fd6727ff74783f4b80",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Periode berhasil dihapus"
+                    },
+                    "422": {
+                        "description": "Periode sudah memiliki data perhitungan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -1793,6 +2435,18 @@
         {
             "name": "Manajemen Akun",
             "description": "Manajemen Akun"
+        },
+        {
+            "name": "Laporan & Slip Gaji",
+            "description": "Laporan & Slip Gaji"
+        },
+        {
+            "name": "Pengiriman Remunerasi",
+            "description": "Pengiriman Remunerasi"
+        },
+        {
+            "name": "Manajemen Periode",
+            "description": "Manajemen Periode"
         }
     ]
 }
