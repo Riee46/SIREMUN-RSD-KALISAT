@@ -25,18 +25,18 @@ class AkunController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('nik', 'like', "%{$search}%")
-                  ->orWhere('nama', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('profesi', 'like', "%{$search}%")
-                  ->orWhereHas('pegawai', function ($sub) use ($search) {
-                      $sub->where('nama_pegawai', 'like', "%{$search}%")
-                          ->orWhere('nip', 'like', "%{$search}%")
-                          ->orWhere('profesi', 'like', "%{$search}%");
-                  });
+                    ->orWhere('nama', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('profesi', 'like', "%{$search}%")
+                    ->orWhereHas('pegawai', function ($sub) use ($search) {
+                        $sub->where('nama_pegawai', 'like', "%{$search}%")
+                            ->orWhere('nip', 'like', "%{$search}%")
+                            ->orWhere('profesi', 'like', "%{$search}%");
+                    });
             });
         }
 
-        $akunList = $query->orderBy('id_akun', 'asc')->get()->map(function ($akun) {
+        $akunList = $query->orderBy('id_akun', 'asc')->get()->map(function (Akun $akun) {
             return $this->formatResponseAkun($akun);
         });
 
@@ -91,9 +91,20 @@ class AkunController extends Controller
             ], 422);
         }
 
+        // Ambil data pegawai jika id_pegawai disertakan
+        $pegawai = $request->filled('id_pegawai')
+            ? Pegawai::find($request->id_pegawai)
+            : null;
+
+        // Tentukan nilai NIP agar tidak memicu error SQL 1364 (Field 'nip' doesn't have a default value)
+        $nipValue = $request->input('nip')
+            ?? ($pegawai->nip ?? null)
+            ?? $request->nik;
+
         $dataSimpan = [
             'nama' => $request->nama,
             'nik' => $request->nik,
+            'nip' => $nipValue,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => $request->role,
@@ -104,13 +115,15 @@ class AkunController extends Controller
             $dataSimpan['profesi'] = $request->profesi;
         }
 
-        if ($request->filled('no_wa')) {
-            if (Schema::hasColumn('akun', 'no_wa')) {
-                $dataSimpan['no_wa'] = $request->no_wa;
-            } elseif (Schema::hasColumn('akun', 'nomor_whatsapp')) {
-                $dataSimpan['nomor_whatsapp'] = $request->no_wa;
+        // Sesuaikan dengan nama kolom WhatsApp di tabel akun (nomor_whatsapp / no_wa / no_hp)
+        $noWa = $request->input('nomor_whatsapp') ?? $request->input('no_wa');
+        if (!empty($noWa)) {
+            if (Schema::hasColumn('akun', 'nomor_whatsapp')) {
+                $dataSimpan['nomor_whatsapp'] = $noWa;
+            } elseif (Schema::hasColumn('akun', 'no_wa')) {
+                $dataSimpan['no_wa'] = $noWa;
             } elseif (Schema::hasColumn('akun', 'no_hp')) {
-                $dataSimpan['no_hp'] = $request->no_wa;
+                $dataSimpan['no_hp'] = $noWa;
             }
         }
 
@@ -252,13 +265,14 @@ class AkunController extends Controller
         if (!empty($passwordBaru)) {
             $akun->password = Hash::make($passwordBaru);
         }
-        if ($request->filled('no_wa')) {
-            if (Schema::hasColumn('akun', 'no_wa')) {
-                $akun->no_wa = $request->no_wa;
-            } elseif (Schema::hasColumn('akun', 'nomor_whatsapp')) {
-                $akun->nomor_whatsapp = $request->no_wa;
+        $noWa = $request->input('nomor_whatsapp') ?? $request->input('no_wa');
+        if (!empty($noWa)) {
+            if (Schema::hasColumn('akun', 'nomor_whatsapp')) {
+                $akun->nomor_whatsapp = $noWa;
+            } elseif (Schema::hasColumn('akun', 'no_wa')) {
+                $akun->no_wa = $noWa;
             } elseif (Schema::hasColumn('akun', 'no_hp')) {
-                $akun->no_hp = $request->no_wa;
+                $akun->no_hp = $noWa;
             }
         }
 
