@@ -27,30 +27,17 @@ class AkunController extends Controller
                 $q->where('nik', 'like', "%{$search}%")
                   ->orWhere('nama', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhereHas('pegawai', function ($sub) use ($search) {
-                        $sub->where('nama_pegawai', 'like', "%{$search}%")
-                            ->orWhere('nip', 'like', "%{$search}%");
-                    });
+                  ->orWhere('profesi', 'like', "%{$search}%")
+                  ->orWhereHas('pegawai', function ($sub) use ($search) {
+                      $sub->where('nama_pegawai', 'like', "%{$search}%")
+                          ->orWhere('nip', 'like', "%{$search}%")
+                          ->orWhere('profesi', 'like', "%{$search}%");
+                  });
             });
         }
 
         $akunList = $query->orderBy('id_akun', 'asc')->get()->map(function ($akun) {
-            return [
-                'id_akun' => $akun->id_akun,
-                'nama' => $akun->nama ?? ($akun->pegawai->nama_pegawai ?? '-'),
-                'nik' => $akun->nik,
-                'email' => $akun->email ?? null,
-                'role' => $akun->role,
-                'no_wa' => $akun->no_wa ?? $akun->nomor_whatsapp ?? $akun->no_hp ?? null,
-                'id_pegawai' => $akun->id_pegawai,
-                'pegawai' => $akun->pegawai ? [
-                    'id_pegawai' => $akun->pegawai->id_pegawai,
-                    'nama_pegawai' => $akun->pegawai->nama_pegawai,
-                    'nip' => $akun->pegawai->nip,
-                    'profesi' => $akun->pegawai->profesi,
-                    'unit_kerja' => $akun->pegawai->unit_kerja,
-                ] : null,
-            ];
+            return $this->formatResponseAkun($akun);
         });
 
         return response()->json([
@@ -62,24 +49,29 @@ class AkunController extends Controller
 
     public function store(Request $request)
     {
+        // Normalisasi nama field konfirmasi password dari FE
+        $konfirmasiPassword = $request->input('konfirmasi_password') ?? $request->input('password_confirmation');
+
         $validator = Validator::make($request->all(), [
             'nama' => 'required|string|max:150',
-            'nik' => 'required|string|size:16|unique:akun,nik',
+            'nik' => 'required|string|max:20|unique:akun,nik',
+            'profesi' => 'required|string|max:100',
             'email' => 'required|email|max:150|unique:akun,email',
             'password' => 'required|string|min:6',
             'role' => 'required|in:super_admin,ketua_remunerasi,user',
             'id_pegawai' => 'nullable|exists:pegawai,id_pegawai|unique:akun,id_pegawai',
             'no_wa' => 'nullable|string|max:20',
         ], [
-            'nama.required' => 'Nama pengguna wajib diisi.',
-            'nik.required' => 'NIK wajib diisi.',
-            'nik.size' => 'NIK harus terdiri dari 16 digit.',
-            'nik.unique' => 'NIK sudah terdaftar pada akun lain.',
-            'email.required' => 'Email wajib diisi.',
+            'nama.required' => 'Harap Lengkapi Semua Kolom! Nama wajib diisi.',
+            'nik.required' => 'Harap Lengkapi Semua Kolom! NIK wajib diisi.',
+            'nik.unique' => 'NIK sudah digunakan',
+            'profesi.required' => 'Harap Lengkapi Semua Kolom! Profesi wajib diisi.',
+            'email.required' => 'Harap Lengkapi Semua Kolom! Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
-            'email.unique' => 'Email sudah terdaftar pada akun lain.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal terdiri dari 6 karakter.',
+            'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'password.required' => 'Harap Lengkapi Semua Kolom! Password wajib diisi.',
+            'password.min' => 'Password Tidak Valid! Minimal 6 karakter.',
+            'role.required' => 'Harap Lengkapi Semua Kolom! Role wajib diisi.',
             'role.in' => 'Role harus bernilai super_admin, ketua_remunerasi, atau user.',
             'id_pegawai.unique' => 'Pegawai tersebut sudah memiliki akun terdaftar.',
         ]);
@@ -88,6 +80,14 @@ class AkunController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => $validator->errors()->first()
+            ], 422);
+        }
+
+        // Validasi konfirmasi password sesuai UC28
+        if ($konfirmasiPassword !== null && $request->password !== $konfirmasiPassword) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Password dan konfirmasi password tidak sama'
             ], 422);
         }
 
@@ -100,9 +100,8 @@ class AkunController extends Controller
             'id_pegawai' => $request->id_pegawai,
         ];
 
-        if (Schema::hasColumn('akun', 'nip')) {
-            $pegawai = $request->filled('id_pegawai') ? Pegawai::find($request->id_pegawai) : null;
-            $dataSimpan['nip'] = $pegawai->nip ?? $request->nik;
+        if (Schema::hasColumn('akun', 'profesi')) {
+            $dataSimpan['profesi'] = $request->profesi;
         }
 
         if ($request->filled('no_wa')) {
@@ -117,27 +116,20 @@ class AkunController extends Controller
 
         $akun = Akun::create($dataSimpan);
 
-        // Sinkronkan nama ke tabel pegawai jika tertaut
-        if ($request->filled('id_pegawai') && $request->filled('nama')) {
-            Pegawai::where('id_pegawai', $request->id_pegawai)
-                ->update(['nama_pegawai' => $request->nama]);
+        // Sinkronkan nama & profesi ke tabel pegawai jika tertaut
+        if ($request->filled('id_pegawai')) {
+            Pegawai::where('id_pegawai', $request->id_pegawai)->update([
+                'nama_pegawai' => $request->nama,
+                'profesi' => $request->profesi,
+            ]);
         }
 
         $akun->load('pegawai');
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Akun pengguna baru berhasil dibuat.',
-            'data' => [
-                'id_akun' => $akun->id_akun,
-                'nama' => $akun->nama,
-                'nik' => $akun->nik,
-                'email' => $akun->email,
-                'role' => $akun->role,
-                'no_wa' => $akun->no_wa ?? $akun->nomor_whatsapp ?? $akun->no_hp ?? null,
-                'id_pegawai' => $akun->id_pegawai,
-                'pegawai' => $akun->pegawai,
-            ]
+            'message' => 'Akun Berhasil Dibuat',
+            'data' => $this->formatResponseAkun($akun)
         ], 201);
     }
 
@@ -155,22 +147,13 @@ class AkunController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Detail akun berhasil dimuat.',
-            'data' => [
-                'id_akun' => $akun->id_akun,
-                'nama' => $akun->nama ?? ($akun->pegawai->nama_pegawai ?? '-'),
-                'nik' => $akun->nik,
-                'email' => $akun->email ?? null,
-                'role' => $akun->role,
-                'no_wa' => $akun->no_wa ?? $akun->nomor_whatsapp ?? $akun->no_hp ?? null,
-                'id_pegawai' => $akun->id_pegawai,
-                'pegawai' => $akun->pegawai,
-            ]
+            'data' => $this->formatResponseAkun($akun)
         ], 200);
     }
 
     public function update(Request $request, $id_akun)
     {
-        $akun = Akun::find($id_akun);
+        $akun = Akun::with('pegawai')->find($id_akun);
 
         if (!$akun) {
             return response()->json([
@@ -179,21 +162,58 @@ class AkunController extends Controller
             ], 404);
         }
 
+        // Ambil nilai input password dari berbagai variasi key yang mungkin dikirim FE
+        $passwordLama = $request->input('password_lama') ?? $request->input('old_password');
+        $passwordBaru = $request->input('password_baru') ?? $request->input('password') ?? $request->input('new_password');
+        $konfirmasiPassword = $request->input('konfirmasi_password') ?? $request->input('password_confirmation');
+
+        // 1. ALTERNATIVE FLOW UC30: PASSWORD LAMA KOSONG
+        if (empty($passwordLama)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Password lama wajib diisi untuk konfirmasi'
+            ], 422);
+        }
+
+        // 2. ALTERNATIVE FLOW UC30: PASSWORD LAMA TIDAK SESUAI
+        if (!Hash::check($passwordLama, $akun->password)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Password lama yang anda masukkan tidak sesuai dengan kata sandi saat ini'
+            ], 422);
+        }
+
+        // 3. ALTERNATIVE FLOW UC30: PASSWORD BARU & KONFIRMASI PASSWORD TIDAK SESUAI
+        if (!empty($passwordBaru) || !empty($konfirmasiPassword)) {
+            if ($passwordBaru !== $konfirmasiPassword) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Password dan konfirmasi password tidak sama'
+                ], 422);
+            }
+            if (strlen($passwordBaru) < 6) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Password baru minimal terdiri dari 6 karakter.'
+                ], 422);
+            }
+        }
+
+        // Validasi atribut profil & akun lainnya
         $validator = Validator::make($request->all(), [
             'nama' => 'sometimes|required|string|max:150',
-            'nik' => ['sometimes', 'required', 'string', 'size:16', Rule::unique('akun', 'nik')->ignore($akun->id_akun, 'id_akun')],
+            'nik' => ['sometimes', 'required', 'string', 'max:20', Rule::unique('akun', 'nik')->ignore($akun->id_akun, 'id_akun')],
+            'profesi' => 'sometimes|required|string|max:100',
             'email' => ['sometimes', 'required', 'email', 'max:150', Rule::unique('akun', 'email')->ignore($akun->id_akun, 'id_akun')],
-            'password' => 'nullable|string|min:6',
             'role' => 'sometimes|required|in:super_admin,ketua_remunerasi,user',
             'id_pegawai' => ['nullable', 'exists:pegawai,id_pegawai', Rule::unique('akun', 'id_pegawai')->ignore($akun->id_akun, 'id_akun')],
             'no_wa' => 'nullable|string|max:20',
         ], [
             'nama.required' => 'Nama pengguna tidak boleh kosong.',
-            'nik.size' => 'NIK harus terdiri dari 16 digit.',
             'nik.unique' => 'NIK sudah digunakan oleh akun lain.',
+            'profesi.required' => 'Profesi tidak boleh kosong.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan oleh akun lain.',
-            'password.min' => 'Password baru minimal terdiri dari 6 karakter.',
             'id_pegawai.unique' => 'Pegawai tersebut sudah tertaut ke akun lain.',
         ]);
 
@@ -217,6 +237,9 @@ class AkunController extends Controller
         if ($request->filled('nik')) {
             $akun->nik = $request->nik;
         }
+        if ($request->filled('profesi') && Schema::hasColumn('akun', 'profesi')) {
+            $akun->profesi = $request->profesi;
+        }
         if ($request->filled('email')) {
             $akun->email = $request->email;
         }
@@ -225,15 +248,9 @@ class AkunController extends Controller
         }
         if ($request->exists('id_pegawai')) {
             $akun->id_pegawai = $request->id_pegawai;
-            if (Schema::hasColumn('akun', 'nip') && $request->filled('id_pegawai')) {
-                $peg = Pegawai::find($request->id_pegawai);
-                if ($peg) {
-                    $akun->nip = $peg->nip;
-                }
-            }
         }
-        if ($request->filled('password')) {
-            $akun->password = Hash::make($request->password);
+        if (!empty($passwordBaru)) {
+            $akun->password = Hash::make($passwordBaru);
         }
         if ($request->filled('no_wa')) {
             if (Schema::hasColumn('akun', 'no_wa')) {
@@ -247,27 +264,26 @@ class AkunController extends Controller
 
         $akun->save();
 
-        // Sinkronkan perubahan nama ke tabel pegawai jika tertaut
-        if ($akun->id_pegawai && $request->filled('nama')) {
-            Pegawai::where('id_pegawai', $akun->id_pegawai)
-                ->update(['nama_pegawai' => $request->nama]);
+        // Sinkronkan pembaruan nama & profesi ke tabel pegawai jika tertaut
+        if ($akun->id_pegawai) {
+            $updatePegawai = [];
+            if ($request->filled('nama')) {
+                $updatePegawai['nama_pegawai'] = $request->nama;
+            }
+            if ($request->filled('profesi')) {
+                $updatePegawai['profesi'] = $request->profesi;
+            }
+            if (!empty($updatePegawai)) {
+                Pegawai::where('id_pegawai', $akun->id_pegawai)->update($updatePegawai);
+            }
         }
 
         $akun->load('pegawai');
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Data akun pengguna berhasil diperbarui.',
-            'data' => [
-                'id_akun' => $akun->id_akun,
-                'nama' => $akun->nama,
-                'nik' => $akun->nik,
-                'email' => $akun->email,
-                'role' => $akun->role,
-                'no_wa' => $akun->no_wa ?? $akun->nomor_whatsapp ?? $akun->no_hp ?? null,
-                'id_pegawai' => $akun->id_pegawai,
-                'pegawai' => $akun->pegawai,
-            ]
+            'message' => 'Data Akun Berhasil Diperbarui!',
+            'data' => $this->formatResponseAkun($akun)
         ], 200);
     }
 
@@ -294,7 +310,31 @@ class AkunController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Akun pengguna berhasil dihapus.'
+            'message' => 'Data Akun Berhasil Dihapus!'
         ], 200);
+    }
+
+    private function formatResponseAkun(Akun $akun): array
+    {
+        $profesi = $akun->profesi ?? ($akun->pegawai->profesi ?? '-');
+        $nama = $akun->nama ?? ($akun->pegawai->nama_pegawai ?? '-');
+
+        return [
+            'id_akun' => $akun->id_akun,
+            'nama' => $nama,
+            'nik' => $akun->nik,
+            'profesi' => $profesi,
+            'email' => $akun->email ?? null,
+            'role' => $akun->role,
+            'no_wa' => $akun->no_wa ?? $akun->nomor_whatsapp ?? $akun->no_hp ?? null,
+            'id_pegawai' => $akun->id_pegawai,
+            'pegawai' => $akun->pegawai ? [
+                'id_pegawai' => $akun->pegawai->id_pegawai,
+                'nama_pegawai' => $akun->pegawai->nama_pegawai,
+                'nip' => $akun->pegawai->nip,
+                'profesi' => $akun->pegawai->profesi,
+                'unit_kerja' => $akun->pegawai->unit_kerja,
+            ] : null,
+        ];
     }
 }

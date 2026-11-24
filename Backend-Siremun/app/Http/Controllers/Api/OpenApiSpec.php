@@ -936,12 +936,14 @@ class OpenApiSpec
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ["nama", "nik", "email", "password", "role"],
+                required: ["nama", "nik", "profesi", "email", "password", "role"],
                 properties: [
                     new OA\Property(property: "nama", type: "string", example: "dr. Ahmad Fauzi, Sp.PD"),
                     new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Penyakit Dalam"),
                     new OA\Property(property: "email", type: "string", example: "ahmad.fauzi@rsdkalisat.go.id"),
                     new OA\Property(property: "password", type: "string", example: "password123"),
+                    new OA\Property(property: "konfirmasi_password", type: "string", example: "password123"),
                     new OA\Property(property: "role", type: "string", example: "user"),
                     new OA\Property(property: "id_pegawai", type: "string", example: "PEG-006"),
                     new OA\Property(property: "no_wa", type: "string", example: "081234567890")
@@ -978,7 +980,7 @@ class OpenApiSpec
      */
     #[OA\Put(
         path: "/api/akun/{id_akun}",
-        summary: "Memperbarui data NIK, role, penautan pegawai, atau password akun (Super Admin)",
+        summary: "Memperbarui data NIK, profesi, role, penautan pegawai, atau password akun (Super Admin)",
         security: [["sanctum" => []]],
         tags: ["Manajemen Akun"],
         parameters: [
@@ -987,13 +989,17 @@ class OpenApiSpec
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
+                required: ["password_lama"],
                 properties: [
                     new OA\Property(property: "nama", type: "string", example: "dr. Ahmad Fauzi, Sp.PD"),
                     new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Penyakit Dalam"),
                     new OA\Property(property: "email", type: "string", example: "ahmad.fauzi@rsdkalisat.go.id"),
                     new OA\Property(property: "role", type: "string", example: "ketua_remunerasi"),
                     new OA\Property(property: "id_pegawai", type: "string", example: "PEG-002"),
-                    new OA\Property(property: "password", type: "string", example: "passwordbaru123"),
+                    new OA\Property(property: "password_lama", type: "string", example: "passwordlama123"),
+                    new OA\Property(property: "password_baru", type: "string", example: "passwordbaru123"),
+                    new OA\Property(property: "konfirmasi_password", type: "string", example: "passwordbaru123"),
                     new OA\Property(property: "no_wa", type: "string", example: "081234567890")
                 ]
             )
