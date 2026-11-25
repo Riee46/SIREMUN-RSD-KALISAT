@@ -24,13 +24,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/periode', [DashboardController::class, 'listPeriode']);
 
     Route::get('/remunerasi/riwayat-periode', [RemunerasiController::class, 'riwayatPeriodeUnified']);
+    Route::get('/remunerasi/riwayat-periode/detail/{id_periode}', [RemunerasiController::class, 'detailRiwayatPeriode']);
+    Route::get('/remunerasi/riwayat-periode/{id_periode}/download', [LaporanController::class, 'downloadSlipGaji']);
     Route::get('/remunerasi/riwayat-periode/{id_periode}', [RemunerasiController::class, 'detailRiwayatPeriode']);
     
     Route::get('/remunerasi/riwayat-saya', [RemunerasiController::class, 'riwayatSayaKhususUser']);
+    Route::get('/remunerasi/riwayat-saya/detail/{id_periode}', [RemunerasiController::class, 'detailRiwayatSayaKhususUser']);
+    Route::get('/remunerasi/riwayat-saya/{id_periode}/download', [LaporanController::class, 'downloadSlipGaji']);
     Route::get('/remunerasi/riwayat-saya/{id_periode}', [RemunerasiController::class, 'detailRiwayatSayaKhususUser']);
 
-    Route::get('/remunerasi/slip-gaji/{id_periode}', [LaporanController::class, 'slipGaji']);
+    Route::get('/remunerasi/slip-gaji/download/{id_periode}', [LaporanController::class, 'downloadSlipGaji']);
     Route::get('/remunerasi/slip-gaji/{id_periode}/download', [LaporanController::class, 'downloadSlipGaji']);
+    Route::get('/remunerasi/slip-gaji/{id_periode}/pdf', [LaporanController::class, 'downloadSlipGaji']);
+    Route::get('/remunerasi/slip-gaji/{id_periode}', [LaporanController::class, 'slipGaji']);
+    Route::get('/laporan/slip-gaji/{id_periode}/download', [LaporanController::class, 'downloadSlipGaji']);
+    Route::get('/laporan/slip-gaji/{id_periode}', [LaporanController::class, 'slipGaji']);
 
     Route::middleware('role:user')->prefix('user')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'userDashboard']);

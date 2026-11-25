@@ -208,12 +208,21 @@ class RemunerasiController extends Controller
         return $this->riwayatPeriodeUnified($request);
     }
 
+    public function riwayatSayaKhususUser(Request $request)
+    {
+        return $this->riwayatPeriodeUnified($request);
+    }
+
     public function riwayatPeriodeUnified(Request $request)
     {
         $akun = $request->user();
         $role = $akun->role ?? 'user';
         
         $idPegawai = $request->query('id_pegawai');
+
+        if (!$idPegawai && $request->filled('nik')) {
+            $idPegawai = Pegawai::where('nik', $request->query('nik'))->value('id_pegawai');
+        }
 
         if (!$idPegawai) {
             if ($role === 'user') {
@@ -341,6 +350,10 @@ class RemunerasiController extends Controller
 
         $idPegawai = $request->query('id_pegawai');
 
+        if (!$idPegawai && $request->filled('nik')) {
+            $idPegawai = Pegawai::where('nik', $request->query('nik'))->value('id_pegawai');
+        }
+
         if (!$idPegawai) {
             if ($role === 'user') {
                 $idPegawai = $akun->id_pegawai;
@@ -377,14 +390,24 @@ class RemunerasiController extends Controller
             ->first();
 
         if (!$remun) {
+            $remun = PerhitunganRemunerasi::with('periode')
+                ->where('id_pegawai', $idPegawai)
+                ->where('id_perhitungan', $id_periode)
+                ->where('status_perhitungan', 'terverifikasi')
+                ->first();
+        }
+
+        if (!$remun) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Rincian riwayat remunerasi tidak ditemukan atau belum diverifikasi.'
             ], 404);
         }
 
+        $resolvedIdPeriode = $remun->id_periode;
+
         $excelDetails = DB::table('import_remunerasi_details')
-            ->where('id_periode', $id_periode)
+            ->where('id_periode', $resolvedIdPeriode)
             ->where('id_pegawai', $idPegawai)
             ->get();
 
@@ -395,14 +418,15 @@ class RemunerasiController extends Controller
         $raberIcu = (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa');
         $raber = (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa');
 
-        $namaPeriode = $remun->periode->nama_periode ?? ('Periode #' . $id_periode);
+        $namaPeriode = $remun->periode->nama_periode ?? ('Periode #' . $resolvedIdPeriode);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Rincian riwayat remunerasi berhasil dimuat.',
             'data' => [
                 'header' => [
-                    'id_periode' => (int) $id_periode,
+                    'id_periode' => (int) $resolvedIdPeriode,
+                    'id_perhitungan' => (int) $remun->id_perhitungan,
                     'periode' => $namaPeriode,
                     'tenaga_medis' => $pegawai->nama_pegawai,
                     'profesi' => $pegawai->profesi,

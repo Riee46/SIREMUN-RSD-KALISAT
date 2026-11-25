@@ -8,9 +8,22 @@ use App\Models\PerhitunganRemunerasi;
 use App\Models\PeriodeRemunerasi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class LaporanController extends Controller
 {
+    /**
+     * Pastikan direktori kerja DomPDF tersedia agar tidak memicu error 500
+     */
+    private function ensureDompdfDirectories(): void
+    {
+        $fontDir = storage_path('fonts');
+        if (!is_dir($fontDir)) {
+            @mkdir($fontDir, 0775, true);
+        }
+    }
+
     /**
      * Query builder bersama untuk Laporan Remunerasi Terverifikasi
      */
@@ -68,7 +81,6 @@ class LaporanController extends Controller
             ->orderBy('id_periode', 'desc')
             ->get();
 
-        // Daftar opsi profesi yang tersedia pada data terverifikasi
         $profesiOptions = Pegawai::whereNotNull('profesi')
             ->where('profesi', '!=', '')
             ->distinct()
@@ -134,51 +146,61 @@ class LaporanController extends Controller
      */
     public function exportPdf(Request $request)
     {
-        $records = $this->buildLaporanQuery($request)
-            ->orderBy('id_periode', 'desc')
-            ->get();
+        try {
+            $this->ensureDompdfDirectories();
 
-        $user = $request->user();
-        $password = $request->query('password');
-        if (empty($password)) {
-            $password = $user->nik ?? 'SIREMUN2026';
-        }
+            $records = $this->buildLaporanQuery($request)
+                ->orderBy('id_periode', 'desc')
+                ->get();
 
-        $periodeLabel = 'Semua Periode';
-        if ($request->filled('id_periode')) {
-            $periodeObj = PeriodeRemunerasi::find($request->query('id_periode'));
-            if ($periodeObj) {
-                $periodeLabel = $periodeObj->nama_periode;
+            $user = $request->user();
+            $password = (string) ($request->query('password') ?: ($user->nik ?? 'SIREMUN2026'));
+
+            $periodeLabel = 'Semua Periode';
+            if ($request->filled('id_periode')) {
+                $periodeObj = PeriodeRemunerasi::find($request->query('id_periode'));
+                if ($periodeObj) {
+                    $periodeLabel = $periodeObj->nama_periode;
+                }
+            } elseif ($request->filled('bulan') || $request->filled('tahun')) {
+                $periodeLabel = trim(($request->query('bulan') ? 'Bulan ' . $request->query('bulan') . ' ' : '') . ($request->query('tahun') ?? ''));
             }
-        } elseif ($request->filled('bulan') || $request->filled('tahun')) {
-            $periodeLabel = trim(($request->query('bulan') ? 'Bulan ' . $request->query('bulan') . ' ' : '') . ($request->query('tahun') ?? ''));
+
+            $pdf = Pdf::loadView('pdf.laporan_remunerasi', [
+                'records' => $records,
+                'periodeLabel' => $periodeLabel,
+                'profesiFilter' => $request->query('profesi') ?? 'Semua Profesi',
+                'totalBruto' => (float) $records->sum('total_bruto'),
+                'totalPajak' => (float) $records->sum('total_pajak'),
+                'totalDiterima' => (float) $records->sum('total_diterima'),
+                'dicetakOleh' => $user->nama ?? ($user->pegawai->nama_pegawai ?? 'Administrator'),
+                'tanggalCetak' => now()->format('d-m-Y H:i'),
+            ])->setPaper('a4', 'landscape');
+
+            if ($password !== '') {
+                $pdf->setEncryption($password, $password, ['print', 'copy']);
+            }
+
+            $filename = 'Laporan_Remunerasi_RSD_Kalisat_' . now()->format('Ymd_His') . '.pdf';
+
+            return response($pdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'X-PDF-Password' => $password,
+                'Access-Control-Expose-Headers' => 'Content-Disposition, X-PDF-Password',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Gagal generate PDF Laporan Remunerasi: ' . $e->getMessage());
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal membuat dokumen PDF Laporan Remunerasi: ' . $e->getMessage(),
+            ], 500);
         }
-
-        $pdf = Pdf::loadView('pdf.laporan_remunerasi', [
-            'records' => $records,
-            'periodeLabel' => $periodeLabel,
-            'profesiFilter' => $request->query('profesi') ?? 'Semua Profesi',
-            'totalBruto' => (float) $records->sum('total_bruto'),
-            'totalPajak' => (float) $records->sum('total_pajak'),
-            'totalDiterima' => (float) $records->sum('total_diterima'),
-            'dicetakOleh' => $user->nama ?? ($user->pegawai->nama_pegawai ?? 'Administrator'),
-            'tanggalCetak' => now()->format('d-m-Y H:i'),
-        ])->setPaper('a4', 'landscape');
-
-        $pdf->setEncryption($password);
-
-        $filename = 'Laporan_Remunerasi_RSD_Kalisat_' . now()->format('Ymd_His') . '.pdf';
-
-        return response($pdf->output(), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            'X-PDF-Password' => $password,
-            'Access-Control-Expose-Headers' => 'X-PDF-Password, Content-Disposition',
-        ]);
     }
 
     /**
-     * Helper mengambil data slip gaji 1 pegawai pada periode tertentu
+     * Helper mengambil data slip gaji 1 pegawai pada periode atau id_perhitungan tertentu
      */
     private function resolveSlipGajiData(Request $request, $id_periode)
     {
@@ -195,20 +217,53 @@ class LaporanController extends Controller
                     $akun->save();
                 }
             }
+            if (empty($idPegawai) && !empty($akun->nip)) {
+                $pegawaiByNip = Pegawai::where('nip', $akun->nip)->first();
+                if ($pegawaiByNip) {
+                    $idPegawai = $pegawaiByNip->id_pegawai;
+                    $akun->id_pegawai = $idPegawai;
+                    $akun->save();
+                }
+            }
         } else {
-            $idPegawai = $request->query('id_pegawai') ?? $akun->id_pegawai;
+            $idPegawai = $request->query('id_pegawai');
+
+            if (empty($idPegawai) && $request->filled('nik')) {
+                $idPegawai = Pegawai::where('nik', $request->query('nik'))->value('id_pegawai');
+            }
+
+            // Jika Admin/Ketua memanggil berdasarkan id_perhitungan langsung tanpa query id_pegawai
+            if (empty($idPegawai)) {
+                $byPerhitungan = PerhitunganRemunerasi::where('id_perhitungan', $id_periode)
+                    ->where('status_perhitungan', 'terverifikasi')
+                    ->first();
+                if ($byPerhitungan) {
+                    $idPegawai = $byPerhitungan->id_pegawai;
+                }
+            }
+
+            if (empty($idPegawai)) {
+                $idPegawai = $akun->id_pegawai;
+            }
         }
 
-        if (!$idPegawai) {
+        if (empty($idPegawai)) {
             return [
                 'error' => response()->json([
                     'status' => 'error',
-                    'message' => 'Parameter id_pegawai wajib disertakan.'
+                    'message' => ($role === 'user')
+                        ? 'Akun Anda belum tertaut ke data tenaga medis.'
+                        : 'Parameter id_pegawai wajib disertakan.'
                 ], 422)
             ];
         }
 
-        $pegawai = Pegawai::find($idPegawai);
+        $pegawai = Pegawai::with('akun')
+            ->where('id_pegawai', $idPegawai)
+            ->orWhere('nik', $idPegawai)
+            ->orWhere('nip', $idPegawai)
+            ->first();
+
         if (!$pegawai) {
             return [
                 'error' => response()->json([
@@ -218,11 +273,20 @@ class LaporanController extends Controller
             ];
         }
 
+        // Cari berdasarkan id_periode terlebih dahulu, lalu fallback ke id_perhitungan
         $remun = PerhitunganRemunerasi::with('periode')
-            ->where('id_pegawai', $idPegawai)
+            ->where('id_pegawai', $pegawai->id_pegawai)
             ->where('id_periode', $id_periode)
             ->where('status_perhitungan', 'terverifikasi')
             ->first();
+
+        if (!$remun) {
+            $remun = PerhitunganRemunerasi::with('periode')
+                ->where('id_pegawai', $pegawai->id_pegawai)
+                ->where('id_perhitungan', $id_periode)
+                ->where('status_perhitungan', 'terverifikasi')
+                ->first();
+        }
 
         if (!$remun) {
             return [
@@ -233,9 +297,15 @@ class LaporanController extends Controller
             ];
         }
 
+        $excelDetails = DB::table('import_remunerasi_details')
+            ->where('id_periode', $remun->id_periode)
+            ->where('id_pegawai', $pegawai->id_pegawai)
+            ->get();
+
         return [
             'pegawai' => $pegawai,
             'remun' => $remun,
+            'excelDetails' => $excelDetails,
         ];
     }
 
@@ -252,6 +322,7 @@ class LaporanController extends Controller
 
         $pegawai = $resolved['pegawai'];
         $remun = $resolved['remun'];
+        $excelDetails = $resolved['excelDetails'];
 
         return response()->json([
             'status' => 'success',
@@ -260,7 +331,7 @@ class LaporanController extends Controller
                 'id_perhitungan' => $remun->id_perhitungan,
                 'periode' => [
                     'id_periode' => $remun->id_periode,
-                    'nama_periode' => $remun->periode->nama_periode ?? ('Periode #' . $id_periode),
+                    'nama_periode' => $remun->periode->nama_periode ?? ('Periode #' . $remun->id_periode),
                     'tanggal_mulai' => $remun->periode->tanggal_mulai ?? null,
                     'tanggal_selesai' => $remun->periode->tanggal_selesai ?? null,
                 ],
@@ -272,6 +343,15 @@ class LaporanController extends Controller
                     'profesi' => $pegawai->profesi,
                     'jabatan' => $pegawai->jabatan,
                     'unit_kerja' => $pegawai->unit_kerja,
+                ],
+                'data_excel' => [
+                    'rj_umum' => (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa'),
+                    'ri_umum' => (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa'),
+                    'ri_bpjs' => (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa'),
+                    'rj_bpjs' => (float) $excelDetails->where('kategori', 'rj_bpjs')->sum('nominal_jasa'),
+                    'raber_icu' => (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa'),
+                    'raber' => (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa'),
+                    'operasi_ok' => (float) max(0, ($remun->jasa_operasi ?? 0) - ($remun->jasa_operasi_mata ?? 0)),
                 ],
                 'komponen_pendapatan' => [
                     'jasa_rajal' => (float) ($remun->jasa_rajal ?? 0),
@@ -316,30 +396,45 @@ class LaporanController extends Controller
             return $resolved['error'];
         }
 
-        $pegawai = $resolved['pegawai'];
-        $remun = $resolved['remun'];
-        $akunPegawai = $pegawai->akun;
+        try {
+            $this->ensureDompdfDirectories();
 
-        $password = $request->query('password')
-            ?: ($pegawai->nik ?? $akunPegawai?->nik ?? 'SIREMUN2026');
+            $pegawai = $resolved['pegawai'];
+            $remun = $resolved['remun'];
+            $excelDetails = $resolved['excelDetails'];
+            $akunPegawai = $pegawai->akun;
 
-        $pdf = Pdf::loadView('pdf.slip_gaji', [
-            'pegawai' => $pegawai,
-            'remun' => $remun,
-            'namaPeriode' => $remun->periode->nama_periode ?? ('Periode #' . $id_periode),
-            'tanggalCetak' => now()->format('d-m-Y H:i'),
-        ])->setPaper('a4', 'portrait');
+            $password = (string) ($request->query('password')
+                ?: ($pegawai->nik ?: ($akunPegawai?->nik ?: 'SIREMUN2026')));
 
-        $pdf->setEncryption($password);
+            $pdf = Pdf::loadView('pdf.slip_gaji', [
+                'pegawai' => $pegawai,
+                'remun' => $remun,
+                'excelDetails' => $excelDetails,
+                'namaPeriode' => $remun->periode->nama_periode ?? ('Periode #' . $remun->id_periode),
+                'tanggalCetak' => now()->format('d-m-Y H:i'),
+            ])->setPaper('a4', 'portrait');
 
-        $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $pegawai->nama_pegawai ?? $pegawai->id_pegawai);
-        $filename = 'Slip_Gaji_' . $safeName . '_Periode_' . $id_periode . '.pdf';
+            if ($password !== '') {
+                $pdf->setEncryption($password, $password, ['print', 'copy']);
+            }
 
-        return response($pdf->output(), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            'X-PDF-Password' => $password,
-            'Access-Control-Expose-Headers' => 'X-PDF-Password, Content-Disposition',
-        ]);
+            $safeName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $pegawai->nama_pegawai ?? $pegawai->id_pegawai);
+            $filename = 'Slip_Gaji_' . $safeName . '_Periode_' . $remun->id_periode . '.pdf';
+
+            return response($pdf->output(), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'X-PDF-Password' => $password,
+                'Access-Control-Expose-Headers' => 'Content-Disposition, X-PDF-Password',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Gagal generate PDF Slip Gaji: ' . $e->getMessage());
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal mengunduh Slip Gaji PDF: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }
