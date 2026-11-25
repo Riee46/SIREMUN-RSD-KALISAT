@@ -26,7 +26,7 @@ const DetailRiwayatTenagaMedis = () => {
       setErrorMsg('')
 
       try {
-        const res = await remunerasiService.getRincianRiwayat(id_periode)
+        const res = await remunerasiService.getRincianRiwayatSayaKhususUser(id_periode)
         
         if (res && (res.header || res.data_excel)) {
           setDetailData(res)

@@ -24,13 +24,16 @@ const RiwayatRemunerasi = ({ pegawai, onBack, onRincian }: RiwayatRemunerasiProp
 
   useEffect(() => {
     const fetchRiwayat = async () => {
-      const targetId = pegawai?.id_pegawai;
-
       setIsLoading(true)
       setErrorMsg('')
       
       try {
-        const res: any = await remunerasiService.getRiwayatPeriode(targetId)
+        let res;
+        if (pegawai?.id_pegawai) {
+          res = await remunerasiService.getRiwayatPeriode({ id_pegawai: pegawai.id_pegawai });
+        } else {
+          res = await remunerasiService.getRiwayatSayaKhususUser();
+        }
         
         const payload = res?.data ?? res;
         const tahunList = Array.isArray(payload?.daftar_tahun) ? payload.daftar_tahun : []

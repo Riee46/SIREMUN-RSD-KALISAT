@@ -35,7 +35,8 @@ const DetailRiwayat = ({ pegawai, onBack }: { pegawai?: any, onBack?: () => void
       setErrorMsg('')
 
       try {
-        const res = await remunerasiService.getRincianRiwayat(parsedIdPeriode, rawIdPegawai)
+        // PERBAIKAN: Gunakan object params untuk parameter kedua
+        const res = await remunerasiService.getRincianRiwayat(parsedIdPeriode, { id_pegawai: rawIdPegawai })
         
         if (res && (res.header || res.data_excel)) {
           setDetailData(res)

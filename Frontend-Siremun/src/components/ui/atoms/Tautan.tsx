@@ -7,11 +7,12 @@ interface tautanProps {
     weightFont?: string;
     textSize?: string;
     classname?: string;
+    onClick?: () => void;
 }
 
-const Tautan = ({namaTautan, linkTautan, weightFont, textSize, classname}: tautanProps) => {
+const Tautan = ({namaTautan, linkTautan, weightFont, textSize, classname, onClick}: tautanProps) => {
   return (
-    <NavLink to={linkTautan || ""} className={`text-[#17633E] font-${weightFont} ${textSize} cursor-pointer ${classname}`}>{namaTautan}</NavLink>
+    <NavLink to={linkTautan || ""} className={`text-[#17633E] font-${weightFont} ${textSize} cursor-pointer ${classname}`} onClick={onClick}>{namaTautan}</NavLink>
   )
 }
 

@@ -58,13 +58,13 @@ const CardUbahAkun = () => {
         const data = response.data
         setFormData(prev => ({
           ...prev,
-          nama: data.nama,
-          email: data.email,
-          nip: data.pegawai.nip,
-          nik: data.nik,
-          profesi: data.pegawai.profesi, 
-          role: data.role,
-          no_wa: data.no_wa,
+          nama: data.nama || '',
+          email: data.email || '',
+          nip: data.pegawai?.nip || '',       // <-- Perbaikan (Optional Chaining)
+          nik: data.nik || '',
+          profesi: data.pegawai?.profesi || '', // <-- Perbaikan (Optional Chaining)
+          role: data.role || '',
+          no_wa: data.no_wa || '',
         }))
       } catch (error) {
         console.error("Gagal mengambil data akun", error)

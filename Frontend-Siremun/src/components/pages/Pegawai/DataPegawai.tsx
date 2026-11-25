@@ -8,9 +8,10 @@ import { pegawaiService, type PegawaiItem } from '../../../services/PegawaiServi
 
 interface DataPegawaiProps {
   onDetailClick: (pegawai: PegawaiItem) => void;
+  onRiwayatClick: (pegawai: PegawaiItem) => void;
 }
 
-const DataPegawai = ({ onDetailClick }: DataPegawaiProps) => {
+const DataPegawai = ({ onDetailClick, onRiwayatClick }: DataPegawaiProps) => {
   const [pegawaiList, setPegawaiList] = useState<PegawaiItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -142,7 +143,7 @@ const DataPegawai = ({ onDetailClick }: DataPegawaiProps) => {
                     <span className='font-inter text-[#475569] text-[13px]'>{item.profesi}</span>
                     <div className='flex justify-center gap-2'>
                       <Button type="button" onClick={() => onDetailClick(item)} namaBtn='Detail' classname='!w-auto px-3 !h-7 !py-0 text-[11px]' bg='bg-[#5C8E9C]'/>
-                      <Button type="button" namaBtn='Riwayat Remunerasi' classname='!w-auto px-3 !h-7 !py-0 text-[11px]' bg='bg-[#B96791]'/>
+                      <Button type="button" onClick={() => onRiwayatClick(item)} namaBtn='Riwayat Remunerasi' classname='!w-auto px-3 !h-7 !py-0 text-[11px]' bg='bg-[#B96791]'/>
                     </div>
                   </div>
                 </div>

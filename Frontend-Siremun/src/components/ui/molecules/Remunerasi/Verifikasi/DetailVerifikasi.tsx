@@ -5,6 +5,7 @@ import { Icon } from '@iconify/react';
 import Label from '../../../atoms/Label';
 import { DataRemunerasi } from '../../../../../services/RemunerasiService';
 import { useAuth } from '../../../../../contexts/AuthContext';
+import KonfirmasiVerifikasiRemun from '../../Popup/KonfirmasiVerifikasiRemun';
 
 interface DetailVerifikasiProps {
     onCancel: () => void;
@@ -20,9 +21,11 @@ interface DetailVerifikasiProps {
 const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, idPeriode, onReset, onSuccess, onVerif }: DetailVerifikasiProps) => {
   const [isSuccess, setIsSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false) // State untuk modal
   const dummyHandleChange = () => {}
 
   const { user } = useAuth()
+  const roleNormal = (user?.role || '').toLowerCase().trim()
   
   const dokterTerpilih = dataDokter?.[0] || dataDokter?.find((dokter) => dokter.id === selectedDokterId || dokter.id_pegawai === selectedDokterId)
 
@@ -55,16 +58,34 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
 
       await DataRemunerasi.simpanPerhitungan(payload)
       setIsSuccess(true)
+      
+      // Tutup modal setelah sukses
+      setIsConfirmOpen(false) 
+      
       if (onSuccess) onSuccess()
     } catch (error) {
       console.error("Gagal menyimpan perhitungan", error)
-      alert("Gagal mengajukan verifikasi. Silakan coba lagi.")
+      alert("Gagal memproses. Silakan coba lagi.")
     } finally {
       setIsLoading(false)
     }
   }
 
-  // Ambil status untuk dikirim ke CardInputManual
+  // Fungsi saat tombol di CardInputManual diklik
+  const handleVerifClick = () => {
+    setIsConfirmOpen(true);
+  }
+
+  // Fungsi saat tombol di dalam Modal diklik (Konfirmasi)
+  const handleConfirmAction = () => {
+    if (onVerif) {
+      onVerif(); // Panggil fungsi dari parent (handleKetuaVerifikasi / handleAjukanVerifikasi)
+      setIsConfirmOpen(false); // Tutup modal
+    } else {
+      handleSimpan(); // Fallback jika tidak ada fungsi dari parent
+    }
+  }
+
   const statusDokter = String(dokterTerpilih?.status_verifikasi || dokterTerpilih?.status || '').toLowerCase().trim()
 
   return (
@@ -74,27 +95,31 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
         <div className='bg-[#16B5A8]/5 p-4 mt-5 rounded-xl'>
           <div className='font-jakarta flex gap-4 items-center'>
             <Icon icon={'octicon:verified-24'} className='text-[#16B5A8]'/>
-            <Label namaLabel='Hasil Perhitungan Remunerasi Berhasil Diajukan Untuk Verifikasi' classname='text-[#16B5A8] font-bold text-[14px]'/>
+            <Label namaLabel='Proses Berhasil' classname='text-[#16B5A8] font-bold text-[14px]'/>
           </div>
-          <Label namaLabel='Menunggu di verifikasi oleh ketua remunerasi' classname='text-[#0F766E] text-[13px] mx-8'/>
+          <Label namaLabel={roleNormal === 'ketua_remunerasi' ? 'Remunerasi telah diverifikasi.' : 'Menunggu di verifikasi oleh ketua remunerasi'} classname='text-[#0F766E] text-[13px] mx-8'/>
         </div>
       )}
 
-      {/* 
-        PERBAIKAN UTAMA: 
-        Ubah isReadOnly menjadi false agar tombol di dalam CardInputManual muncul.
-        Kirim onVerifikasi={handleSimpan} dan onReset={onReset}.
-      */}
       <CardInputManual 
         form={formManual} 
         handleChange={dummyHandleChange} 
-        isReadOnly={false} 
+        isReadOnly={true} 
         dataDokter={dokterTerpilih ? [dokterTerpilih] : []} 
         onCancel={onCancel} 
         onReset={onReset}
-        onVerifikasi={onVerif} 
+        onVerifikasi={handleVerifClick} // <--- Panggil fungsi buka modal
         statusVerifikasi={statusDokter}
         isActionLoading={isLoading}
+        showActionButtons={true}
+      />
+
+      <KonfirmasiVerifikasiRemun 
+        isOpen={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={handleConfirmAction}
+        role={roleNormal}
+        isLoading={isLoading}
       />
     </div>
   )

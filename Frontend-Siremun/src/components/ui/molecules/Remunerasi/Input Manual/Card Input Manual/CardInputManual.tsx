@@ -17,12 +17,14 @@ interface CardInputManualProps {
   onVerifikasi?: () => void;
   isActionLoading?: boolean;
   onReset?: () => void;
+  showActionButtons?: boolean;
 }
 
 const CardInputManual = ({
   onCancel, onCalculate, onClick, form, handleChange,
   isReadOnly = false, dataDokter, statusVerifikasi,
-  catatanPenyesuaian, onVerifikasi, isActionLoading, onReset
+  catatanPenyesuaian, onVerifikasi, isActionLoading, onReset,
+  showActionButtons = true
 }: CardInputManualProps) => {
   const formatRp = (angka: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka)
   const num = (val: string) => Number(val || 0)
@@ -35,24 +37,16 @@ const CardInputManual = ({
 
   const { user } = useAuth()
 
-  const dataExcel = ['RJ Umum', 'RI Umum', 'RI BPJS', 'RJ BPJS', 'Raber ICU', 'Raber']
+  const dataExcel = ['RJ Umum', 'RI Umum', 'RI BPJS', 'RJ BPJS', 'Raber']
   const dataManual = ['IGD', 'Anestesi', 'ERACS', 'Radiologi X-Ray', 'Radiologi USG', 'Patologi Klinik', 'Ekokardiografi', 'Operasi Mata', 'Operasi', 'Pengurangan Jasa Pelayanan']
-  const excelKeys = ['rjUmum', 'riUmum', 'riBpjs', 'rjBpjs', 'raberIcu', 'raber']
+  const excelKeys = ['rjUmum', 'riUmum', 'riBpjs', 'rjBpjs', 'raber']
 
   const roleNormal = (user?.role || '').toLowerCase().trim()
   const isKetua = roleNormal === 'ketua_remunerasi'
   const isSuperAdmin = roleNormal === 'super_admin'
 
-  // ==========================================
-  // LOGIKA STATUS VERIFIKASI (ANTI GAGAL)
-  // ==========================================
-  // 1. Ubah ke string, huruf kecil semua, dan buang spasi di ujung
   const statusClean = String(statusVerifikasi || '').toLowerCase().trim();
-  
-  // 2. Cek apakah mengandung kata kunci terverifikasi
   const isTerverifikasi = statusClean.includes('terverifikasi') || statusClean.includes('verified') || statusClean.includes('disetujui');
-  
-  // 3. Cek status menunggu
   const isMenungguVerifikasi = statusClean.includes('menunggu') || statusClean.includes('perubahan');
 
   return (
@@ -60,7 +54,7 @@ const CardInputManual = ({
       {!isReadOnly && (
         <div className='flex justify-between mt-5'>
           <Button namaBtn='Kembali' icon='akar-icons:arrow-left' classname='!w-auto px-6 border' bg='bg-white' textColor='text-[#0F766E]' type='button' onClick={onCancel} />
-          {!isKetua && !isTerverifikasi && (
+          {!isKetua && !isTerverifikasi && !isMenungguVerifikasi && (
             <div>
               <Button namaBtn='Hitung Remunerasi' icon='andrsrxn:calculator' bg='bg-white' textColor='text-[#0F766E]' classname='border !w-auto px-6' type='button' onClick={onCalculate} />
             </div>
@@ -84,7 +78,7 @@ const CardInputManual = ({
       )}
 
       <div className='w-full overflow-x-auto bg-white rounded-t-xl border border-[#E2E8F0] mt-5'>
-        <div className='min-w-[2800px] relative'>
+        <div className='min-w-[2500px] relative'>
           <div className='flex border-b border-[#E2E8F0]'>
             <div className='w-[15%] bg-white px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#475569]'>IDENTITAS DOKTER · READ ONLY</span></div>
             <div className='w-[25%] bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#2563EB]'>DATA EXCEL · READ ONLY</span></div>
@@ -250,9 +244,9 @@ const CardInputManual = ({
         </div>
       </div>
 
-      {!isSuperAdmin && (
+      {showActionButtons && (
         <div className='flex items-end justify-end mt-5 gap-3'>
-          {isTerverifikasi ? (
+          {isTerverifikasi && (
             <Button
               namaBtn='Terverifikasi'
               bg='!bg-[#CBD5E1]'
@@ -261,7 +255,9 @@ const CardInputManual = ({
               icon='akar-icons:check'
               disabled
             />
-          ) : isKetua && isMenungguVerifikasi ? (
+          )}
+
+          {!isTerverifikasi && isMenungguVerifikasi && isKetua && (
             <>
               <Button
                 namaBtn='Reset'
@@ -282,7 +278,9 @@ const CardInputManual = ({
                 disabled={isActionLoading}
               />
             </>
-          ) : (
+          )}
+
+          {!isTerverifikasi && !isMenungguVerifikasi && (
             <>
               <Button
                 namaBtn='Reset'
@@ -294,11 +292,12 @@ const CardInputManual = ({
                 disabled={isActionLoading}
               />
               <Button
-                namaBtn={isActionLoading ? 'Memproses...' : 'Verifikasi'}
+                namaBtn={isActionLoading ? 'Memproses...' : (isSuperAdmin ? 'Ajukan Verifikasi' : 'Verifikasi')}
                 bg='bg-[#16B5A8]'
                 classname='border border-[#16B5A8]'
                 textColor='text-white'
-                icon='akar-icons:send'
+                icon={isSuperAdmin ? 'akar-icons:send' : 'akar-icons:check'}
+                onClick={onVerifikasi}
                 disabled={isActionLoading}
               />
             </>

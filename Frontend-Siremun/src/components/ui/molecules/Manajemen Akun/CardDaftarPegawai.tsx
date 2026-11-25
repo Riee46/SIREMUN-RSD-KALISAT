@@ -61,13 +61,18 @@ const CardDaftarPegawai = ({ data, isLoading, searchQuery, setSearchQuery, onSea
                     data.map((item, index) => (
                         <div key={item.id_akun} className='border-x border-b border-gray-200 grid grid-cols-[50px_2fr_1.5fr_1.5fr_1.5fr] gap-4 items-center px-6 py-3 hover:bg-gray-50'>
                             <span className='font-inter text-[13px] text-[#64748B]'>{index + 1}</span>
-                            <span className='font-inter text-[#1E293B] font-semibold text-[13px]'>{item.pegawai.nama_pegawai}</span>
+                            
+                            {/* PERBAIKAN: Gunakan optional chaining (?) */}
+                            <span className='font-inter text-[#1E293B] font-semibold text-[13px]'>
+                                {item.pegawai?.nama_pegawai || item.nama || '-'}
+                            </span>
+                            
                             <span className='font-inter font-medium text-[#1E293B] text-[13px]'>{item.nik}</span>
                             <span className='font-inter text-[#475569] text-[13px] capitalize'>
                                 {item.role === 'super_admin' ? 'Super Admin' : item.role === 'ketua_remunerasi' ? 'Ketua Remunerasi' : 'Tenaga Medis'}
                             </span>
                             <div className='flex justify-center gap-2'>
-                                <Button type="button" namaBtn='Detail' classname='!w-auto px-3 !h-7 !py-0 text-[11px]' bg='bg-[#5C8E9C]' onClick={() => navigate(`/Manajemen-akun/detail/${item.id_akun}`)}/>
+                                <Button type="button" namaBtn='Detail' classname='!w-auto px-3 !h-7 !py-0 text-[11px]' bg='bg-[#5C8E9C]' onClick={() => navigate(`/Manajemen-Akun/detail/${item.id_akun}`)}/>
                             </div>
                         </div>
                     ))

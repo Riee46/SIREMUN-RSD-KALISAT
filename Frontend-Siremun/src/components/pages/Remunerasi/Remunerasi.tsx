@@ -116,12 +116,35 @@ const Remunerasi = () => {
     }
   };
 
+  const handleAjukanVerifikasi = async () => {
+    const id = selectedDokterId || selectedDokterData?.id_pegawai || selectedDokterData?.id;
+    if (!id) return;
+
+    setIsActionLoading(true);
+    setErrorMsg('');
+
+    try {
+      await DataRemunerasi.ajukanVerifikasi(String(id), idPeriode);
+      
+      setSuccessActionMsg("Pengajuan verifikasi berhasil dikirim ke Ketua Remunerasi!");
+      
+      await fetchStatusVerifikasi(idPeriode);
+      
+      setTimeout(() => {
+        setSuccessActionMsg('');
+        changeStep(8);
+      }, 1500);
+      
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.message || "Gagal mengajukan verifikasi.");
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
   const handleKetuaVerifikasi = async () => {
     const id = selectedDokterId || selectedDokterData?.id_pegawai || selectedDokterData?.id;
     if (!id) return;
-    if (!window.confirm("Setujui dan verifikasi remunerasi untuk tenaga medis ini?")) {
-      return;
-    }
     setIsActionLoading(true);
     setErrorMsg('');
     try {
@@ -383,15 +406,18 @@ const Remunerasi = () => {
 
         {step === 6 && (
           <div className='mt-5'>
-            {/* <RemunerasiStep currentStep={currentStep} steps={stepsArray} /> */}
             <DetailVerifikasi 
               formManual={formManual} 
               dataDokter={selectedDokterData ? [selectedDokterData] : []} 
               selectedDokterId={selectedDokterId || 0} 
               idPeriode={idPeriode}
-              onCancel={() => changeStep(8)} 
+              // onCancel={() => changeStep(8)}
+              onCancel={() => {
+                if (user?.role === 'ketua_remunerasi') changeStep(8)
+                  else changeStep(5)
+              }}
               onReset={() => changeStep(7)}
-              onVerif={handleKetuaVerifikasi}
+              onVerif={user?.role === 'ketua_remunerasi' ? handleKetuaVerifikasi : handleAjukanVerifikasi}
               onSuccess={() => {
                 fetchStatusVerifikasi(idPeriode)
                 changeStep(8)

@@ -1,4 +1,4 @@
-import React, { Children, lazy } from 'react'
+import React, { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
 import { PublicRoute, ProtectedRoute } from './ProtectedRoute'
 import HalFormLogin from '../components/pages/Form Login/HalFormLogin';
@@ -10,8 +10,13 @@ import DashboardIndex from '../components/layouts/DashboardLayout/DashboardIndex
 import Riwayat from '../components/pages/Riwayat/Riwayat';
 import Laporan from '../components/pages/Laporan/Laporan';
 import Pegawai from '../components/pages/Pegawai/Pegawai';
-import DetailPegawai from '../components/pages/Pegawai/DetailPegawai';
 import Remunerasi from '../components/pages/Remunerasi/Remunerasi';
+import RiwayatTenagaMedis from '../components/pages/Riwayat Remunerasi/User/RiwayatTenagaMedis';
+import DetailRiwayatTenagaMedis from '../components/pages/Riwayat Remunerasi/User/DetailRiwayatTenagaMEdis';
+import ManajemenAkun from '../components/pages/Manajemen Akun/ManajemenAkun';
+import DetailAkun from '../components/pages/Manajemen Akun/DetailAkun';
+import UbahAkun from '../components/pages/Manajemen Akun/UbahAkun';
+import TambahAkun from '../components/pages/Manajemen Akun/TambahAkun';
 
 const Login = lazy(() => import('../components/pages/Form Login/HalFormLogin'))
 
@@ -50,6 +55,34 @@ const routes: RouteObject[] = [
                     {
                         path:"Remunerasi/:step",
                         element:<Remunerasi/>
+                    },
+                    {
+                        path:"Pegawai/:step/:substep?",
+                        element:<Pegawai/>
+                    },
+                    {
+                        path:"riwayat-remunerasi",
+                        element:<RiwayatTenagaMedis/>
+                    },
+                    {
+                        path:"riwayat-remunerasi/detail/:id_periode",
+                        element:<DetailRiwayatTenagaMedis/>
+                    },
+                    {
+                        path:"Manajemen-akun",
+                        element:<ManajemenAkun/>
+                    },
+                    {
+                        path:"Manajemen-akun/detail/:id_akun",
+                        element:<DetailAkun/>
+                    },
+                    {
+                        path:"Ubah-akun/:id_akun",
+                        element:<UbahAkun/>
+                    },
+                    {
+                        path:"Tambah-akun",
+                        element:<TambahAkun/>
                     }
                 ]
             }

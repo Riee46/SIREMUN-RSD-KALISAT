@@ -9,7 +9,7 @@ interface UploadExcelProps {
   idPeriode?: number;
 }
 
-const UploadExcel = ({onImportSuccess, idPeriode}: UploadExcelProps) => {
+const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [isDragOver, setIsDragOver] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -45,7 +45,21 @@ const UploadExcel = ({onImportSuccess, idPeriode}: UploadExcelProps) => {
       onImportSuccess(selectedFiles) 
     } catch (error: any) {
       console.error("Error upload:", error)
-      setErrorMsg(error.response?.data?.message || 'Gagal mengimport file ke server. Coba lagi.')
+    
+      let errorMessage = 'Gagal mengimport file. Pastikan format Excel sesuai.';
+      
+      if (error.response) {
+        if (error.response.data?.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.response.data?.errors) {
+          const firstErrorKey = Object.keys(error.response.data.errors)[0];
+          errorMessage = error.response.data.errors[firstErrorKey][0];
+        }
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      setErrorMsg(errorMessage);
     } finally {
       setIsLoading(false)
     }

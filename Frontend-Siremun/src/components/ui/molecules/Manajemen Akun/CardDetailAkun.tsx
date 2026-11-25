@@ -91,15 +91,15 @@ const CardDetailAkun = () => {
                         <div className='grid grid-cols-2 grid-rows-2 gap-4 mt-5 border-b pb-5 border-[#E2E8F0]'>
                             <div className='space-y-1'>
                                 <Label namaLabel='Nama' classname='text-[12px] text-[#64748B]'/>
-                                <Label namaLabel={akun?.pegawai.nama_pegawai} classname='font-medium text-[#1E293B] text-[14px]'/>
+                                <Label namaLabel={akun?.pegawai?.nama_pegawai || akun?.nama || '-'} classname='font-medium text-[#1E293B] text-[14px]'/>
                             </div>
                             <div className='space-y-1'>
                                 <Label namaLabel='NIP' classname='text-[12px] text-[#64748B]'/>
-                                <Label namaLabel={akun?.pegawai.nip} classname='font-medium text-[#1E293B] text-[14px]'/>
+                                <Label namaLabel={akun?.pegawai?.nip || '-'} classname='font-medium text-[#1E293B] text-[14px]'/>
                             </div>
                             <div className='space-y-1'>
                                 <Label namaLabel='Profesi' classname='text-[12px] text-[#64748B]'/>
-                                <Label namaLabel={akun?.pegawai.profesi} classname='font-medium text-[#1E293B] text-[14px]'/>
+                                <Label namaLabel={akun?.pegawai?.profesi || '-'} classname='font-medium text-[#1E293B] text-[14px]'/>
                             </div>
                             <div className='space-y-1'>
                                 <Label namaLabel='Role Akun' classname='text-[12px] text-[#64748B]'/>
@@ -112,7 +112,7 @@ const CardDetailAkun = () => {
                         <div className='grid grid-cols-2 grid-rows-1 gap-4 mt-5 border-b pb-5 border-[#E2E8F0]'>
                             <div className='space-y-1'>
                                 <Label namaLabel='Email' classname='text-[12px] text-[#64748B]'/>
-                                <Label namaLabel={akun.email} classname='font-medium text-[#1E293B] text-[14px]'/>
+                                <Label namaLabel={akun?.email} classname='font-medium text-[#1E293B] text-[14px]'/>
                             </div>
                             <div className='space-y-1'>
                                 <Label namaLabel='Nomor WhatsApp' classname='text-[12px] text-[#64748B]'/>
