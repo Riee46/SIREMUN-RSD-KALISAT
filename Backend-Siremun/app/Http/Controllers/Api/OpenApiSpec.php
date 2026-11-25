@@ -940,13 +940,14 @@ class OpenApiSpec
                 properties: [
                     new OA\Property(property: "nama", type: "string", example: "dr. Ahmad Fauzi, Sp.PD"),
                     new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "nip", type: "string", nullable: true, example: "198501152010011001"),
                     new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Penyakit Dalam"),
                     new OA\Property(property: "email", type: "string", example: "ahmad.fauzi@rsdkalisat.go.id"),
-                    new OA\Property(property: "password", type: "string", example: "password123"),
-                    new OA\Property(property: "konfirmasi_password", type: "string", example: "password123"),
+                    new OA\Property(property: "password", type: "string", example: "Password123"),
+                    new OA\Property(property: "konfirmasi_password", type: "string", example: "Password123"),
                     new OA\Property(property: "role", type: "string", example: "user"),
                     new OA\Property(property: "id_pegawai", type: "string", example: "PEG-006"),
-                    new OA\Property(property: "no_wa", type: "string", example: "081234567890")
+                    new OA\Property(property: "nomor_whatsapp", type: "string", example: "081234567890")
                 ]
             )
         ),
@@ -993,14 +994,15 @@ class OpenApiSpec
                 properties: [
                     new OA\Property(property: "nama", type: "string", example: "dr. Ahmad Fauzi, Sp.PD"),
                     new OA\Property(property: "nik", type: "string", example: "3509211205950006"),
+                    new OA\Property(property: "nip", type: "string", nullable: true, example: "198501152010011001"),
                     new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Penyakit Dalam"),
                     new OA\Property(property: "email", type: "string", example: "ahmad.fauzi@rsdkalisat.go.id"),
                     new OA\Property(property: "role", type: "string", example: "ketua_remunerasi"),
                     new OA\Property(property: "id_pegawai", type: "string", example: "PEG-002"),
-                    new OA\Property(property: "password_lama", type: "string", example: "passwordlama123"),
-                    new OA\Property(property: "password_baru", type: "string", example: "passwordbaru123"),
-                    new OA\Property(property: "konfirmasi_password", type: "string", example: "passwordbaru123"),
-                    new OA\Property(property: "no_wa", type: "string", example: "081234567890")
+                    new OA\Property(property: "password_lama", type: "string", example: "PasswordLama123"),
+                    new OA\Property(property: "password_baru", type: "string", example: "PasswordBaru123"),
+                    new OA\Property(property: "konfirmasi_password", type: "string", example: "PasswordBaru123"),
+                    new OA\Property(property: "nomor_whatsapp", type: "string", example: "081234567890")
                 ]
             )
         ),
@@ -1028,4 +1030,250 @@ class OpenApiSpec
         ]
     )]
     public function akunDestroy() {}
+
+    /**
+     * ======================================================================
+     * SPRINT 3: LAPORAN REMUNERASI, SLIP GAJI, PENGIRIMAN WA, PERIODE, PEGAWAI
+     * ======================================================================
+     */
+
+    #[OA\Get(
+        path: "/api/laporan/remunerasi",
+        summary: "Menampilkan ringkasan & rincian laporan remunerasi terverifikasi",
+        security: [["sanctum" => []]],
+        tags: ["Laporan & Slip Gaji"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
+            new OA\Parameter(name: "tahun", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 2026)),
+            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 9)),
+            new OA\Parameter(name: "profesi", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Dokter Spesialis")),
+            new OA\Parameter(name: "search", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Budi"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Laporan remunerasi berhasil dimuat")
+        ]
+    )]
+    public function laporanRemunerasi() {}
+
+    #[OA\Get(
+        path: "/api/laporan/remunerasi/export-pdf",
+        summary: "Mengunduh laporan resmi RSD Kalisat dalam format PDF terproteksi password",
+        security: [["sanctum" => []]],
+        tags: ["Laporan & Slip Gaji"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
+            new OA\Parameter(name: "tahun", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 2026)),
+            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 9)),
+            new OA\Parameter(name: "profesi", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Dokter Spesialis")),
+            new OA\Parameter(name: "password", in: "query", required: false, schema: new OA\Schema(type: "string", example: "SIREMUN2026"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "File PDF terproteksi password (header X-PDF-Password)")
+        ]
+    )]
+    public function laporanExportPdf() {}
+
+    #[OA\Get(
+        path: "/api/remunerasi/slip-gaji/{id_periode}",
+        summary: "Menampilkan rincian slip gaji terverifikasi untuk periode tertentu (UC26)",
+        security: [["sanctum" => []]],
+        tags: ["Laporan & Slip Gaji"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 3)),
+            new OA\Parameter(name: "id_pegawai", in: "query", required: false, description: "Opsional untuk Super Admin / Ketua Remunerasi", schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Data slip gaji berhasil dimuat"),
+            new OA\Response(response: 404, description: "Slip gaji tidak ditemukan atau belum terverifikasi")
+        ]
+    )]
+    public function slipGaji() {}
+
+    #[OA\Get(
+        path: "/api/remunerasi/slip-gaji/{id_periode}/download",
+        summary: "Mengunduh slip gaji PDF terproteksi password NIK pegawai (UC27)",
+        security: [["sanctum" => []]],
+        tags: ["Laporan & Slip Gaji"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 3)),
+            new OA\Parameter(name: "id_pegawai", in: "query", required: false, schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "File PDF slip gaji terproteksi password")
+        ]
+    )]
+    public function slipGajiDownload() {}
+
+    #[OA\Get(
+        path: "/api/remunerasi/pengiriman",
+        summary: "Menampilkan daftar status pengiriman hasil remunerasi via WhatsApp",
+        security: [["sanctum" => []]],
+        tags: ["Pengiriman Remunerasi"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
+            new OA\Parameter(name: "status_pengiriman", in: "query", required: false, schema: new OA\Schema(type: "string", enum: ["belum_dikirim", "terkirim", "gagal"]))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Daftar pengiriman berhasil dimuat")
+        ]
+    )]
+    public function pengirimanIndex() {}
+
+    #[OA\Post(
+        path: "/api/remunerasi/pengiriman/kirim",
+        summary: "Mengirimkan rincian remunerasi & tautan slip gaji via WhatsApp",
+        security: [["sanctum" => []]],
+        tags: ["Pengiriman Remunerasi"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["id_periode"],
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", example: 3),
+                    new OA\Property(property: "kirim_semua", type: "boolean", example: true),
+                    new OA\Property(property: "id_pegawai_list", type: "array", items: new OA\Items(type: "string"), example: ["PEG-001", "PEG-002"])
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Pengiriman selesai diproses"),
+            new OA\Response(response: 404, description: "Tidak ada data terverifikasi untuk dikirim")
+        ]
+    )]
+    public function pengirimanKirim() {}
+
+    #[OA\Post(
+        path: "/api/periode",
+        summary: "Membuat periode remunerasi baru (Khusus Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Periode"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["nama_periode", "tanggal_mulai", "tanggal_selesai"],
+                properties: [
+                    new OA\Property(property: "nama_periode", type: "string", example: "Oktober 2026"),
+                    new OA\Property(property: "tanggal_mulai", type: "string", format: "date", example: "2026-10-01"),
+                    new OA\Property(property: "tanggal_selesai", type: "string", format: "date", example: "2026-10-31"),
+                    new OA\Property(property: "status", type: "string", enum: ["aktif", "selesai"], example: "aktif")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: "Periode berhasil dibuat"),
+            new OA\Response(response: 422, description: "Validasi gagal")
+        ]
+    )]
+    public function periodeStore() {}
+
+    #[OA\Put(
+        path: "/api/periode/{id_periode}",
+        summary: "Memperbarui data atau status periode remunerasi (Khusus Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Periode"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 3))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: "nama_periode", type: "string", example: "Oktober 2026"),
+                    new OA\Property(property: "tanggal_mulai", type: "string", format: "date", example: "2026-10-01"),
+                    new OA\Property(property: "tanggal_selesai", type: "string", format: "date", example: "2026-10-31"),
+                    new OA\Property(property: "status", type: "string", enum: ["aktif", "selesai"], example: "selesai")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Periode berhasil diperbarui"),
+            new OA\Response(response: 404, description: "Periode tidak ditemukan")
+        ]
+    )]
+    public function periodeUpdate() {}
+
+    #[OA\Delete(
+        path: "/api/periode/{id_periode}",
+        summary: "Menghapus periode remunerasi jika belum memiliki data perhitungan (Khusus Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Manajemen Periode"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "path", required: true, schema: new OA\Schema(type: "integer", example: 3))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Periode berhasil dihapus"),
+            new OA\Response(response: 422, description: "Periode sudah memiliki data perhitungan")
+        ]
+    )]
+    public function periodeDestroy() {}
+
+    #[OA\Post(
+        path: "/api/pegawai",
+        summary: "Menambahkan data master pegawai baru (Khusus Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Pegawai"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["nik", "nama_pegawai"],
+                properties: [
+                    new OA\Property(property: "id_pegawai", type: "string", example: "PEG-020"),
+                    new OA\Property(property: "nik", type: "string", example: "3509211205950020"),
+                    new OA\Property(property: "nip", type: "string", example: "199001012020121001"),
+                    new OA\Property(property: "nama_pegawai", type: "string", example: "dr. Siti Aminah, Sp.A"),
+                    new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Anak"),
+                    new OA\Property(property: "jabatan", type: "string", example: "Dokter Madya"),
+                    new OA\Property(property: "unit_kerja", type: "string", example: "Poli Anak")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: "Pegawai berhasil ditambahkan"),
+            new OA\Response(response: 422, description: "Validasi gagal")
+        ]
+    )]
+    public function pegawaiStore() {}
+
+    #[OA\Put(
+        path: "/api/pegawai/{id_pegawai}",
+        summary: "Memperbarui data master pegawai & sinkronisasi ke akun tertaut (Khusus Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Pegawai"],
+        parameters: [
+            new OA\Parameter(name: "id_pegawai", in: "path", required: true, schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: "nik", type: "string", example: "3509211205950020"),
+                    new OA\Property(property: "nip", type: "string", example: "199001012020121001"),
+                    new OA\Property(property: "nama_pegawai", type: "string", example: "dr. Siti Aminah, Sp.A"),
+                    new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Anak"),
+                    new OA\Property(property: "jabatan", type: "string", example: "Dokter Madya"),
+                    new OA\Property(property: "unit_kerja", type: "string", example: "Poli Anak")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Pegawai berhasil diperbarui"),
+            new OA\Response(response: 404, description: "Pegawai tidak ditemukan")
+        ]
+    )]
+    public function pegawaiUpdate() {}
+
+    #[OA\Delete(
+        path: "/api/pegawai/{id_pegawai}",
+        summary: "Menghapus data master pegawai (Khusus Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Pegawai"],
+        parameters: [
+            new OA\Parameter(name: "id_pegawai", in: "path", required: true, schema: new OA\Schema(type: "string", example: "PEG-020"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Pegawai berhasil dihapus"),
+            new OA\Response(response: 404, description: "Pegawai tidak ditemukan")
+        ]
+    )]
+    public function pegawaiDestroy() {}
 }

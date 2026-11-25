@@ -16,12 +16,12 @@ class DashboardController extends Controller
      */
     public function listPeriode()
     {
-        $periode = PeriodeRemunerasi::orderBy('tanggal_mulai', 'asc')->get([
-            'id_periode',
-            'nama_periode',
-            'tanggal_mulai',
-            'tanggal_selesai'
-        ]);
+        $columns = ['id_periode', 'nama_periode', 'tanggal_mulai', 'tanggal_selesai'];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('periode_remunerasi', 'status')) {
+            $columns[] = 'status';
+        }
+
+        $periode = PeriodeRemunerasi::orderBy('tanggal_mulai', 'asc')->get($columns);
 
         return response()->json([
             'status' => 'success',

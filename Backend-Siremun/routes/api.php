@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\PegawaiController;
 use App\Http\Controllers\Api\RemunerasiController;
 use App\Http\Controllers\Api\RemunerasiImportController;
 use App\Http\Controllers\Api\AkunController;
+use App\Http\Controllers\Api\LaporanController;
+use App\Http\Controllers\Api\PengirimanRemunerasiController;
+use App\Http\Controllers\Api\PeriodeController;
 
 /*
 |--------------------------------------------------------------------------
@@ -40,6 +43,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/remunerasi/riwayat-periode', [RemunerasiController::class, 'riwayatPeriodeUnified']);
     Route::get('/remunerasi/riwayat-periode/{id_periode}', [RemunerasiController::class, 'detailRiwayatPeriode']);
     Route::get('/remunerasi/riwayat-saya', [RemunerasiController::class, 'riwayatPeriodeUnified']);
+
+    // Slip Gaji Tenaga Medis (UC26 & UC27 - Akses Semua Role Login)
+    Route::get('/remunerasi/slip-gaji/{id_periode}', [LaporanController::class, 'slipGaji']);
+    Route::get('/remunerasi/slip-gaji/{id_periode}/download', [LaporanController::class, 'downloadSlipGaji']);
 
     // ----------------------------------------------------------------------
     // Dashboard Routes (Berdasarkan Role)
@@ -77,6 +84,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/remunerasi/import/preview', [RemunerasiImportController::class, 'previewImport']);
         Route::post('/remunerasi/simpan-perhitungan', [RemunerasiImportController::class, 'simpanPerhitunganLengkap']);
 
+        // SPRINT 3: Laporan Remunerasi & Pengiriman WhatsApp (Letakkan sebelum rute dinamis /remunerasi/{id_pegawai})
+        Route::get('/laporan/remunerasi', [LaporanController::class, 'index']);
+        Route::get('/laporan/remunerasi/export-pdf', [LaporanController::class, 'exportPdf']);
+        Route::get('/remunerasi/pengiriman', [PengirimanRemunerasiController::class, 'index']);
+        Route::post('/remunerasi/pengiriman/kirim', [PengirimanRemunerasiController::class, 'kirim']);
+
         // Data Remunerasi & Audit Trail per Pegawai
         Route::get('/remunerasi/{id_pegawai}', [RemunerasiController::class, 'show']);
         Route::get('/remunerasi/{id_pegawai}/riwayat-perubahan', [RemunerasiController::class, 'riwayatPerubahan']);
@@ -96,7 +109,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ----------------------------------------------------------------------
-    // MANAJEMEN AKUN PENGGUNA (Khusus Super Admin)
+    // MANAJEMEN AKUN, PERIODE, & MASTER PEGAWAI (Khusus Super Admin)
     // ----------------------------------------------------------------------
     Route::middleware('role:super_admin')->group(function () {
         Route::get('/akun', [AkunController::class, 'index']);
@@ -104,5 +117,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/akun/{id_akun}', [AkunController::class, 'show']);
         Route::put('/akun/{id_akun}', [AkunController::class, 'update']);
         Route::delete('/akun/{id_akun}', [AkunController::class, 'destroy']);
+
+        // Manajemen Periode Remunerasi
+        Route::post('/periode', [PeriodeController::class, 'store']);
+        Route::put('/periode/{id_periode}', [PeriodeController::class, 'update']);
+        Route::delete('/periode/{id_periode}', [PeriodeController::class, 'destroy']);
+
+        // Manajemen Master Data Pegawai
+        Route::post('/pegawai', [PegawaiController::class, 'store']);
+        Route::put('/pegawai/{id_pegawai}', [PegawaiController::class, 'update']);
+        Route::delete('/pegawai/{id_pegawai}', [PegawaiController::class, 'destroy']);
     });
 });

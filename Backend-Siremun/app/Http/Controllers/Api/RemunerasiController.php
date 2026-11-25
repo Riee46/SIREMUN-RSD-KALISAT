@@ -197,6 +197,14 @@ class RemunerasiController extends Controller
         // Tentukan target id_pegawai berdasarkan role
         if ($role === 'user') {
             $idPegawai = $akun->id_pegawai;
+            if (empty($idPegawai) && !empty($akun->nik)) {
+                $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
+                if ($pegawaiByNik) {
+                    $idPegawai = $pegawaiByNik->id_pegawai;
+                    $akun->id_pegawai = $idPegawai;
+                    $akun->save();
+                }
+            }
         } else {
             $idPegawai = $request->query('id_pegawai');
             if (!$idPegawai) {
@@ -276,9 +284,19 @@ class RemunerasiController extends Controller
         $akun = $request->user();
         $role = $akun->role ?? 'user';
 
-        $idPegawai = ($role === 'user')
-            ? $akun->id_pegawai
-            : $request->query('id_pegawai');
+        if ($role === 'user') {
+            $idPegawai = $akun->id_pegawai;
+            if (empty($idPegawai) && !empty($akun->nik)) {
+                $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
+                if ($pegawaiByNik) {
+                    $idPegawai = $pegawaiByNik->id_pegawai;
+                    $akun->id_pegawai = $idPegawai;
+                    $akun->save();
+                }
+            }
+        } else {
+            $idPegawai = $request->query('id_pegawai');
+        }
 
         if (!$idPegawai) {
             return response()->json([

@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\UpdateProfileRequest;
 use App\Models\Akun;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -81,56 +81,84 @@ class AuthController extends Controller
     /**
      * Update Profil Akun Pengguna
      */
-    public function updateProfile(UpdateProfileRequest $request)
+    public function updateProfile(Request $request)
     {
-        $user = $request->user();
+        $akun = $request->user();
 
-        // 1. Password baru diisi tetapi password lama kosong
-        if ($request->filled('password_baru') && !$request->filled('password_lama')) {
+        $passwordLama = $request->input('password_lama') ?? $request->input('old_password');
+        $passwordBaru = $request->input('password_baru') ?? $request->input('password') ?? $request->input('new_password');
+        $konfirmasiPassword = $request->input('konfirmasi_password') ?? $request->input('password_confirmation');
+        $noWa = $request->input('nomor_whatsapp') ?? $request->input('no_wa');
+
+        $errors = [];
+
+        // 1. Validasi Email
+        if ($request->filled('email') && !filter_var($request->email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = ['Format email tidak valid.'];
+        } elseif ($request->filled('email')) {
+            $emailExists = Akun::where('email', $request->email)
+                ->where('id_akun', '!=', $akun->id_akun)
+                ->exists();
+            if ($emailExists) {
+                $errors['email'] = ['Email sudah digunakan oleh akun lain.'];
+            }
+        }
+
+        // 2. Validasi Nomor WhatsApp (10-15 digit angka)
+        if ($noWa !== null && $noWa !== '') {
+            if (!preg_match('/^[0-9]{10,15}$/', $noWa)) {
+                $errors['nomor_whatsapp'] = ['Nomor WhatsApp tidak valid. Gunakan 10–15 digit.'];
+            }
+        }
+
+        // 3. Validasi Password Lama (Wajib diisi dan harus sesuai)
+        if (empty($passwordLama) || !Hash::check($passwordLama, $akun->password)) {
+            $errors['password_lama'] = ['Password Lama salah atau wajib diisi.'];
+        }
+
+        // 4. Validasi Password Baru (Minimal 8 karakter, kombinasi huruf dan angka)
+        if (!empty($passwordBaru) || !empty($konfirmasiPassword)) {
+            if (empty($passwordBaru) || !preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $passwordBaru)) {
+                $errors['password_baru'] = ['Password Baru minimal 8 karakter, termasuk huruf dan angka.'];
+            }
+            if ($passwordBaru !== $konfirmasiPassword) {
+                $errors['konfirmasi_password'] = ['Konfirmasi Password tidak sesuai.'];
+            }
+        }
+
+        if (!empty($errors)) {
+            $firstMessage = collect($errors)->flatten()->first();
             return response()->json([
                 'status' => 'error',
-                'message' => 'Password lama wajib diisi untuk konfirmasi.'
+                'message' => $firstMessage,
+                'errors' => $errors
             ], 422);
         }
 
-        // 2. Jika kolom password_lama diisi
-        if ($request->filled('password_lama')) {
-            // Cek kecocokan password lama dengan password saat ini di database
-            if (!Hash::check($request->password_lama, $user->password)) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Password lama yang Anda masukkan tidak sesuai dengan Password saat ini.'
-                ], 422);
-            }
+        if ($request->filled('email')) {
+            $akun->email = $request->email;
+        }
 
-            // Password baru tidak boleh sama dengan password lama
-            if ($request->filled('password_baru')) {
-                if (Hash::check($request->password_baru, $user->password)) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => 'Password baru tidak boleh sama dengan Password lama.'
-                    ], 422);
-                }
-
-                $user->password = Hash::make($request->password_baru);
+        if (!empty($noWa)) {
+            if (Schema::hasColumn('akun', 'nomor_whatsapp')) {
+                $akun->nomor_whatsapp = $noWa;
+            } elseif (Schema::hasColumn('akun', 'no_wa')) {
+                $akun->no_wa = $noWa;
+            } elseif (Schema::hasColumn('akun', 'no_hp')) {
+                $akun->no_hp = $noWa;
             }
         }
 
-        // 3. Simpan pembaruan informasi kontak (Email & Nomor WhatsApp)
-        $user->email = $request->email;
-        $user->nomor_whatsapp = $request->nomor_whatsapp;
-        $user->save();
+        if (!empty($passwordBaru)) {
+            $akun->password = Hash::make($passwordBaru);
+        }
+
+        $akun->save();
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Profil akun berhasil diperbarui',
-            'data' => [
-                'id_akun' => $user->id_akun,
-                'nip' => $user->nip,
-                'role' => $user->role,
-                'email' => $user->email,
-                'nomor_whatsapp' => $user->nomor_whatsapp,
-            ]
+            'message' => 'Profil Berhasil Diubah',
+            'data' => $akun->load('pegawai')
         ], 200);
     }
 
