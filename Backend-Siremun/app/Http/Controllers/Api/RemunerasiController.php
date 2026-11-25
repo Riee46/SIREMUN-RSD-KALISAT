@@ -14,8 +14,16 @@ use Illuminate\Support\Facades\Validator;
 class RemunerasiController extends Controller
 {
     /**
-     * Menampilkan daftar tenaga medis beserta ringkasan hasil perhitungan remunerasi
-     * Menyesuaikan visibilitas status berdasarkan role (Super Admin vs Ketua Remunerasi)
+     * @OA\Get(
+     *     path="/api/remunerasi",
+     *     tags={"Remunerasi"},
+     *     summary="Menampilkan daftar tenaga medis beserta ringkasan hasil perhitungan remunerasi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_periode", in="query", required=false, @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="status_verifikasi", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Berhasil memuat data"),
+     *     @OA\Response(response=404, description="Periode tidak ditemukan")
+     * )
      */
     public function index(Request $request)
     {
@@ -33,14 +41,12 @@ class RemunerasiController extends Controller
 
         $role = $request->user()->role ?? 'super_admin';
 
-        // Kecualikan akun struktural (super_admin & ketua_remunerasi)
         $query = Pegawai::with(['perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
             $q->where('id_periode', $periodeAktif->id_periode);
         }])->whereDoesntHave('akun', function ($q) {
             $q->whereIn('role', ['super_admin', 'ketua_remunerasi']);
         });
 
-        // Jika role Ketua Remunerasi, hanya tampilkan yang sudah diajukan (menunggu_verifikasi & terverifikasi)
         if ($role === 'ketua_remunerasi') {
             $query->whereHas('perhitunganRemunerasi', function ($q) use ($periodeAktif) {
                 $q->where('id_periode', $periodeAktif->id_periode)
@@ -61,7 +67,6 @@ class RemunerasiController extends Controller
         $dataRemunerasi = $pegawaiList->map(function ($pegawai) {
             $remun = $pegawai->perhitunganRemunerasi->first();
             $rawStatus = $remun ? $remun->status_perhitungan : 'belum_diajukan';
-            // Normalisasi status legacy perubahan_pengajuan ke belum_diajukan agar sesuai 3 status utama
             $normalizedStatus = ($rawStatus === 'perubahan_pengajuan') ? 'belum_diajukan' : $rawStatus;
 
             return [
@@ -97,9 +102,15 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Melihat Status Verifikasi Remunerasi
-     * - Super Admin: belum_diajukan, menunggu_verifikasi, terverifikasi
-     * - Ketua Remunerasi: menunggu_verifikasi, terverifikasi
+     * @OA\Get(
+     *     path="/api/remunerasi/status-verifikasi",
+     *     tags={"Remunerasi"},
+     *     summary="Melihat Status Verifikasi Remunerasi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_periode", in="query", required=false, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Berhasil memuat data status"),
+     *     @OA\Response(response=404, description="Periode tidak ditemukan")
+     * )
      */
     public function statusVerifikasi(Request $request)
     {
@@ -117,7 +128,6 @@ class RemunerasiController extends Controller
 
         $role = $request->user()->role ?? 'super_admin';
 
-        // Ambil seluruh dokter (mengecualikan akun super_admin dan ketua_remunerasi)
         $dokterList = Pegawai::with(['perhitunganRemunerasi' => function ($q) use ($periodeAktif) {
             $q->where('id_periode', $periodeAktif->id_periode);
         }])
@@ -134,7 +144,6 @@ class RemunerasiController extends Controller
             $rawStatus = $remun ? $remun->status_perhitungan : 'belum_diajukan';
             $status = ($rawStatus === 'perubahan_pengajuan') ? 'belum_diajukan' : $rawStatus;
 
-            // Jika Ketua Remunerasi, hanya tampilkan status menunggu_verifikasi dan terverifikasi
             if ($role === 'ketua_remunerasi' && !in_array($status, ['menunggu_verifikasi', 'terverifikasi'])) {
                 continue;
             }
@@ -154,7 +163,6 @@ class RemunerasiController extends Controller
             ]);
         }
 
-        // Susun ringkasan counter berdasarkan role yang sedang login
         if ($role === 'ketua_remunerasi') {
             $ringkasan = [
                 'total_pegawai' => $daftarStatus->count(),
@@ -184,30 +192,41 @@ class RemunerasiController extends Controller
             ]
         ], 200);
     }
+
     /**
-     * HALAMAN 1: Daftar Riwayat Periode Terverifikasi (Dikelompokkan per Tahun)
-     * - Tenaga Medis (role: user): Otomatis mengambil riwayat miliknya sendiri.
-     * - Super Admin & Ketua Remunerasi: Mengambil riwayat milik pegawai berdasarkan query ?id_pegawai=...
+     * @OA\Get(
+     *     path="/api/remunerasi/riwayat-saya",
+     *     tags={"Remunerasi"},
+     *     summary="Melihat riwayat remunerasi milik user yang sedang login",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Berhasil memuat riwayat")
+     * )
      */
+    public function riwayatSaya(Request $request)
+    {
+        return $this->riwayatPeriodeUnified($request);
+    }
+
     public function riwayatPeriodeUnified(Request $request)
     {
         $akun = $request->user();
         $role = $akun->role ?? 'user';
+        
+        $idPegawai = $request->query('id_pegawai');
 
-        // Tentukan target id_pegawai berdasarkan role
-        if ($role === 'user') {
-            $idPegawai = $akun->id_pegawai;
-            if (empty($idPegawai) && !empty($akun->nik)) {
-                $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
-                if ($pegawaiByNik) {
-                    $idPegawai = $pegawaiByNik->id_pegawai;
-                    $akun->id_pegawai = $idPegawai;
-                    $akun->save();
+        if (!$idPegawai) {
+            if ($role === 'user') {
+                $idPegawai = $akun->id_pegawai;
+                if (empty($idPegawai) && !empty($akun->nik)) {
+                    $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
+                    if ($pegawaiByNik) {
+                        $idPegawai = $pegawaiByNik->id_pegawai;
+                        $akun->id_pegawai = $idPegawai;
+                        $akun->save();
+                    }
                 }
-            }
-        } else {
-            $idPegawai = $request->query('id_pegawai');
-            if (!$idPegawai) {
+            } else {
                 return response()->json([
                     'status' => 'error',
                     'message' => 'Parameter id_pegawai wajib disertakan untuk melihat riwayat pegawai.'
@@ -223,14 +242,12 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
-        // Hanya ambil data remunerasi yang SUDAH DIVERIFIKASI Ketua Remunerasi
         $verifiedList = PerhitunganRemunerasi::with('periode')
             ->where('id_pegawai', $idPegawai)
             ->where('status_perhitungan', 'terverifikasi')
             ->orderBy('id_periode', 'desc')
             ->get();
 
-        // Kelompokkan daftar periode berdasarkan tahun (sesuai UI Daftar Periode)
         $groupedByYear = $verifiedList->groupBy(function ($item) {
             if ($item->periode && !empty($item->periode->tanggal_mulai)) {
                 return date('Y', strtotime($item->periode->tanggal_mulai));
@@ -276,26 +293,66 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * HALAMAN 2: Rincian Remunerasi per Periode (Saat tombol "Lihat rincian ->" diklik)
-     * Mengembalikan 5 blok kolom tabel horizontal sesuai desain UI/UX
+     * @OA\Get(
+     *     path="/api/remunerasi/riwayat-periode",
+     *     tags={"Remunerasi"},
+     *     summary="Melihat rekapitulasi riwayat remunerasi setiap periode",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Berhasil memuat rekapitulasi")
+     * )
+     */
+    public function riwayatSetiapPeriode(Request $request)
+    {
+        return $this->riwayatPeriodeUnified($request);
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/remunerasi/riwayat-saya/detail/{id_periode}",
+     *     tags={"Remunerasi"},
+     *     summary="Melihat detail riwayat remunerasi per periode (Khusus User)",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_periode", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="id_pegawai", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Berhasil memuat detail")
+     * )
+     */
+    public function detailRiwayatSayaKhususUser(Request $request, $id_periode)
+    {
+        return $this->detailRiwayatPeriode($request, $id_periode);
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/remunerasi/riwayat-periode/detail/{id_periode}",
+     *     tags={"Remunerasi"},
+     *     summary="Melihat detail riwayat remunerasi periode tertentu",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_periode", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="id_pegawai", in="query", required=false, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Berhasil memuat detail")
+     * )
      */
     public function detailRiwayatPeriode(Request $request, $id_periode)
     {
         $akun = $request->user();
         $role = $akun->role ?? 'user';
 
-        if ($role === 'user') {
-            $idPegawai = $akun->id_pegawai;
-            if (empty($idPegawai) && !empty($akun->nik)) {
-                $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
-                if ($pegawaiByNik) {
-                    $idPegawai = $pegawaiByNik->id_pegawai;
-                    $akun->id_pegawai = $idPegawai;
-                    $akun->save();
+        $idPegawai = $request->query('id_pegawai');
+
+        if (!$idPegawai) {
+            if ($role === 'user') {
+                $idPegawai = $akun->id_pegawai;
+                if (empty($idPegawai) && !empty($akun->nik)) {
+                    $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
+                    if ($pegawaiByNik) {
+                        $idPegawai = $pegawaiByNik->id_pegawai;
+                        $akun->id_pegawai = $idPegawai;
+                        $akun->save();
+                    }
                 }
             }
-        } else {
-            $idPegawai = $request->query('id_pegawai');
         }
 
         if (!$idPegawai) {
@@ -326,7 +383,6 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
-        // Ambil rincian per kategori sheet Excel dari tabel import_remunerasi_details
         $excelDetails = DB::table('import_remunerasi_details')
             ->where('id_periode', $id_periode)
             ->where('id_pegawai', $idPegawai)
@@ -345,7 +401,6 @@ class RemunerasiController extends Controller
             'status' => 'success',
             'message' => 'Rincian riwayat remunerasi berhasil dimuat.',
             'data' => [
-                // Kartu Ringkasan Header Atas
                 'header' => [
                     'id_periode' => (int) $id_periode,
                     'periode' => $namaPeriode,
@@ -354,14 +409,12 @@ class RemunerasiController extends Controller
                     'total_diterima' => (float) $remun->total_diterima,
                     'total_diterima_format' => 'Rp ' . number_format($remun->total_diterima, 0, ',', '.'),
                 ],
-                // Blok 1: Identitas Dokter (Read Only)
                 'identitas_dokter' => [
                     'id_pegawai' => $pegawai->id_pegawai,
                     'nama_dokter' => $pegawai->nama_pegawai,
                     'nik' => $pegawai->nik,
                     'profesi' => $pegawai->profesi,
                 ],
-                // Blok 2: Data Excel (Read Only)
                 'data_excel' => [
                     'rj_umum' => $rjUmum,
                     'ri_umum' => $riUmum,
@@ -371,7 +424,6 @@ class RemunerasiController extends Controller
                     'raber' => $raber,
                     'operasi_ok' => (float) max(0, ($remun->jasa_operasi ?? 0) - ($remun->jasa_operasi_mata ?? 0)),
                 ],
-                // Blok 3: Tambahan Manual
                 'tambahan_manual' => [
                     'igd' => (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0),
                     'anestesi' => (float) ($remun->jasa_anestesi ?? 0),
@@ -387,12 +439,10 @@ class RemunerasiController extends Controller
                         'alasan' => $remun->catatan_penyesuaian,
                     ],
                 ],
-                // Blok 4: Pengurangan
                 'pengurangan' => [
                     'pengurangan_jasa_pelayanan' => 0,
                     'pajak_pph21' => (float) ($remun->total_pajak ?? 0),
                 ],
-                // Blok 5: Preview Hasil Akhir
                 'hasil_akhir' => [
                     'total_bruto' => (float) ($remun->total_bruto ?? 0),
                     'total_pajak' => (float) ($remun->total_pajak ?? 0),
@@ -404,22 +454,15 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Alias backward-compatibility untuk endpoint riwayat lama
-     */
-    public function riwayatSaya(Request $request)
-    {
-        return $this->riwayatPeriodeUnified($request);
-    }
-
-    public function riwayatSetiapPeriode(Request $request)
-    {
-        return $this->riwayatPeriodeUnified($request);
-    }
-
-    /**
-     * FITUR: Riwayat Perubahan Remunerasi (Audit Trail)
-     * Sesuai Dokumen SRS Poin 2.2.7 (Super Admin) & Poin 2.3.2 (Ketua Remunerasi)
-     * Mendukung pemantauan log audit seluruh pegawai atau spesifik 1 pegawai
+     * @OA\Get(
+     *     path="/api/remunerasi/riwayat-perubahan/{id_pegawai?}",
+     *     tags={"Remunerasi"},
+     *     summary="Melihat riwayat perubahan remunerasi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="path", required=false, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="id_periode", in="query", required=false, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Berhasil memuat riwayat perubahan")
+     * )
      */
     public function riwayatPerubahan(Request $request, $id_pegawai = null)
     {
@@ -484,7 +527,16 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Menampilkan detail komponen remunerasi satu tenaga medis
+     * @OA\Get(
+     *     path="/api/remunerasi/{id_pegawai}",
+     *     tags={"Remunerasi"},
+     *     summary="Menampilkan detail komponen remunerasi satu tenaga medis",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\Parameter(name="id_periode", in="query", required=false, @OA\Schema(type="integer")),
+     *     @OA\Response(response=200, description="Berhasil memuat detail remunerasi"),
+     *     @OA\Response(response=404, description="Data tidak ditemukan")
+     * )
      */
     public function show(Request $request, $id_pegawai)
     {
@@ -556,7 +608,19 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Hitung Remunerasi Otomatis (Super Admin)
+     * @OA\Post(
+     *     path="/api/remunerasi/hitung",
+     *     tags={"Remunerasi"},
+     *     summary="Hitung Remunerasi Otomatis",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id_periode", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Berhasil menghitung"),
+     *     @OA\Response(response=422, description="Validasi gagal")
+     * )
      */
     public function hitung(Request $request)
     {
@@ -642,8 +706,20 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Mengajukan Verifikasi Remunerasi (Mendukung 1 Pegawai maupun Banyak Pegawai Sekaligus)
-     * POST /api/remunerasi/{id_pegawai}/ajukan  atau  POST /api/remunerasi/ajukan
+     * @OA\Post(
+     *     path="/api/remunerasi/ajukan",
+     *     tags={"Remunerasi"},
+     *     summary="Mengajukan Hasil Perhitungan untuk Verifikasi Ketua Remunerasi",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id_periode", type="integer"),
+     *             @OA\Property(property="id_pegawai", type="string"),
+     *             @OA\Property(property="id_pegawai_list", type="array", @OA\Items(type="string"))
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Berhasil diajukan")
+     * )
      */
     public function ajukanVerifikasi(Request $request, $id_pegawai = null)
     {
@@ -659,7 +735,6 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
-        // Kumpulkan target id_pegawai (bisa dari URL parameter atau array body)
         $targetIds = [];
         if ($id_pegawai) {
             $targetIds[] = $id_pegawai;
@@ -676,7 +751,6 @@ class RemunerasiController extends Controller
 
         $targetIds = array_unique(array_filter($targetIds));
 
-        // Jika tidak ada ID spesifik yang dikirim, ajukan seluruh tenaga medis yang masih 'belum_diajukan'
         if (empty($targetIds)) {
             return $this->kirimSemuaVerifikasi($request);
         }
@@ -689,7 +763,6 @@ class RemunerasiController extends Controller
                 continue;
             }
 
-            // Pastikan record perhitungan tersedia agar dokter selain dr. Budi Santoso juga bisa diajukan
             $remun = PerhitunganRemunerasi::firstOrCreate(
                 [
                     'id_pegawai' => $pegawaiId,
@@ -726,8 +799,18 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Mengirim SEMUA data remunerasi tenaga medis pada periode aktif ke Ketua Remunerasi
-     * POST /api/remunerasi/kirim-semua
+     * @OA\Post(
+     *     path="/api/remunerasi/kirim-semua",
+     *     tags={"Remunerasi"},
+     *     summary="Mengirim Seluruh Hasil Perhitungan ke Ketua Remunerasi",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id_periode", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Berhasil dikirim")
+     * )
      */
     public function kirimSemuaVerifikasi(Request $request)
     {
@@ -743,7 +826,6 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
-        // Ambil seluruh tenaga medis (mengecualikan super_admin dan ketua_remunerasi)
         $dokterList = Pegawai::whereDoesntHave('akun', function ($q) {
             $q->whereIn('role', ['super_admin', 'ketua_remunerasi']);
         })->get();
@@ -787,9 +869,21 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Reset / Mengubah Nominal Remunerasi Pegawai (Fitur Audit Trail)
-     * - Jika dieksekusi Ketua Remunerasi: status tetap 'menunggu_verifikasi'
-     * - Jika dieksekusi Super Admin: status kembali ke 'belum_diajukan'
+     * @OA\Put(
+     *     path="/api/remunerasi/{id_pegawai}/reset",
+     *     tags={"Remunerasi"},
+     *     summary="Reset / Mengubah Nominal Remunerasi Pegawai",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id_periode", type="integer"),
+     *             @OA\Property(property="total_diterima_baru", type="number"),
+     *             @OA\Property(property="alasan_perubahan", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Berhasil direset")
+     * )
      */
     public function resetPerhitungan(Request $request, $id_pegawai)
     {
@@ -824,7 +918,6 @@ class RemunerasiController extends Controller
         $nilaiBaru = (float) $request->total_diterima_baru;
         $role = $request->user()->role ?? 'super_admin';
 
-        // Tentukan status setelah reset berdasarkan role yang mengeksekusi
         $statusSetelahReset = ($role === 'ketua_remunerasi') 
             ? 'menunggu_verifikasi' 
             : 'belum_diajukan';
@@ -869,7 +962,14 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Alias penyesuaian (backward compatibility)
+     * @OA\Put(
+     *     path="/api/remunerasi/{id_pegawai}/penyesuaian",
+     *     tags={"Remunerasi"},
+     *     summary="Alias penyesuaian (backward compatibility)",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Berhasil disesuaikan")
+     * )
      */
     public function penyesuaian(Request $request, $id_pegawai)
     {
@@ -877,13 +977,25 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Memverifikasi & Menyetujui Hasil Perhitungan 1 Pegawai (Ketua Remunerasi)
-     * Ditambahkan: Dukungan input catatan opsional dari Ketua Remunerasi
+     * @OA\Post(
+     *     path="/api/remunerasi/{id_pegawai}/verifikasi",
+     *     tags={"Remunerasi"},
+     *     summary="Memverifikasi & Menyetujui Hasil Perhitungan",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id_periode", type="integer"),
+     *             @OA\Property(property="catatan", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Berhasil diverifikasi")
+     * )
      */
     public function verifikasi(Request $request, $id_pegawai)
     {
         $idPeriode = $request->input('id_periode');
-        $catatan = $request->input('catatan'); // Catatan apresiasi / persetujuan
+        $catatan = $request->input('catatan');
 
         $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
             ->when($idPeriode, fn($q) => $q->where('id_periode', $idPeriode))
@@ -914,8 +1026,20 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Menolak / Mengembalikan Pengajuan Remunerasi untuk Direvisi (Ketua Remunerasi)
-     * Status dikembalikan ke 'belum_diajukan' dengan catatan wajib perbaikan
+     * @OA\Post(
+     *     path="/api/remunerasi/{id_pegawai}/tolak",
+     *     tags={"Remunerasi"},
+     *     summary="Menolak / Mengembalikan Pengajuan Remunerasi untuk Direvisi",
+     *     security={{"sanctum": {}}},
+     *     @OA\Parameter(name="id_pegawai", in="path", required=true, @OA\Schema(type="string")),
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id_periode", type="integer"),
+     *             @OA\Property(property="catatan_revisi", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Berhasil dikembalikan")
+     * )
      */
     public function tolakVerifikasi(Request $request, $id_pegawai)
     {
@@ -944,7 +1068,6 @@ class RemunerasiController extends Controller
             ], 404);
         }
 
-        // Kembalikan status ke belum_diajukan dan sematkan catatan revisi
         $remun->status_perhitungan = 'belum_diajukan';
         $remun->catatan_penyesuaian = "[Catatan Revisi Ketua]: " . $request->catatan_revisi;
         $remun->save();
@@ -961,8 +1084,19 @@ class RemunerasiController extends Controller
     }
 
     /**
-     * Verifikasi Semua Hasil Perhitungan Periode Terpilih Sekaligus (Bulk Verify)
-     * Akses: Ketua Remunerasi
+     * @OA\Post(
+     *     path="/api/remunerasi/verifikasi-semua",
+     *     tags={"Remunerasi"},
+     *     summary="Verifikasi Semua Hasil Perhitungan Periode Terpilih Sekaligus",
+     *     security={{"sanctum": {}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id_periode", type="integer"),
+     *             @OA\Property(property="catatan", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Berhasil diverifikasi massal")
+     * )
      */
     public function verifikasiSemua(Request $request)
     {
