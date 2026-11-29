@@ -65,6 +65,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/remunerasi/import/preview', [RemunerasiImportController::class, 'previewImport']);
         Route::post('/remunerasi/simpan-perhitungan', [RemunerasiImportController::class, 'simpanPerhitunganLengkap']);
 
+        Route::get('/laporan', [LaporanController::class, 'index']);
+        Route::get('/laporan/export-pdf', [LaporanController::class, 'exportPdf']);
         Route::get('/laporan/remunerasi', [LaporanController::class, 'index']);
         Route::get('/laporan/remunerasi/export-pdf', [LaporanController::class, 'exportPdf']);
         Route::get('/remunerasi/pengiriman', [PengirimanRemunerasiController::class, 'index']);

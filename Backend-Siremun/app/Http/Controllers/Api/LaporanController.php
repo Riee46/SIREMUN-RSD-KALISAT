@@ -25,46 +25,152 @@ class LaporanController extends Controller
     }
 
     /**
+     * Konversi input bulan (angka 1-12 atau nama bulan Indonesia/Inggris) menjadi integer 1-12
+     */
+    private function parseBulan($bulan): ?int
+    {
+        if ($bulan === null || $bulan === '') {
+            return null;
+        }
+
+        if (is_numeric($bulan)) {
+            $num = (int) $bulan;
+            return ($num >= 1 && $num <= 12) ? $num : null;
+        }
+
+        $map = [
+            'januari' => 1, 'january' => 1, 'jan' => 1,
+            'februari' => 2, 'february' => 2, 'feb' => 2,
+            'maret' => 3, 'march' => 3, 'mar' => 3,
+            'april' => 4, 'apr' => 4,
+            'mei' => 5, 'may' => 5,
+            'juni' => 6, 'june' => 6, 'jun' => 6,
+            'juli' => 7, 'july' => 7, 'jul' => 7,
+            'agustus' => 8, 'august' => 8, 'agu' => 8, 'aug' => 8,
+            'september' => 9, 'sep' => 9, 'sept' => 9,
+            'oktober' => 10, 'october' => 10, 'okt' => 10, 'oct' => 10,
+            'november' => 11, 'nov' => 11,
+            'desember' => 12, 'december' => 12, 'des' => 12, 'dec' => 12,
+        ];
+
+        $key = strtolower(trim((string) $bulan));
+        return $map[$key] ?? null;
+    }
+
+    /**
      * Query builder bersama untuk Laporan Remunerasi Terverifikasi
+     * Mendukung parameter opsional: id_periode, tahun, bulan, rentang, profesi, dan search
      */
     private function buildLaporanQuery(Request $request)
     {
         $idPeriode = $request->query('id_periode');
         $tahun = $request->query('tahun');
         $bulan = $request->query('bulan');
+        $rentang = $request->query('rentang');
+        $tanggalMulai = $request->query('tanggal_mulai') ?? $request->query('start_date');
+        $tanggalSelesai = $request->query('tanggal_selesai') ?? $request->query('end_date');
         $profesi = $request->query('profesi');
         $search = $request->query('search');
 
         $query = PerhitunganRemunerasi::with(['pegawai', 'periode'])
             ->where('status_perhitungan', 'terverifikasi');
 
-        if ($idPeriode) {
+        if (!empty($idPeriode) && !in_array(strtolower((string) $idPeriode), ['semua', 'all'], true)) {
             $query->where('id_periode', $idPeriode);
         }
 
-        if ($tahun) {
+        if (!empty($tahun) && !in_array(strtolower((string) $tahun), ['semua', 'all'], true)) {
             $query->whereHas('periode', function ($q) use ($tahun) {
-                $q->whereYear('tanggal_mulai', $tahun);
+                $q->whereYear('tanggal_mulai', $tahun)
+                  ->orWhere('nama_periode', 'like', "%{$tahun}%");
             });
         }
 
-        if ($bulan) {
-            $query->whereHas('periode', function ($q) use ($bulan) {
-                $q->whereMonth('tanggal_mulai', (int) $bulan);
+        if (!empty($bulan) && !in_array(strtolower((string) $bulan), ['semua', 'all'], true)) {
+            $bulanInt = $this->parseBulan($bulan);
+            if ($bulanInt !== null) {
+                $query->whereHas('periode', function ($q) use ($bulanInt) {
+                    $q->whereMonth('tanggal_mulai', $bulanInt);
+                });
+            } else {
+                $query->whereHas('periode', function ($q) use ($bulan) {
+                    $q->where('nama_periode', 'like', "%{$bulan}%");
+                });
+            }
+        }
+
+        if (!empty($tanggalMulai)) {
+            $query->whereHas('periode', function ($q) use ($tanggalMulai) {
+                $q->whereDate('tanggal_mulai', '>=', $tanggalMulai);
             });
         }
 
-        if ($profesi) {
+        if (!empty($tanggalSelesai)) {
+            $query->whereHas('periode', function ($q) use ($tanggalSelesai) {
+                $q->whereDate('tanggal_selesai', '<=', $tanggalSelesai);
+            });
+        }
+
+        if (!empty($rentang) && !in_array(strtolower(trim((string) $rentang)), ['semua', 'all', 'semua_periode'], true)) {
+            $rentangNorm = strtolower(trim((string) $rentang));
+
+            if (preg_match_all('/\d{4}-\d{2}-\d{2}/', $rentangNorm, $dateMatches) && count($dateMatches[0]) >= 2) {
+                $start = $dateMatches[0][0];
+                $end = $dateMatches[0][1];
+                $query->whereHas('periode', function ($q) use ($start, $end) {
+                    $q->whereDate('tanggal_mulai', '>=', $start)
+                      ->whereDate('tanggal_mulai', '<=', $end);
+                });
+            } elseif (preg_match_all('/\d{4}-\d{2}/', $rentangNorm, $monthMatches) && count($monthMatches[0]) >= 2) {
+                $start = $monthMatches[0][0] . '-01';
+                $end = $monthMatches[0][1] . '-31';
+                $query->whereHas('periode', function ($q) use ($start, $end) {
+                    $q->whereDate('tanggal_mulai', '>=', $start)
+                      ->whereDate('tanggal_mulai', '<=', $end);
+                });
+            } elseif ($rentangNorm === 'bulan_ini') {
+                $query->whereHas('periode', function ($q) {
+                    $q->whereYear('tanggal_mulai', now()->year)
+                      ->whereMonth('tanggal_mulai', now()->month);
+                });
+            } elseif ($rentangNorm === 'tahun_ini') {
+                $query->whereHas('periode', function ($q) {
+                    $q->whereYear('tanggal_mulai', now()->year);
+                });
+            } else {
+                $monthsMap = [
+                    '1_bulan' => 1, '1 bulan' => 1, '1_bulan_terakhir' => 1,
+                    '3_bulan' => 3, '3 bulan' => 3, '3_bulan_terakhir' => 3, 'triwulan' => 3,
+                    '6_bulan' => 6, '6 bulan' => 6, '6_bulan_terakhir' => 6, 'semester' => 6,
+                    '12_bulan' => 12, '12 bulan' => 12, '1_tahun' => 12, '1 tahun' => 12, 'tahunan' => 12,
+                ];
+                $months = $monthsMap[$rentangNorm] ?? (is_numeric($rentangNorm) ? (int) $rentangNorm : null);
+
+                if ($months !== null && $months > 0) {
+                    $cutoff = now()->subMonths($months)->startOfMonth()->toDateString();
+                    $query->whereHas('periode', function ($q) use ($cutoff) {
+                        $q->whereDate('tanggal_mulai', '>=', $cutoff);
+                    });
+                }
+            }
+        }
+
+        if (!empty($profesi) && !in_array(strtolower(trim((string) $profesi)), ['semua', 'all', 'semua profesi'], true)) {
             $query->whereHas('pegawai', function ($q) use ($profesi) {
                 $q->where('profesi', $profesi);
             });
         }
 
-        if ($search) {
-            $query->whereHas('pegawai', function ($q) use ($search) {
-                $q->where('nama_pegawai', 'like', "%{$search}%")
-                  ->orWhere('nip', 'like', "%{$search}%")
-                  ->orWhere('nik', 'like', "%{$search}%");
+        if (!empty($search)) {
+            $query->where(function ($outer) use ($search) {
+                $outer->whereHas('pegawai', function ($q) use ($search) {
+                    $q->where('nama_pegawai', 'like', "%{$search}%")
+                      ->orWhere('nip', 'like', "%{$search}%")
+                      ->orWhere('nik', 'like', "%{$search}%")
+                      ->orWhere('profesi', 'like', "%{$search}%");
+                })->orWhereHas('periode', function ($q) use ($search) {
+                    $q->where('nama_periode', 'like', "%{$search}%");
+                });
             });
         }
 
@@ -88,6 +194,42 @@ class LaporanController extends Controller
             ->pluck('profesi')
             ->values();
 
+        $periodeOptions = PeriodeRemunerasi::orderBy('tanggal_mulai', 'desc')
+            ->get(['id_periode', 'nama_periode', 'tanggal_mulai', 'tanggal_selesai']);
+
+        $tahunOptions = $periodeOptions
+            ->map(fn($p) => !empty($p->tanggal_mulai) ? (string) date('Y', strtotime($p->tanggal_mulai)) : null)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($records->isEmpty()) {
+            return response()->json([
+                'status' => 'success',
+                'is_empty' => true,
+                'message' => 'Data Remunerasi Tidak Ditemukan!',
+                'data' => [
+                    'ringkasan' => [
+                        'jumlah_tenaga_medis' => 0,
+                        'total_data' => 0,
+                        'total_bruto' => 0,
+                        'total_bruto_format' => 'Rp 0',
+                        'total_pajak' => 0,
+                        'total_pajak_format' => 'Rp 0',
+                        'total_diterima' => 0,
+                        'total_diterima_format' => 'Rp 0',
+                    ],
+                    'filter_options' => [
+                        'profesi' => $profesiOptions,
+                        'periode' => $periodeOptions,
+                        'tahun' => $tahunOptions,
+                    ],
+                    'list_profesi' => $profesiOptions,
+                    'rincian' => [],
+                ],
+            ], 200);
+        }
+
         $totalBruto = (float) $records->sum('total_bruto');
         $totalPajak = (float) $records->sum('total_pajak');
         $totalDiterima = (float) $records->sum('total_diterima');
@@ -107,10 +249,14 @@ class LaporanController extends Controller
                 'jasa_ranap' => (float) ($item->jasa_ranap ?? 0),
                 'jasa_operasi' => (float) ($item->jasa_operasi ?? 0),
                 'jasa_anestesi' => (float) ($item->jasa_anestesi ?? 0),
+                'insentif_eracs' => (float) ($item->insentif_eracs ?? 0),
+                'jasa_igd' => (float) ($item->jasa_igd ?? $item->jasa_jaga_visite ?? 0),
                 'jasa_penunjang' => (float) ($item->jasa_penunjang ?? 0),
                 'penyesuaian_kepantasan' => (float) ($item->penyesuaian_kepantasan ?? 0),
                 'total_bruto' => (float) $item->total_bruto,
+                'total_bruto_format' => 'Rp ' . number_format((float) $item->total_bruto, 0, ',', '.'),
                 'total_pajak' => (float) $item->total_pajak,
+                'total_pajak_format' => 'Rp ' . number_format((float) $item->total_pajak, 0, ',', '.'),
                 'total_diterima' => (float) $item->total_diterima,
                 'total_diterima_format' => 'Rp ' . number_format((float) $item->total_diterima, 0, ',', '.'),
                 'status_perhitungan' => $item->status_perhitungan,
@@ -120,6 +266,7 @@ class LaporanController extends Controller
 
         return response()->json([
             'status' => 'success',
+            'is_empty' => false,
             'message' => 'Laporan remunerasi terverifikasi berhasil dimuat.',
             'data' => [
                 'ringkasan' => [
@@ -134,7 +281,10 @@ class LaporanController extends Controller
                 ],
                 'filter_options' => [
                     'profesi' => $profesiOptions,
+                    'periode' => $periodeOptions,
+                    'tahun' => $tahunOptions,
                 ],
+                'list_profesi' => $profesiOptions,
                 'rincian' => $daftarRincian,
             ],
         ], 200);
@@ -154,14 +304,16 @@ class LaporanController extends Controller
                 ->get();
 
             $user = $request->user();
-            $password = (string) ($request->query('password') ?: ($user->nik ?? 'SIREMUN2026'));
+            $password = (string) ($request->query('password') ?: ($user?->nik ?: 'SIREMUN2026'));
 
             $periodeLabel = 'Semua Periode';
-            if ($request->filled('id_periode')) {
+            if ($request->filled('id_periode') && !in_array(strtolower((string) $request->query('id_periode')), ['semua', 'all'], true)) {
                 $periodeObj = PeriodeRemunerasi::find($request->query('id_periode'));
                 if ($periodeObj) {
                     $periodeLabel = $periodeObj->nama_periode;
                 }
+            } elseif ($request->filled('rentang') && !in_array(strtolower((string) $request->query('rentang')), ['semua', 'all'], true)) {
+                $periodeLabel = 'Rentang: ' . $request->query('rentang');
             } elseif ($request->filled('bulan') || $request->filled('tahun')) {
                 $periodeLabel = trim(($request->query('bulan') ? 'Bulan ' . $request->query('bulan') . ' ' : '') . ($request->query('tahun') ?? ''));
             }
@@ -169,11 +321,11 @@ class LaporanController extends Controller
             $pdf = Pdf::loadView('pdf.laporan_remunerasi', [
                 'records' => $records,
                 'periodeLabel' => $periodeLabel,
-                'profesiFilter' => $request->query('profesi') ?? 'Semua Profesi',
+                'profesiFilter' => $request->query('profesi') ?: 'Semua Profesi',
                 'totalBruto' => (float) $records->sum('total_bruto'),
                 'totalPajak' => (float) $records->sum('total_pajak'),
                 'totalDiterima' => (float) $records->sum('total_diterima'),
-                'dicetakOleh' => $user->nama ?? ($user->pegawai->nama_pegawai ?? 'Administrator'),
+                'dicetakOleh' => $user?->nama ?? ($user?->pegawai?->nama_pegawai ?? 'Administrator'),
                 'tanggalCetak' => now()->format('d-m-Y H:i'),
             ])->setPaper('a4', 'landscape');
 
@@ -232,7 +384,6 @@ class LaporanController extends Controller
                 $idPegawai = Pegawai::where('nik', $request->query('nik'))->value('id_pegawai');
             }
 
-            // Jika Admin/Ketua memanggil berdasarkan id_perhitungan langsung tanpa query id_pegawai
             if (empty($idPegawai)) {
                 $byPerhitungan = PerhitunganRemunerasi::where('id_perhitungan', $id_periode)
                     ->where('status_perhitungan', 'terverifikasi')
@@ -273,7 +424,6 @@ class LaporanController extends Controller
             ];
         }
 
-        // Cari berdasarkan id_periode terlebih dahulu, lalu fallback ke id_perhitungan
         $remun = PerhitunganRemunerasi::with('periode')
             ->where('id_pegawai', $pegawai->id_pegawai)
             ->where('id_periode', $id_periode)

@@ -50,7 +50,9 @@ class AkunController extends Controller
 
     public function store(Request $request)
     {
-        $konfirmasiPassword = $request->input('konfirmasi_password') ?? $request->input('password_confirmation');
+        $konfirmasiPassword = $request->input('konfirmasi_password')
+            ?? $request->input('password_baru_confirmation')
+            ?? $request->input('password_confirmation');
         $noWa = $request->input('nomor_whatsapp') ?? $request->input('no_wa');
 
         $validator = Validator::make($request->all(), [
@@ -59,7 +61,7 @@ class AkunController extends Controller
             'nip' => 'nullable|string|max:30',
             'profesi' => 'required|string|max:100',
             'email' => 'required|email|max:150|unique:akun,email',
-            'password' => ['required', 'string', 'regex:/^(?=.*[A-Za-z])(?=.*\d).{8,}$/'],
+            'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).{8,}$/'],
             'role' => 'required|in:super_admin,ketua_remunerasi,user',
             'id_pegawai' => 'nullable|exists:pegawai,id_pegawai|unique:akun,id_pegawai',
         ], [
@@ -71,6 +73,7 @@ class AkunController extends Controller
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan oleh akun lain.',
             'password.required' => 'Harap Lengkapi Semua Kolom! Password wajib diisi.',
+            'password.min' => 'Password Baru minimal 8 karakter, termasuk huruf dan angka.',
             'password.regex' => 'Password Baru minimal 8 karakter, termasuk huruf dan angka.',
             'role.required' => 'Harap Lengkapi Semua Kolom! Role wajib diisi.',
             'role.in' => 'Role harus bernilai super_admin, ketua_remunerasi, atau user.',
@@ -79,8 +82,11 @@ class AkunController extends Controller
 
         $errors = $validator->errors()->toArray();
 
-        if (!empty($noWa) && !preg_match('/^[0-9]{10,15}$/', $noWa)) {
+        if ($noWa !== null && $noWa !== '' && !preg_match('/^[0-9]{10,15}$/', (string) $noWa)) {
             $errors['nomor_whatsapp'] = ['Nomor WhatsApp tidak valid. Gunakan 10–15 digit.'];
+            if ($request->has('no_wa')) {
+                $errors['no_wa'] = ['Nomor WhatsApp tidak valid. Gunakan 10–15 digit.'];
+            }
         }
 
         if ($konfirmasiPassword !== null && $request->password !== $konfirmasiPassword) {
@@ -182,7 +188,9 @@ class AkunController extends Controller
 
         $passwordLama = $request->input('password_lama') ?? $request->input('old_password');
         $passwordBaru = $request->input('password_baru') ?? $request->input('password') ?? $request->input('new_password');
-        $konfirmasiPassword = $request->input('konfirmasi_password') ?? $request->input('password_confirmation');
+        $konfirmasiPassword = $request->input('konfirmasi_password')
+            ?? $request->input('password_baru_confirmation')
+            ?? $request->input('password_confirmation');
         $noWa = $request->input('nomor_whatsapp') ?? $request->input('no_wa');
 
         $validator = Validator::make($request->all(), [
@@ -197,6 +205,7 @@ class AkunController extends Controller
             'nama.required' => 'Nama pengguna tidak boleh kosong.',
             'nik.unique' => 'NIK sudah digunakan oleh akun lain.',
             'profesi.required' => 'Profesi tidak boleh kosong.',
+            'email.required' => 'Format email tidak valid.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan oleh akun lain.',
             'id_pegawai.unique' => 'Pegawai tersebut sudah tertaut ke akun lain.',
@@ -205,8 +214,11 @@ class AkunController extends Controller
         $errors = $validator->errors()->toArray();
 
         // Validasi Nomor WhatsApp (10-15 digit)
-        if ($noWa !== null && $noWa !== '' && !preg_match('/^[0-9]{10,15}$/', $noWa)) {
+        if ($noWa !== null && $noWa !== '' && !preg_match('/^[0-9]{10,15}$/', (string) $noWa)) {
             $errors['nomor_whatsapp'] = ['Nomor WhatsApp tidak valid. Gunakan 10–15 digit.'];
+            if ($request->has('no_wa')) {
+                $errors['no_wa'] = ['Nomor WhatsApp tidak valid. Gunakan 10–15 digit.'];
+            }
         }
 
         // Validasi Password Lama (Wajib diisi & harus sesuai)
@@ -216,8 +228,11 @@ class AkunController extends Controller
 
         // Validasi Password Baru & Konfirmasi Password (Jika diisi)
         if (!empty($passwordBaru) || !empty($konfirmasiPassword)) {
-            if (empty($passwordBaru) || !preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $passwordBaru)) {
+            if (empty($passwordBaru) || !preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', (string) $passwordBaru)) {
                 $errors['password_baru'] = ['Password Baru minimal 8 karakter, termasuk huruf dan angka.'];
+                if ($request->has('password') && !$request->has('password_baru')) {
+                    $errors['password'] = ['Password Baru minimal 8 karakter, termasuk huruf dan angka.'];
+                }
             }
             if ($passwordBaru !== $konfirmasiPassword) {
                 $errors['konfirmasi_password'] = ['Konfirmasi Password tidak sesuai.'];

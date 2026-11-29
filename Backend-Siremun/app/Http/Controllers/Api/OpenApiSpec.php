@@ -1045,12 +1045,13 @@ class OpenApiSpec
         parameters: [
             new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
             new OA\Parameter(name: "tahun", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 2026)),
-            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 9)),
+            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "string", example: "9")),
+            new OA\Parameter(name: "rentang", in: "query", required: false, description: "Contoh: 1_bulan, 3_bulan, 6_bulan, 1_tahun, atau YYYY-MM-DD,YYYY-MM-DD", schema: new OA\Schema(type: "string", example: "3_bulan")),
             new OA\Parameter(name: "profesi", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Dokter Spesialis")),
             new OA\Parameter(name: "search", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Budi"))
         ],
         responses: [
-            new OA\Response(response: 200, description: "Laporan remunerasi berhasil dimuat")
+            new OA\Response(response: 200, description: "Laporan remunerasi berhasil dimuat (atau pesan 'Data Remunerasi Tidak Ditemukan!' jika kosong)")
         ]
     )]
     public function laporanRemunerasi() {}
@@ -1063,8 +1064,10 @@ class OpenApiSpec
         parameters: [
             new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
             new OA\Parameter(name: "tahun", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 2026)),
-            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 9)),
+            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "string", example: "9")),
+            new OA\Parameter(name: "rentang", in: "query", required: false, schema: new OA\Schema(type: "string", example: "3_bulan")),
             new OA\Parameter(name: "profesi", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Dokter Spesialis")),
+            new OA\Parameter(name: "search", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Budi")),
             new OA\Parameter(name: "password", in: "query", required: false, schema: new OA\Schema(type: "string", example: "SIREMUN2026"))
         ],
         responses: [

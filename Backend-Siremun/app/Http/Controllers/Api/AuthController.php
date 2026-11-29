@@ -87,13 +87,15 @@ class AuthController extends Controller
 
         $passwordLama = $request->input('password_lama') ?? $request->input('old_password');
         $passwordBaru = $request->input('password_baru') ?? $request->input('password') ?? $request->input('new_password');
-        $konfirmasiPassword = $request->input('konfirmasi_password') ?? $request->input('password_confirmation');
+        $konfirmasiPassword = $request->input('konfirmasi_password')
+            ?? $request->input('password_baru_confirmation')
+            ?? $request->input('password_confirmation');
         $noWa = $request->input('nomor_whatsapp') ?? $request->input('no_wa');
 
         $errors = [];
 
         // 1. Validasi Email
-        if ($request->filled('email') && !filter_var($request->email, FILTER_VALIDATE_EMAIL)) {
+        if ($request->exists('email') && (empty($request->email) || !filter_var($request->email, FILTER_VALIDATE_EMAIL))) {
             $errors['email'] = ['Format email tidak valid.'];
         } elseif ($request->filled('email')) {
             $emailExists = Akun::where('email', $request->email)
@@ -106,8 +108,11 @@ class AuthController extends Controller
 
         // 2. Validasi Nomor WhatsApp (10-15 digit angka)
         if ($noWa !== null && $noWa !== '') {
-            if (!preg_match('/^[0-9]{10,15}$/', $noWa)) {
+            if (!preg_match('/^[0-9]{10,15}$/', (string) $noWa)) {
                 $errors['nomor_whatsapp'] = ['Nomor WhatsApp tidak valid. Gunakan 10–15 digit.'];
+                if ($request->has('no_wa')) {
+                    $errors['no_wa'] = ['Nomor WhatsApp tidak valid. Gunakan 10–15 digit.'];
+                }
             }
         }
 
@@ -118,7 +123,7 @@ class AuthController extends Controller
 
         // 4. Validasi Password Baru (Minimal 8 karakter, kombinasi huruf dan angka)
         if (!empty($passwordBaru) || !empty($konfirmasiPassword)) {
-            if (empty($passwordBaru) || !preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $passwordBaru)) {
+            if (empty($passwordBaru) || !preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', (string) $passwordBaru)) {
                 $errors['password_baru'] = ['Password Baru minimal 8 karakter, termasuk huruf dan angka.'];
             }
             if ($passwordBaru !== $konfirmasiPassword) {

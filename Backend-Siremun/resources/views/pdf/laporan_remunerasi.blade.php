@@ -118,7 +118,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="center">Tidak ada data remunerasi terverifikasi untuk filter yang dipilih.</td>
+                    <td colspan="8" class="center">Data Remunerasi Tidak Ditemukan!</td>
                 </tr>
             @endforelse
             <tr class="total-row">

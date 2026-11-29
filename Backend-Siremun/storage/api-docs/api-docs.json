@@ -2025,8 +2025,18 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "integer",
-                            "example": 9
+                            "type": "string",
+                            "example": "9"
+                        }
+                    },
+                    {
+                        "name": "rentang",
+                        "in": "query",
+                        "description": "Contoh: 1_bulan, 3_bulan, 6_bulan, 1_tahun, atau YYYY-MM-DD,YYYY-MM-DD",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "3_bulan"
                         }
                     },
                     {
@@ -2050,7 +2060,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Laporan remunerasi berhasil dimuat"
+                        "description": "Laporan remunerasi berhasil dimuat (atau pesan 'Data Remunerasi Tidak Ditemukan!' jika kosong)"
                     }
                 },
                 "security": [
@@ -2091,8 +2101,17 @@
                         "in": "query",
                         "required": false,
                         "schema": {
-                            "type": "integer",
-                            "example": 9
+                            "type": "string",
+                            "example": "9"
+                        }
+                    },
+                    {
+                        "name": "rentang",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "3_bulan"
                         }
                     },
                     {
@@ -2102,6 +2121,15 @@
                         "schema": {
                             "type": "string",
                             "example": "Dokter Spesialis"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "Budi"
                         }
                     },
                     {
