@@ -213,7 +213,7 @@ class OpenApiSpec
      */
     #[OA\Get(
         path: "/api/user/dashboard",
-        summary: "Dashboard Tenaga Medis (Role: user)",
+        summary: "Dashboard Tenaga Medis (Role: user) beserta status & rincian remunerasi terverifikasi",
         security: [["sanctum" => []]],
         tags: ["Dashboard"],
         parameters: [
@@ -221,16 +221,92 @@ class OpenApiSpec
                 name: "id_periode",
                 in: "query",
                 required: false,
-                description: "ID Periode untuk filter data bulan tertentu (misal: 1 untuk Juli, 2 untuk Agustus, 3 untuk September)",
+                description: "ID Periode (opsional, default: periode terbaru/aktif)",
                 schema: new OA\Schema(type: "integer", example: 3)
             )
         ],
         responses: [
-            new OA\Response(response: 200, description: "Data dashboard user dimuat"),
+            new OA\Response(
+                response: 200,
+                description: "Data dashboard user dimuat beserta sudah_terverifikasi dan rincian_remunerasi (bernilai objek detail jika terverifikasi, atau null jika belum terverifikasi)",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "string", example: "success"),
+                        new OA\Property(property: "message", type: "string", example: "Data Dashboard Tenaga Medis berhasil dimuat"),
+                        new OA\Property(
+                            property: "data",
+                            type: "object",
+                            properties: [
+                                new OA\Property(property: "pegawai", type: "object"),
+                                new OA\Property(property: "periode_terpilih", type: "object", nullable: true),
+                                new OA\Property(property: "detail_tindakan", type: "object"),
+                                new OA\Property(property: "sudah_terverifikasi", type: "boolean", example: true),
+                                new OA\Property(property: "status_perhitungan", type: "string", example: "terverifikasi"),
+                                new OA\Property(property: "pesan_status", type: "string", example: "Data remunerasi periode September 2026 telah terverifikasi."),
+                                new OA\Property(property: "rincian_remunerasi", type: "object", nullable: true)
+                            ]
+                        )
+                    ]
+                )
+            ),
             new OA\Response(response: 403, description: "Akses ditolak")
         ]
     )]
     public function userDashboard()
+    {
+    }
+
+    /**
+     * Endpoint: Detail Remunerasi Terverifikasi pada Dashboard User
+     */
+    #[OA\Get(
+        path: "/api/user/dashboard/rincian-remunerasi",
+        summary: "Melihat detail rincian remunerasi terverifikasi pada Dashboard Tenaga Medis",
+        security: [["sanctum" => []]],
+        tags: ["Dashboard"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_periode",
+                in: "query",
+                required: false,
+                description: "ID Periode (opsional, default: periode terbaru/aktif)",
+                schema: new OA\Schema(type: "integer", example: 3)
+            )
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Detail rincian remunerasi terverifikasi berhasil dimuat (mengembalikan rincian_remunerasi: null dan sudah_terverifikasi: false jika periode belum diverifikasi)",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "string", example: "success"),
+                        new OA\Property(property: "sudah_terverifikasi", type: "boolean", example: true),
+                        new OA\Property(property: "message", type: "string", example: "Data remunerasi periode September 2026 telah terverifikasi."),
+                        new OA\Property(
+                            property: "data",
+                            type: "object",
+                            properties: [
+                                new OA\Property(property: "sudah_terverifikasi", type: "boolean", example: true),
+                                new OA\Property(property: "status_perhitungan", type: "string", example: "terverifikasi"),
+                                new OA\Property(property: "pesan_status", type: "string", example: "Data remunerasi periode September 2026 telah terverifikasi."),
+                                new OA\Property(property: "periode", type: "object"),
+                                new OA\Property(property: "rincian_remunerasi", type: "object", nullable: true),
+                                new OA\Property(property: "header", type: "object", nullable: true),
+                                new OA\Property(property: "identitas_dokter", type: "object", nullable: true),
+                                new OA\Property(property: "data_excel", type: "object", nullable: true),
+                                new OA\Property(property: "tambahan_manual", type: "object", nullable: true),
+                                new OA\Property(property: "pengurangan", type: "object", nullable: true),
+                                new OA\Property(property: "hasil_akhir", type: "object", nullable: true)
+                            ]
+                        )
+                    ]
+                )
+            ),
+            new OA\Response(response: 404, description: "Data periode remunerasi tidak ditemukan"),
+            new OA\Response(response: 401, description: "Unauthenticated")
+        ]
+    )]
+    public function userDashboardRincianRemunerasi()
     {
     }
 

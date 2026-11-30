@@ -373,14 +373,14 @@
                 "tags": [
                     "Dashboard"
                 ],
-                "summary": "Dashboard Tenaga Medis (Role: user)",
+                "summary": "Dashboard Tenaga Medis (Role: user) beserta status & rincian remunerasi terverifikasi",
                 "description": "Endpoint: Dashboard User",
                 "operationId": "08c518730030ecda4cc59a160dfa1d7c",
                 "parameters": [
                     {
                         "name": "id_periode",
                         "in": "query",
-                        "description": "ID Periode untuk filter data bulan tertentu (misal: 1 untuk Juli, 2 untuk Agustus, 3 untuk September)",
+                        "description": "ID Periode (opsional, default: periode terbaru/aktif)",
                         "required": false,
                         "schema": {
                             "type": "integer",
@@ -390,10 +390,165 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Data dashboard user dimuat"
+                        "description": "Data dashboard user dimuat beserta sudah_terverifikasi dan rincian_remunerasi (bernilai objek detail jika terverifikasi, atau null jika belum terverifikasi)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Data Dashboard Tenaga Medis berhasil dimuat"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "pegawai": {
+                                                    "type": "object"
+                                                },
+                                                "periode_terpilih": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "detail_tindakan": {
+                                                    "type": "object"
+                                                },
+                                                "sudah_terverifikasi": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "status_perhitungan": {
+                                                    "type": "string",
+                                                    "example": "terverifikasi"
+                                                },
+                                                "pesan_status": {
+                                                    "type": "string",
+                                                    "example": "Data remunerasi periode September 2026 telah terverifikasi."
+                                                },
+                                                "rincian_remunerasi": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
                     },
                     "403": {
                         "description": "Akses ditolak"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/user/dashboard/rincian-remunerasi": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Melihat detail rincian remunerasi terverifikasi pada Dashboard Tenaga Medis",
+                "description": "Endpoint: Detail Remunerasi Terverifikasi pada Dashboard User",
+                "operationId": "cfa8040598c466086d1d51f738b291dc",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "description": "ID Periode (opsional, default: periode terbaru/aktif)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail rincian remunerasi terverifikasi berhasil dimuat (mengembalikan rincian_remunerasi: null dan sudah_terverifikasi: false jika periode belum diverifikasi)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "example": "success"
+                                        },
+                                        "sudah_terverifikasi": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Data remunerasi periode September 2026 telah terverifikasi."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "sudah_terverifikasi": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "status_perhitungan": {
+                                                    "type": "string",
+                                                    "example": "terverifikasi"
+                                                },
+                                                "pesan_status": {
+                                                    "type": "string",
+                                                    "example": "Data remunerasi periode September 2026 telah terverifikasi."
+                                                },
+                                                "periode": {
+                                                    "type": "object"
+                                                },
+                                                "rincian_remunerasi": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "header": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "identitas_dokter": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "data_excel": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "tambahan_manual": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "pengurangan": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                },
+                                                "hasil_akhir": {
+                                                    "type": "object",
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data periode remunerasi tidak ditemukan"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
                     }
                 },
                 "security": [

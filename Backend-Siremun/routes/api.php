@@ -40,6 +40,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/laporan/slip-gaji/{id_periode}/download', [LaporanController::class, 'downloadSlipGaji']);
     Route::get('/laporan/slip-gaji/{id_periode}', [LaporanController::class, 'slipGaji']);
 
+    Route::get('/user/dashboard/rincian-remunerasi', [DashboardController::class, 'rincianRemunerasiUser']);
+
     Route::middleware('role:user')->prefix('user')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'userDashboard']);
     });
