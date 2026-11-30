@@ -58,6 +58,7 @@ export interface CreateAkunPayload {
   role: string;
   id_pegawai: string;
   no_wa: string;
+  nip: string;
 }
 
 export interface UpdateAkunPayload {

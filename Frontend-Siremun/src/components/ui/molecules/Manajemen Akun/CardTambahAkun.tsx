@@ -16,6 +16,7 @@ const CardTambahAkun = () => {
   const [formData, setFormData] = useState({
     nama: '',
     nik: '',
+    nip:'',
     profesi: '',
     email: '',
     no_wa: '',
@@ -61,6 +62,7 @@ const CardTambahAkun = () => {
         no_wa: formData.no_wa,
         password: formData.password,
         id_pegawai: '',
+        nip: formData.nip,
       }
 
       await AkunService.createAkun(payload)
@@ -107,7 +109,7 @@ const CardTambahAkun = () => {
 
         <div className='mx-5 mt-5 border-b pb-5 border-[#E2E8F0]'>
             <Label namaLabel='Data Pegawai' classname='font-semibold text-[14px]'/>
-            <div className='grid grid-cols-2 grid-rows-3 gap-4'>
+            <div className='grid grid-cols-2 grid-rows-4 gap-4'>
                 <div className='mt-2 space-y-2'>
                     <Label namaLabel='Nama *' classname='font-medium text-[13px] text-[#1E293B]'/>
                     <Input 
@@ -126,6 +128,16 @@ const CardTambahAkun = () => {
                       onChange={handleChange} 
                       classname='border-[#E2E8F0]' 
                       placeholder='Masukkan NIK pegawai'
+                    />
+                </div>
+                <div className='mt-2 space-y-2'>
+                    <Label namaLabel='NIP' classname='font-medium text-[13px] text-[#1E293B]'/>
+                    <Input 
+                      name="nip" 
+                      value={formData.nip} 
+                      onChange={handleChange} 
+                      classname='border-[#E2E8F0]' 
+                      placeholder='Masukkan NIP pegawai'
                     />
                 </div>
                 <div className='mt-2 space-y-2'>

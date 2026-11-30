@@ -17,6 +17,8 @@ import ManajemenAkun from '../components/pages/Manajemen Akun/ManajemenAkun';
 import DetailAkun from '../components/pages/Manajemen Akun/DetailAkun';
 import UbahAkun from '../components/pages/Manajemen Akun/UbahAkun';
 import TambahAkun from '../components/pages/Manajemen Akun/TambahAkun';
+import SlipGaji from '../components/pages/Pegawai/SlipGaji';
+import DetailLaporan from '../components/pages/Laporan/DetailLaporan';
 
 const Login = lazy(() => import('../components/pages/Form Login/HalFormLogin'))
 
@@ -83,6 +85,14 @@ const routes: RouteObject[] = [
                     {
                         path:"Tambah-akun",
                         element:<TambahAkun/>
+                    },
+                    {
+                        path:"Pegawai/Slip-gaji/:id_periode",
+                        element:<SlipGaji/>
+                    },
+                    {
+                        path:"Laporan/detail",
+                        element:<DetailLaporan/>
                     }
                 ]
             }

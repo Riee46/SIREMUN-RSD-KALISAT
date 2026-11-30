@@ -1,32 +1,69 @@
-import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import Navbar from '../../../ui/molecules/Navbar/Navbar'
-import CardRiwayat from '../../../ui/molecules/Remunerasi/Riwayat Remunerasi/CardRiwayat'
-import { useAuth } from '../../../../contexts/AuthContext'
-import { remunerasiService } from '../../../../services/RemunerasiService'
-import Label from '../../../ui/atoms/Label'
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Navbar from '../../../ui/molecules/Navbar/Navbar';
+import CardRiwayat from '../../../ui/molecules/Remunerasi/Riwayat Remunerasi/CardRiwayat';
+import { useAuth } from '../../../../contexts/AuthContext';
+import { remunerasiService } from '../../../../services/RemunerasiService';
+import Label from '../../../ui/atoms/Label';
 
 const RiwayatTenagaMedis = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [periodeList, setPeriodeList] = useState<any[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const [daftarTahun, setDaftarTahun] = useState<any[]>([]);
+  const [totalPeriode, setTotalPeriode] = useState<number | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const fetchRiwayat = async () => {
-      if (!user?.id_pegawai) return;
-      setIsLoading(true)
+      setIsLoading(true);
+      setErrorMsg('');
+
+      const resolvedIdPegawai =
+        user?.id_pegawai ??
+        user?.pegawai?.id_pegawai ??
+        user?.pegawai_id ??
+        user?.id;
+
       try {
-        const res = await remunerasiService.getRiwayatPeriode(user.id_pegawai)
-        setPeriodeList(res)
-      } catch (error) {
-        console.error("Gagal mengambil riwayat periode:", error)
+        const res = await remunerasiService.getRiwayatPeriode(
+          resolvedIdPegawai ? { id_pegawai: String(resolvedIdPegawai) } : undefined
+        );
+
+        const payload = res?.data ?? res;
+
+        if (Array.isArray(payload)) {
+          setDaftarTahun(payload);
+        } else if (Array.isArray(payload?.daftar_tahun)) {
+          setDaftarTahun(payload.daftar_tahun);
+          if (typeof payload.total_periode === 'number') {
+            setTotalPeriode(payload.total_periode);
+          }
+        } else if (Array.isArray(payload?.riwayat)) {
+          setDaftarTahun(payload.riwayat);
+        } else if (Array.isArray(payload?.periode)) {
+          setDaftarTahun([
+            {
+              tahun: new Date().getFullYear(),
+              daftar_periode: payload.periode,
+            },
+          ]);
+        } else {
+          setDaftarTahun([]);
+        }
+      } catch (error: any) {
+        console.error('Gagal mengambil riwayat periode:', error);
+        setDaftarTahun([]);
+        setErrorMsg(
+          error?.response?.data?.message || 'Gagal memuat riwayat periode remunerasi.'
+        );
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
-    }
-    fetchRiwayat()
-  }, [user])
+    };
+
+    fetchRiwayat();
+  }, [user]);
 
   const handleBack = () => {
     navigate('/');
@@ -37,23 +74,36 @@ const RiwayatTenagaMedis = () => {
   };
 
   return (
-    <div className='mx-7'>
+    <div className="mx-7">
       <Navbar />
-      <div className='mt-5'>
+      <div className="mt-5">
         {isLoading ? (
-          <div className='flex justify-center p-10'>
-            <Label namaLabel='Memuat data periode...' classname='text-[#64748B]'/>
+          <div className="flex justify-center p-10">
+            <Label namaLabel="Memuat data periode..." classname="text-[#64748B]" />
+          </div>
+        ) : errorMsg ? (
+          <div className="flex flex-col items-center justify-center p-10 gap-3">
+            <Label namaLabel={errorMsg} classname="text-red-500" />
+            <button
+              type="button"
+              onClick={handleBack}
+              className="px-4 py-2 rounded border border-[#0F766E] text-[#0F766E] bg-white text-sm"
+            >
+              Kembali
+            </button>
           </div>
         ) : (
-          <CardRiwayat 
-            dataPeriode={periodeList}
-            onCancel={handleBack} 
-            onRincian={handleRincian} 
+          <CardRiwayat
+            daftarTahun={daftarTahun}
+            totalPeriode={totalPeriode}
+            pegawaiInfo={user}
+            onCancel={handleBack}
+            onRincian={handleRincian}
           />
         )}
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default RiwayatTenagaMedis
+export default RiwayatTenagaMedis;
