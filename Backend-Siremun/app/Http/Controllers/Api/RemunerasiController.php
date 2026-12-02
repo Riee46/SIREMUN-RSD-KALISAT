@@ -464,7 +464,7 @@ class RemunerasiController extends Controller
                     ],
                 ],
                 'pengurangan' => [
-                    'pengurangan_jasa_pelayanan' => 0,
+                    'pengurangan_jasa_pelayanan' => (float) ($remun->potongan_pengganti ?? 0),
                     'pajak_pph21' => (float) ($remun->total_pajak ?? 0),
                 ],
                 'hasil_akhir' => [
@@ -571,6 +571,7 @@ class RemunerasiController extends Controller
 
         $pegawai = Pegawai::where('id_pegawai', $id_pegawai)
             ->orWhere('nip', $id_pegawai)
+            ->orWhere('nik', $id_pegawai)
             ->first();
 
         if (!$pegawai) {
@@ -592,43 +593,453 @@ class RemunerasiController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Detail hasil perhitungan remunerasi berhasil dimuat',
-            'data' => [
-                'pegawai' => [
-                    'id_pegawai' => $pegawai->id_pegawai,
-                    'nama_pegawai' => $pegawai->nama_pegawai,
-                    'nip' => $pegawai->nip,
-                    'profesi' => $pegawai->profesi,
-                    'unit_kerja' => $pegawai->unit_kerja,
-                ],
-                'periode' => [
-                    'id_periode' => $periodeAktif->id_periode,
-                    'nama_periode' => $periodeAktif->nama_periode,
-                ],
-                'rincian_remunerasi' => [
-                    'id_perhitungan' => $remunerasi->id_perhitungan,
-                    'total_pelayanan' => (int) $remunerasi->total_pelayanan,
-                    'total_pasien' => (int) $remunerasi->total_pasien,
-                    'komponen' => [
-                        'jasa_rajal' => (float) ($remunerasi->jasa_rajal ?? 0),
-                        'jasa_ranap' => (float) ($remunerasi->jasa_ranap ?? 0),
-                        'jasa_operasi' => (float) ($remunerasi->jasa_operasi ?? 0),
-                        'jasa_anestesi' => (float) ($remunerasi->jasa_anestesi ?? 0),
-                        'insentif_eracs' => (float) ($remunerasi->insentif_eracs ?? 0),
-                        'jasa_penunjang' => (float) ($remunerasi->jasa_penunjang ?? 0),
-                        'jasa_jaga_visite' => (float) ($remunerasi->jasa_jaga_visite ?? 0),
-                        'potongan_pengganti' => (float) ($remunerasi->potongan_pengganti ?? 0),
-                        'penyesuaian_kepantasan' => (float) ($remunerasi->penyesuaian_kepantasan ?? 0),
-                    ],
-                    'total_bruto' => (float) $remunerasi->total_bruto,
-                    'total_pajak' => (float) $remunerasi->total_pajak,
-                    'total_diterima' => (float) $remunerasi->total_diterima,
-                    'total_diterima_format' => 'Rp ' . number_format($remunerasi->total_diterima, 0, ',', '.'),
-                    'status_verifikasi' => $remunerasi->status_perhitungan,
-                    'catatan' => $remunerasi->catatan_penyesuaian,
-                    'tanggal_perhitungan' => $remunerasi->tanggal_perhitungan,
-                ]
-            ]
+            'data' => $this->formatDetailPerhitunganPegawai($pegawai, $periodeAktif, $remunerasi),
         ], 200);
+    }
+
+    /**
+     * Helper menyusun format detail perhitungan remunerasi yang konsisten
+     * untuk GET /api/remunerasi/{id_pegawai}, PUT /api/remunerasi/{id_pegawai}, dan detailRiwayatPeriode
+     */
+    private function formatDetailPerhitunganPegawai(Pegawai $pegawai, ?PeriodeRemunerasi $periode, PerhitunganRemunerasi $remunerasi): array
+    {
+        $idPeriode = $periode?->id_periode ?? $remunerasi->id_periode;
+        $namaPeriode = $periode?->nama_periode ?? ('Periode #' . $idPeriode);
+
+        $excelDetails = DB::table('import_remunerasi_details')
+            ->where('id_periode', $idPeriode)
+            ->where('id_pegawai', $pegawai->id_pegawai)
+            ->get();
+
+        $rjUmum = (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa');
+        $riUmum = (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa');
+        $riBpjs = (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa');
+        $rjBpjs = (float) $excelDetails->where('kategori', 'rj_bpjs')->sum('nominal_jasa');
+        $raberIcu = (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa');
+        $raber = (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa');
+
+        $totalBruto = (float) ($remunerasi->total_bruto ?? 0);
+        $totalPajak = (float) ($remunerasi->total_pajak ?? 0);
+        $totalDiterima = (float) ($remunerasi->total_diterima ?? 0);
+        $totalDiterimaFormat = 'Rp ' . number_format($totalDiterima, 0, ',', '.');
+        $potonganPengganti = (float) ($remunerasi->potongan_pengganti ?? 0);
+        $jasaIgd = (float) ($remunerasi->jasa_igd ?? $remunerasi->jasa_jaga_visite ?? 0);
+
+        return [
+            'pegawai' => [
+                'id_pegawai' => $pegawai->id_pegawai,
+                'nama_pegawai' => $pegawai->nama_pegawai,
+                'nik' => $pegawai->nik,
+                'nip' => $pegawai->nip,
+                'profesi' => $pegawai->profesi,
+                'unit_kerja' => $pegawai->unit_kerja,
+            ],
+            'periode' => [
+                'id_periode' => (int) $idPeriode,
+                'nama_periode' => $namaPeriode,
+            ],
+            'rincian_remunerasi' => [
+                'id_perhitungan' => $remunerasi->id_perhitungan,
+                'total_pelayanan' => (int) ($remunerasi->total_pelayanan ?? 0),
+                'total_pasien' => (int) ($remunerasi->total_pasien ?? 0),
+                'komponen' => [
+                    'jasa_rajal' => (float) ($remunerasi->jasa_rajal ?? 0),
+                    'jasa_ranap' => (float) ($remunerasi->jasa_ranap ?? 0),
+                    'jasa_operasi' => (float) ($remunerasi->jasa_operasi ?? 0),
+                    'jasa_anestesi' => (float) ($remunerasi->jasa_anestesi ?? 0),
+                    'insentif_eracs' => (float) ($remunerasi->insentif_eracs ?? 0),
+                    'jasa_penunjang' => (float) ($remunerasi->jasa_penunjang ?? 0),
+                    'jasa_jaga_visite' => (float) ($remunerasi->jasa_jaga_visite ?? $jasaIgd),
+                    'jasa_igd' => $jasaIgd,
+                    'jasa_radiologi_xray' => (float) ($remunerasi->jasa_radiologi_xray ?? 0),
+                    'jasa_radiologi_usg' => (float) ($remunerasi->jasa_radiologi_usg ?? 0),
+                    'jasa_patologi_klinik' => (float) ($remunerasi->jasa_patologi_klinik ?? 0),
+                    'jasa_ekokardiografi' => (float) ($remunerasi->jasa_ekokardiografi ?? 0),
+                    'jasa_operasi_mata' => (float) ($remunerasi->jasa_operasi_mata ?? 0),
+                    'potongan_pengganti' => $potonganPengganti,
+                    'pengurangan_jasa_pelayanan' => $potonganPengganti,
+                    'penyesuaian_kepantasan' => (float) ($remunerasi->penyesuaian_kepantasan ?? 0),
+                ],
+                'total_bruto' => $totalBruto,
+                'total_pajak' => $totalPajak,
+                'total_diterima' => $totalDiterima,
+                'total_diterima_format' => $totalDiterimaFormat,
+                'status_verifikasi' => $remunerasi->status_perhitungan,
+                'catatan' => $remunerasi->catatan_penyesuaian,
+                'tanggal_perhitungan' => $remunerasi->tanggal_perhitungan,
+            ],
+            // 6 Blok konsisten dengan detailRiwayatPeriode & Dashboard Tenaga Medis
+            'header' => [
+                'id_periode' => (int) $idPeriode,
+                'id_perhitungan' => (int) $remunerasi->id_perhitungan,
+                'periode' => $namaPeriode,
+                'tenaga_medis' => $pegawai->nama_pegawai,
+                'profesi' => $pegawai->profesi,
+                'total_diterima' => $totalDiterima,
+                'total_diterima_format' => $totalDiterimaFormat,
+            ],
+            'identitas_dokter' => [
+                'id_pegawai' => $pegawai->id_pegawai,
+                'nama_dokter' => $pegawai->nama_pegawai,
+                'nik' => $pegawai->nik,
+                'profesi' => $pegawai->profesi,
+            ],
+            'data_excel' => [
+                'rj_umum' => $rjUmum,
+                'ri_umum' => $riUmum,
+                'ri_bpjs' => $riBpjs,
+                'rj_bpjs' => $rjBpjs,
+                'raber_icu' => $raberIcu,
+                'raber' => $raber,
+                'operasi_ok' => (float) max(0, ($remunerasi->jasa_operasi ?? 0) - ($remunerasi->jasa_operasi_mata ?? 0)),
+            ],
+            'tambahan_manual' => [
+                'igd' => $jasaIgd,
+                'anestesi' => (float) ($remunerasi->jasa_anestesi ?? 0),
+                'eracs' => (float) ($remunerasi->insentif_eracs ?? 0),
+                'radiologi_xray' => (float) ($remunerasi->jasa_radiologi_xray ?? 0),
+                'radiologi_usg' => (float) ($remunerasi->jasa_radiologi_usg ?? 0),
+                'patologi_klinik' => (float) ($remunerasi->jasa_patologi_klinik ?? 0),
+                'ekokardiografi' => (float) ($remunerasi->jasa_ekokardiografi ?? 0),
+                'operasi_mata' => (float) ($remunerasi->jasa_operasi_mata ?? 0),
+                'jasa_kepantasan' => (float) ($remunerasi->penyesuaian_kepantasan ?? 0),
+                'penyesuaian_remunerasi' => [
+                    'nominal' => 0,
+                    'alasan' => $remunerasi->catatan_penyesuaian,
+                ],
+            ],
+            'pengurangan' => [
+                'pengurangan_jasa_pelayanan' => $potonganPengganti,
+                'pajak_pph21' => $totalPajak,
+            ],
+            'hasil_akhir' => [
+                'total_bruto' => $totalBruto,
+                'total_pajak' => $totalPajak,
+                'total_diterima' => $totalDiterima,
+                'total_diterima_format' => $totalDiterimaFormat,
+            ],
+        ];
+    }
+
+    /**
+     * Memperbarui rincian komponen manual satu tenaga medis & menghitung ulang hasil akhir
+     * PUT /api/remunerasi/{id_pegawai} atau PUT /api/remunerasi/{id_pegawai}/komponen
+     */
+    public function updateKomponen(Request $request, $id_pegawai)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_periode' => 'sometimes|nullable|exists:periode_remunerasi,id_periode',
+            'igd' => 'sometimes|nullable|numeric|min:0',
+            'jasa_igd' => 'sometimes|nullable|numeric|min:0',
+            'igd_shift' => 'sometimes|nullable|numeric|min:0',
+            'anestesi' => 'sometimes|nullable|numeric|min:0',
+            'jasa_anestesi' => 'sometimes|nullable|numeric|min:0',
+            'tarif_ok_operator' => 'sometimes|nullable|numeric|min:0',
+            'eracs' => 'sometimes|nullable|numeric|min:0',
+            'insentif_eracs' => 'sometimes|nullable|numeric|min:0',
+            'eracs_tindakan' => 'sometimes|nullable|numeric|min:0',
+            'radiologi_xray' => 'sometimes|nullable|numeric|min:0',
+            'jasa_radiologi_xray' => 'sometimes|nullable|numeric|min:0',
+            'xray_pasien' => 'sometimes|nullable|numeric|min:0',
+            'radiologi_usg' => 'sometimes|nullable|numeric|min:0',
+            'jasa_radiologi_usg' => 'sometimes|nullable|numeric|min:0',
+            'usg_pasien' => 'sometimes|nullable|numeric|min:0',
+            'patologi_klinik' => 'sometimes|nullable|numeric|min:0',
+            'jasa_patologi_klinik' => 'sometimes|nullable|numeric|min:0',
+            'patologi_tindakan' => 'sometimes|nullable|numeric|min:0',
+            'ekokardiografi' => 'sometimes|nullable|numeric|min:0',
+            'jasa_ekokardiografi' => 'sometimes|nullable|numeric|min:0',
+            'eko_pasien' => 'sometimes|nullable|numeric|min:0',
+            'operasi_mata' => 'sometimes|nullable|numeric|min:0',
+            'jasa_operasi_mata' => 'sometimes|nullable|numeric|min:0',
+            'operasi_mata_tindakan' => 'sometimes|nullable|numeric|min:0',
+            'operasi_ok' => 'sometimes|nullable|numeric|min:0',
+            'jasa_operasi_ok' => 'sometimes|nullable|numeric|min:0',
+            'jasa_kepantasan' => 'sometimes|nullable|numeric|min:0',
+            'penyesuaian_kepantasan' => 'sometimes|nullable|numeric|min:0',
+            'nominal_penyesuaian' => 'sometimes|nullable|numeric',
+            'pengurangan_jasa_pelayanan' => 'sometimes|nullable|numeric|min:0',
+            'potongan_pengganti' => 'sometimes|nullable|numeric|min:0',
+            'catatan_perubahan' => 'sometimes|nullable|string|max:500',
+            'catatan_penyesuaian' => 'sometimes|nullable|string|max:500',
+            'alasan_penyesuaian' => 'sometimes|nullable|string|max:500',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        // Validasi fleksibel jika penyesuaian_remunerasi dikirim berupa angka atau objek { nominal, alasan }
+        $penyesuaianInput = $request->input('penyesuaian_remunerasi');
+        if (is_array($penyesuaianInput) && isset($penyesuaianInput['nominal']) && !is_numeric($penyesuaianInput['nominal'])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Nominal penyesuaian remunerasi harus berupa angka.',
+            ], 422);
+        } elseif (!is_null($penyesuaianInput) && !is_array($penyesuaianInput) && !is_numeric($penyesuaianInput)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Format penyesuaian_remunerasi tidak valid.',
+            ], 422);
+        }
+
+        $idPeriodeReq = $request->input('id_periode') ?? $request->query('id_periode');
+        $periodeAktif = $idPeriodeReq
+            ? PeriodeRemunerasi::find($idPeriodeReq)
+            : PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
+
+        if (!$periodeAktif) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Periode remunerasi tidak ditemukan.',
+            ], 404);
+        }
+
+        $pegawai = Pegawai::where('id_pegawai', $id_pegawai)
+            ->orWhere('nip', $id_pegawai)
+            ->orWhere('nik', $id_pegawai)
+            ->first();
+
+        if (!$pegawai) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data tenaga medis tidak ditemukan.',
+            ], 404);
+        }
+
+        $role = $request->user()->role ?? 'super_admin';
+        $defaultStatus = ($role === 'ketua_remunerasi') ? 'menunggu_verifikasi' : 'belum_diajukan';
+
+        DB::beginTransaction();
+        try {
+            $remun = PerhitunganRemunerasi::firstOrCreate(
+                [
+                    'id_pegawai' => $pegawai->id_pegawai,
+                    'id_periode' => $periodeAktif->id_periode,
+                ],
+                [
+                    'total_pelayanan' => 0,
+                    'total_pasien' => 0,
+                    'total_bruto' => 0,
+                    'total_pajak' => 0,
+                    'total_diterima' => 0,
+                    'jenis_perhitungan' => 'reguler',
+                    'status_perhitungan' => $defaultStatus,
+                    'tanggal_perhitungan' => now()->toDateString(),
+                ]
+            );
+
+            $nilaiSebelum = (float) ($remun->total_diterima ?? 0);
+            $wasRecentlyCreated = $remun->wasRecentlyCreated;
+
+            // 1. Ambil Data Excel dari import_remunerasi_details (jika tersedia)
+            $excelDetails = DB::table('import_remunerasi_details')
+                ->where('id_periode', $periodeAktif->id_periode)
+                ->where('id_pegawai', $pegawai->id_pegawai)
+                ->get();
+
+            $totalPasienExcel = (int) $excelDetails->sum('jumlah_pasien');
+
+            if ($excelDetails->isNotEmpty()) {
+                $jasaRajal = (float) $excelDetails->whereIn('kategori', ['rj_umum', 'rj_bpjs'])->sum('nominal_jasa');
+                $jasaRanap = (float) $excelDetails->whereIn('kategori', ['ri_umum', 'ri_bpjs', 'raber', 'raber_icu'])->sum('nominal_jasa');
+                $okExcel = (float) $excelDetails->where('kategori', 'ok')->sum('nominal_jasa');
+            } else {
+                $jasaRajal = (float) ($remun->jasa_rajal ?? 0);
+                $jasaRanap = (float) ($remun->jasa_ranap ?? 0);
+                $okExcel = (float) max(0, ($remun->jasa_operasi ?? 0) - ($remun->jasa_operasi_mata ?? 0));
+            }
+
+            if ($request->hasAny(['operasi_ok', 'jasa_operasi_ok'])) {
+                $okExcel = (float) ($request->input('jasa_operasi_ok') ?? $request->input('operasi_ok') ?? 0);
+            }
+
+            // 2. Resolusi seluruh komponen manual (mendukung update sebagian / partial maupun penuh)
+            if ($request->hasAny(['jasa_igd', 'igd'])) {
+                $jasaIgd = (float) ($request->input('jasa_igd') ?? $request->input('igd') ?? 0);
+            } elseif ($request->has('igd_shift')) {
+                $jasaIgd = ((int) $request->input('igd_shift')) * 350000;
+            } else {
+                $jasaIgd = (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0);
+            }
+
+            if ($request->hasAny(['jasa_anestesi', 'anestesi'])) {
+                $jasaAnestesi = (float) ($request->input('jasa_anestesi') ?? $request->input('anestesi') ?? 0);
+            } elseif ($request->has('tarif_ok_operator')) {
+                $jasaAnestesi = (((float) $request->input('tarif_ok_operator')) * 0.15) * 0.40;
+            } else {
+                $jasaAnestesi = (float) ($remun->jasa_anestesi ?? 0);
+            }
+
+            if ($request->hasAny(['insentif_eracs', 'eracs'])) {
+                $insentifEracs = (float) ($request->input('insentif_eracs') ?? $request->input('eracs') ?? 0);
+            } elseif ($request->has('eracs_tindakan')) {
+                $insentifEracs = ((int) $request->input('eracs_tindakan')) * 100000;
+            } else {
+                $insentifEracs = (float) ($remun->insentif_eracs ?? 0);
+            }
+
+            if ($request->hasAny(['jasa_radiologi_xray', 'radiologi_xray'])) {
+                $jasaXray = (float) ($request->input('jasa_radiologi_xray') ?? $request->input('radiologi_xray') ?? 0);
+            } elseif ($request->has('xray_pasien')) {
+                $jasaXray = ((int) $request->input('xray_pasien')) * 8000;
+            } else {
+                $jasaXray = (float) ($remun->jasa_radiologi_xray ?? 0);
+            }
+
+            if ($request->hasAny(['jasa_radiologi_usg', 'radiologi_usg'])) {
+                $jasaUsg = (float) ($request->input('jasa_radiologi_usg') ?? $request->input('radiologi_usg') ?? 0);
+            } elseif ($request->has('usg_pasien')) {
+                $jasaUsg = ((int) $request->input('usg_pasien')) * 50000;
+            } else {
+                $jasaUsg = (float) ($remun->jasa_radiologi_usg ?? 0);
+            }
+
+            if ($request->hasAny(['jasa_patologi_klinik', 'patologi_klinik'])) {
+                $jasaPatologi = (float) ($request->input('jasa_patologi_klinik') ?? $request->input('patologi_klinik') ?? 0);
+            } elseif ($request->has('patologi_tindakan')) {
+                $jasaPatologi = ((int) $request->input('patologi_tindakan')) * 2000;
+            } else {
+                $jasaPatologi = (float) ($remun->jasa_patologi_klinik ?? 0);
+            }
+
+            if ($request->hasAny(['jasa_ekokardiografi', 'ekokardiografi'])) {
+                $jasaEko = (float) ($request->input('jasa_ekokardiografi') ?? $request->input('ekokardiografi') ?? 0);
+            } elseif ($request->has('eko_pasien')) {
+                $jasaEko = ((int) $request->input('eko_pasien')) * 75000;
+            } else {
+                $jasaEko = (float) ($remun->jasa_ekokardiografi ?? 0);
+            }
+
+            if ($request->hasAny(['jasa_operasi_mata', 'operasi_mata'])) {
+                $jasaOpMata = (float) ($request->input('jasa_operasi_mata') ?? $request->input('operasi_mata') ?? 0);
+            } elseif ($request->has('operasi_mata_tindakan')) {
+                $jasaOpMata = ((int) $request->input('operasi_mata_tindakan')) * 260000;
+            } else {
+                $jasaOpMata = (float) ($remun->jasa_operasi_mata ?? 0);
+            }
+
+            if ($request->hasAny(['pengurangan_jasa_pelayanan', 'potongan_pengganti', 'penguranganJasa'])) {
+                $penguranganJasa = (float) ($request->input('pengurangan_jasa_pelayanan')
+                    ?? $request->input('potongan_pengganti')
+                    ?? $request->input('penguranganJasa')
+                    ?? 0);
+            } else {
+                $penguranganJasa = (float) ($remun->potongan_pengganti ?? 0);
+            }
+
+            $nominalPenyesuaian = 0.0;
+            $alasanPenyesuaianInput = null;
+            if (is_array($penyesuaianInput)) {
+                $nominalPenyesuaian = (float) ($penyesuaianInput['nominal'] ?? 0);
+                $alasanPenyesuaianInput = $penyesuaianInput['alasan'] ?? ($penyesuaianInput['catatan'] ?? null);
+            } elseif (!is_null($penyesuaianInput) && is_numeric($penyesuaianInput)) {
+                $nominalPenyesuaian = (float) $penyesuaianInput;
+            } elseif ($request->filled('nominal_penyesuaian')) {
+                $nominalPenyesuaian = (float) $request->input('nominal_penyesuaian');
+            }
+
+            $catatanBaru = $request->input('catatan_perubahan')
+                ?? $request->input('catatan_penyesuaian')
+                ?? $request->input('alasan_penyesuaian')
+                ?? $alasanPenyesuaianInput;
+
+            // 3. Hitung ulang Total Penunjang, Total Bruto, Jasa Kepantasan, Pajak (5%), & Total Diterima
+            $jasaPenunjang = $jasaXray + $jasaUsg + $jasaPatologi + $jasaEko;
+            $jasaOperasiTotal = $okExcel + $jasaOpMata;
+
+            $subTotalBruto = max(
+                0,
+                $jasaRajal + $jasaRanap + $jasaOperasiTotal + $jasaAnestesi
+                + $insentifEracs + $jasaPenunjang + $jasaIgd
+                + $nominalPenyesuaian - $penguranganJasa
+            );
+
+            if ($request->hasAny(['penyesuaian_kepantasan', 'jasa_kepantasan'])
+                && ($request->input('penyesuaian_kepantasan') !== null || $request->input('jasa_kepantasan') !== null)) {
+                $penyesuaianKepantasan = (float) ($request->input('penyesuaian_kepantasan') ?? $request->input('jasa_kepantasan') ?? 0);
+                $totalBruto = $subTotalBruto + $penyesuaianKepantasan;
+            } else {
+                $penyesuaianKepantasan = 0.0;
+                $totalBruto = $subTotalBruto;
+                $profesiLower = strtolower($pegawai->profesi ?? '');
+                if (str_contains($profesiLower, 'spesialis') && $totalBruto < 5000000) {
+                    $penyesuaianKepantasan = 5000000 - $totalBruto;
+                    $totalBruto = 5000000;
+                } elseif (str_contains($profesiLower, 'gigi') && $totalBruto < 3500000) {
+                    $penyesuaianKepantasan = 3500000 - $totalBruto;
+                    $totalBruto = 3500000;
+                }
+            }
+
+            $totalPajak = $totalBruto * 0.05;
+            $totalDiterima = $totalBruto - $totalPajak;
+
+            // Pertahankan alur status_perhitungan tanpa merusak antrean verifikasi
+            $statusPerhitungan = $remun->status_perhitungan ?: $defaultStatus;
+            if ($statusPerhitungan === 'perubahan_pengajuan') {
+                $statusPerhitungan = $defaultStatus;
+            }
+
+            $remun->update([
+                'total_pasien' => $totalPasienExcel > 0 ? $totalPasienExcel : max(1, (int) ($remun->total_pasien ?? 1)),
+                'total_pelayanan' => max(1, (int) ($remun->total_pelayanan ?? 1)),
+                'jasa_rajal' => $jasaRajal,
+                'jasa_ranap' => $jasaRanap,
+                'jasa_operasi' => $jasaOperasiTotal,
+                'jasa_anestesi' => $jasaAnestesi,
+                'insentif_eracs' => $insentifEracs,
+                'jasa_penunjang' => $jasaPenunjang,
+                'jasa_jaga_visite' => $jasaIgd,
+                'jasa_igd' => $jasaIgd,
+                'jasa_radiologi_xray' => $jasaXray,
+                'jasa_radiologi_usg' => $jasaUsg,
+                'jasa_patologi_klinik' => $jasaPatologi,
+                'jasa_ekokardiografi' => $jasaEko,
+                'jasa_operasi_mata' => $jasaOpMata,
+                'potongan_pengganti' => $penguranganJasa,
+                'penyesuaian_kepantasan' => $penyesuaianKepantasan,
+                'total_bruto' => $totalBruto,
+                'total_pajak' => $totalPajak,
+                'total_diterima' => $totalDiterima,
+                'status_perhitungan' => $statusPerhitungan,
+                'catatan_penyesuaian' => $catatanBaru !== null ? $catatanBaru : $remun->catatan_penyesuaian,
+                'tanggal_perhitungan' => now()->toDateString(),
+            ]);
+
+            // 4. Catat ke tabel riwayat_perubahan_remunerasi jika terjadi perubahan nominal total
+            if (!$wasRecentlyCreated && abs($totalDiterima - $nilaiSebelum) > 0.01) {
+                DB::table('riwayat_perubahan_remunerasi')->insert([
+                    'id_perhitungan' => $remun->id_perhitungan,
+                    'id_pegawai' => $pegawai->id_pegawai,
+                    'nilai_sebelum' => $nilaiSebelum,
+                    'nilai_sesudah' => $totalDiterima,
+                    'alasan_perubahan' => !empty($catatanBaru)
+                        ? $catatanBaru
+                        : 'Pembaruan rincian komponen remunerasi manual',
+                    'diubah_oleh' => $request->user()->nama ?? $request->user()->email ?? $role,
+                    'waktu_perubahan' => now(),
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Rincian komponen remunerasi berhasil diperbarui dan dihitung ulang.',
+                'data' => $this->formatDetailPerhitunganPegawai($pegawai, $periodeAktif, $remun->fresh()),
+            ], 200);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal memperbarui komponen remunerasi: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**

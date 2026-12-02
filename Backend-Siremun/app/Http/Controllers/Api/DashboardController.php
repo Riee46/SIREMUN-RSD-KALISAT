@@ -193,7 +193,7 @@ class DashboardController extends Controller
                 ],
             ],
             'pengurangan' => [
-                'pengurangan_jasa_pelayanan' => 0,
+                'pengurangan_jasa_pelayanan' => (float) ($remun->potongan_pengganti ?? 0),
                 'pajak_pph21' => $totalPajak,
             ],
             'hasil_akhir' => [

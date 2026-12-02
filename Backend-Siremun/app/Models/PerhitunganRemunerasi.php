@@ -28,6 +28,7 @@ class PerhitunganRemunerasi extends Model
         'jasa_patologi_klinik',
         'jasa_ekokardiografi',
         'jasa_operasi_mata',
+        'potongan_pengganti',
         'penyesuaian_kepantasan',
         'total_bruto',
         'total_pajak',

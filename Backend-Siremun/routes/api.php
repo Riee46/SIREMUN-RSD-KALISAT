@@ -83,6 +83,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/remunerasi/{id_pegawai}/ajukan', [RemunerasiController::class, 'ajukanVerifikasi']);
         Route::put('/remunerasi/{id_pegawai}/reset', [RemunerasiController::class, 'resetPerhitungan']);
         Route::put('/remunerasi/{id_pegawai}/penyesuaian', [RemunerasiController::class, 'resetPerhitungan']);
+        Route::put('/remunerasi/{id_pegawai}/komponen', [RemunerasiController::class, 'updateKomponen']);
+        Route::put('/remunerasi/{id_pegawai}', [RemunerasiController::class, 'updateKomponen']);
 
         Route::post('/remunerasi/verifikasi-semua', [RemunerasiController::class, 'verifikasiSemua']);
         Route::post('/remunerasi/{id_pegawai}/verifikasi', [RemunerasiController::class, 'verifikasi']);

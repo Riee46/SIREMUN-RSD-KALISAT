@@ -516,6 +516,8 @@ class LaporanController extends Controller
                     'jasa_ekokardiografi' => (float) ($remun->jasa_ekokardiografi ?? 0),
                     'jasa_operasi_mata' => (float) ($remun->jasa_operasi_mata ?? 0),
                     'jasa_penunjang' => (float) ($remun->jasa_penunjang ?? 0),
+                    'potongan_pengganti' => (float) ($remun->potongan_pengganti ?? 0),
+                    'pengurangan_jasa_pelayanan' => (float) ($remun->potongan_pengganti ?? 0),
                     'penyesuaian_kepantasan' => (float) ($remun->penyesuaian_kepantasan ?? 0),
                 ],
                 'ringkasan' => [

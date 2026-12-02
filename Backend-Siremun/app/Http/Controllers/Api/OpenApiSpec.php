@@ -617,6 +617,61 @@ class OpenApiSpec
     }
 
     /**
+     * Endpoint: Update Komponen Remunerasi Tenaga Medis
+     */
+    #[OA\Put(
+        path: "/api/remunerasi/{id_pegawai}",
+        summary: "Memperbarui rincian komponen manual remunerasi satu tenaga medis & menghitung ulang total akhir",
+        security: [["sanctum" => []]],
+        tags: ["Remunerasi"],
+        parameters: [
+            new OA\Parameter(
+                name: "id_pegawai",
+                in: "path",
+                required: true,
+                description: "ID Pegawai (contoh: PEG-001), NIP, atau NIK",
+                schema: new OA\Schema(type: "string", example: "PEG-001")
+            )
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: "id_periode", type: "integer", nullable: true, example: 3),
+                    new OA\Property(property: "igd", type: "number", nullable: true, example: 1400000),
+                    new OA\Property(property: "anestesi", type: "number", nullable: true, example: 600000),
+                    new OA\Property(property: "eracs", type: "number", nullable: true, example: 200000),
+                    new OA\Property(property: "radiologi_xray", type: "number", nullable: true, example: 80000),
+                    new OA\Property(property: "radiologi_usg", type: "number", nullable: true, example: 250000),
+                    new OA\Property(property: "patologi_klinik", type: "number", nullable: true, example: 40000),
+                    new OA\Property(property: "ekokardiografi", type: "number", nullable: true, example: 225000),
+                    new OA\Property(property: "operasi_mata", type: "number", nullable: true, example: 0),
+                    new OA\Property(property: "jasa_kepantasan", type: "number", nullable: true, example: 0),
+                    new OA\Property(
+                        property: "penyesuaian_remunerasi",
+                        type: "object",
+                        nullable: true,
+                        properties: [
+                            new OA\Property(property: "nominal", type: "number", example: 0),
+                            new OA\Property(property: "alasan", type: "string", example: "Koreksi jaga malam")
+                        ]
+                    ),
+                    new OA\Property(property: "pengurangan_jasa_pelayanan", type: "number", nullable: true, example: 0),
+                    new OA\Property(property: "catatan_perubahan", type: "string", nullable: true, example: "Pembaruan komponen jaga IGD dan radiologi")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Rincian komponen remunerasi berhasil diperbarui dan tersinkronisasi"),
+            new OA\Response(response: 404, description: "Pegawai atau periode tidak ditemukan"),
+            new OA\Response(response: 422, description: "Validasi input gagal")
+        ]
+    )]
+    public function remunerasiUpdateKomponen()
+    {
+    }
+
+    /**
      * Endpoint: Hitung Remunerasi Otomatis
      */
     #[OA\Post(

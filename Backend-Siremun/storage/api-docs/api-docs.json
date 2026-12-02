@@ -1146,6 +1146,128 @@
                         "sanctum": []
                     }
                 ]
+            },
+            "put": {
+                "tags": [
+                    "Remunerasi"
+                ],
+                "summary": "Memperbarui rincian komponen manual remunerasi satu tenaga medis & menghitung ulang total akhir",
+                "description": "Endpoint: Update Komponen Remunerasi Tenaga Medis",
+                "operationId": "fc4aa162c265ca59736181f2af7f09cf",
+                "parameters": [
+                    {
+                        "name": "id_pegawai",
+                        "in": "path",
+                        "description": "ID Pegawai (contoh: PEG-001), NIP, atau NIK",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "id_periode": {
+                                        "type": "integer",
+                                        "example": 3,
+                                        "nullable": true
+                                    },
+                                    "igd": {
+                                        "type": "number",
+                                        "example": 1400000,
+                                        "nullable": true
+                                    },
+                                    "anestesi": {
+                                        "type": "number",
+                                        "example": 600000,
+                                        "nullable": true
+                                    },
+                                    "eracs": {
+                                        "type": "number",
+                                        "example": 200000,
+                                        "nullable": true
+                                    },
+                                    "radiologi_xray": {
+                                        "type": "number",
+                                        "example": 80000,
+                                        "nullable": true
+                                    },
+                                    "radiologi_usg": {
+                                        "type": "number",
+                                        "example": 250000,
+                                        "nullable": true
+                                    },
+                                    "patologi_klinik": {
+                                        "type": "number",
+                                        "example": 40000,
+                                        "nullable": true
+                                    },
+                                    "ekokardiografi": {
+                                        "type": "number",
+                                        "example": 225000,
+                                        "nullable": true
+                                    },
+                                    "operasi_mata": {
+                                        "type": "number",
+                                        "example": 0,
+                                        "nullable": true
+                                    },
+                                    "jasa_kepantasan": {
+                                        "type": "number",
+                                        "example": 0,
+                                        "nullable": true
+                                    },
+                                    "penyesuaian_remunerasi": {
+                                        "properties": {
+                                            "nominal": {
+                                                "type": "number",
+                                                "example": 0
+                                            },
+                                            "alasan": {
+                                                "type": "string",
+                                                "example": "Koreksi jaga malam"
+                                            }
+                                        },
+                                        "type": "object",
+                                        "nullable": true
+                                    },
+                                    "pengurangan_jasa_pelayanan": {
+                                        "type": "number",
+                                        "example": 0,
+                                        "nullable": true
+                                    },
+                                    "catatan_perubahan": {
+                                        "type": "string",
+                                        "example": "Pembaruan komponen jaga IGD dan radiologi",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Rincian komponen remunerasi berhasil diperbarui dan tersinkronisasi"
+                    },
+                    "404": {
+                        "description": "Pegawai atau periode tidak ditemukan"
+                    },
+                    "422": {
+                        "description": "Validasi input gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/remunerasi/hitung": {
