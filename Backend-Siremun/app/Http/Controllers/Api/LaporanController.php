@@ -178,6 +178,47 @@ class LaporanController extends Controller
     }
 
     /**
+     * Format tanggal ke Bahasa Indonesia (contoh: 04 Desember 2026)
+     */
+    private function formatTanggalIndonesia($date = null): string
+    {
+        $timestamp = $date ? strtotime((string) $date) : time();
+        $bulanIndo = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $hari = date('d', $timestamp);
+        $bulan = $bulanIndo[(int) date('n', $timestamp)] ?? date('F', $timestamp);
+        $tahun = date('Y', $timestamp);
+
+        return "{$hari} {$bulan} {$tahun}";
+    }
+
+    /**
+     * Ambil logo RSD Kalisat dalam bentuk Base64 Data URI agar selalu tampil tajam di DomPDF
+     */
+    private function getLogoBase64(): ?string
+    {
+        $candidates = [
+            public_path('images/logorsdkalisat.png'),
+            base_path('../Frontend-Siremun/src/assets/logorsdkalisat.png'),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path) && is_readable($path)) {
+                $mime = 'image/png';
+                $data = @file_get_contents($path);
+                if ($data !== false) {
+                    return 'data:' . $mime . ';base64,' . base64_encode($data);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Endpoint 1: GET /api/laporan/remunerasi
      * Menampilkan ringkasan & rincian laporan remunerasi terverifikasi (Super Admin & Ketua Remunerasi)
      */
@@ -185,6 +226,7 @@ class LaporanController extends Controller
     {
         $records = $this->buildLaporanQuery($request)
             ->orderBy('id_periode', 'desc')
+            ->orderBy('id_perhitungan', 'asc')
             ->get();
 
         $profesiOptions = Pegawai::whereNotNull('profesi')
@@ -212,6 +254,10 @@ class LaporanController extends Controller
                     'ringkasan' => [
                         'jumlah_tenaga_medis' => 0,
                         'total_data' => 0,
+                        'total_jasa_pelayanan' => 0,
+                        'total_jasa_pelayanan_format' => 'Rp 0',
+                        'total_potongan' => 0,
+                        'total_potongan_format' => 'Rp 0',
                         'total_bruto' => 0,
                         'total_bruto_format' => 'Rp 0',
                         'total_pajak' => 0,
@@ -230,11 +276,24 @@ class LaporanController extends Controller
             ], 200);
         }
 
-        $totalBruto = (float) $records->sum('total_bruto');
-        $totalPajak = (float) $records->sum('total_pajak');
-        $totalDiterima = (float) $records->sum('total_diterima');
+        // Preload rincian Excel untuk periode yang muncul pada records agar selaras dengan CardDetailLaporan
+        $periodeIds = $records->pluck('id_periode')->unique()->values()->all();
+        $excelAll = DB::table('import_remunerasi_details')
+            ->whereIn('id_periode', $periodeIds)
+            ->get()
+            ->groupBy(fn($row) => $row->id_periode . '_' . $row->id_pegawai);
 
-        $daftarRincian = $records->map(function ($item) {
+        $daftarRincian = $records->map(function ($item) use ($excelAll) {
+            $potonganPengganti = (float) ($item->potongan_pengganti ?? 0);
+            $totalBruto = (float) ($item->total_bruto ?? 0);
+            $totalPajak = (float) ($item->total_pajak ?? 0);
+            $totalDiterima = (float) ($item->total_diterima ?? 0);
+
+            $jasaPelayanan = $totalBruto + $potonganPengganti;
+            $totalPotongan = $totalPajak + $potonganPengganti;
+
+            $excelGroup = $excelAll->get($item->id_periode . '_' . $item->id_pegawai, collect());
+
             return [
                 'id_perhitungan' => $item->id_perhitungan,
                 'id_periode' => $item->id_periode,
@@ -245,24 +304,47 @@ class LaporanController extends Controller
                 'nik' => $item->pegawai->nik ?? '-',
                 'profesi' => $item->pegawai->profesi ?? '-',
                 'unit_kerja' => $item->pegawai->unit_kerja ?? '-',
+                'rj_umum' => (float) $excelGroup->where('kategori', 'rj_umum')->sum('nominal_jasa'),
+                'ri_umum' => (float) $excelGroup->where('kategori', 'ri_umum')->sum('nominal_jasa'),
+                'ri_bpjs' => (float) $excelGroup->where('kategori', 'ri_bpjs')->sum('nominal_jasa'),
+                'rj_bpjs' => (float) $excelGroup->where('kategori', 'rj_bpjs')->sum('nominal_jasa'),
+                'raber' => (float) $excelGroup->whereIn('kategori', ['raber', 'raber_icu'])->sum('nominal_jasa'),
                 'jasa_rajal' => (float) ($item->jasa_rajal ?? 0),
                 'jasa_ranap' => (float) ($item->jasa_ranap ?? 0),
                 'jasa_operasi' => (float) ($item->jasa_operasi ?? 0),
                 'jasa_anestesi' => (float) ($item->jasa_anestesi ?? 0),
                 'insentif_eracs' => (float) ($item->insentif_eracs ?? 0),
                 'jasa_igd' => (float) ($item->jasa_igd ?? $item->jasa_jaga_visite ?? 0),
+                'jasa_radiologi_xray' => (float) ($item->jasa_radiologi_xray ?? 0),
+                'jasa_radiologi_usg' => (float) ($item->jasa_radiologi_usg ?? 0),
+                'jasa_patologi_klinik' => (float) ($item->jasa_patologi_klinik ?? 0),
+                'jasa_ekokardiografi' => (float) ($item->jasa_ekokardiografi ?? 0),
+                'jasa_operasi_mata' => (float) ($item->jasa_operasi_mata ?? 0),
                 'jasa_penunjang' => (float) ($item->jasa_penunjang ?? 0),
+                'pengurangan_jasa_pelayanan' => $potonganPengganti,
                 'penyesuaian_kepantasan' => (float) ($item->penyesuaian_kepantasan ?? 0),
-                'total_bruto' => (float) $item->total_bruto,
-                'total_bruto_format' => 'Rp ' . number_format((float) $item->total_bruto, 0, ',', '.'),
-                'total_pajak' => (float) $item->total_pajak,
-                'total_pajak_format' => 'Rp ' . number_format((float) $item->total_pajak, 0, ',', '.'),
-                'total_diterima' => (float) $item->total_diterima,
-                'total_diterima_format' => 'Rp ' . number_format((float) $item->total_diterima, 0, ',', '.'),
+                'jasa_pelayanan' => $jasaPelayanan,
+                'jasa_pelayanan_format' => 'Rp ' . number_format($jasaPelayanan, 0, ',', '.'),
+                'potongan' => $totalPotongan,
+                'potongan_format' => 'Rp ' . number_format($totalPotongan, 0, ',', '.'),
+                'remunerasi' => $totalDiterima,
+                'remunerasi_format' => 'Rp ' . number_format($totalDiterima, 0, ',', '.'),
+                'total_bruto' => $totalBruto,
+                'total_bruto_format' => 'Rp ' . number_format($totalBruto, 0, ',', '.'),
+                'total_pajak' => $totalPajak,
+                'total_pajak_format' => 'Rp ' . number_format($totalPajak, 0, ',', '.'),
+                'total_diterima' => $totalDiterima,
+                'total_diterima_format' => 'Rp ' . number_format($totalDiterima, 0, ',', '.'),
                 'status_perhitungan' => $item->status_perhitungan,
                 'tanggal_perhitungan' => $item->tanggal_perhitungan,
             ];
         })->values();
+
+        $totalBruto = (float) $records->sum('total_bruto');
+        $totalPajak = (float) $records->sum('total_pajak');
+        $totalDiterima = (float) $records->sum('total_diterima');
+        $grandTotalJasa = (float) $daftarRincian->sum('jasa_pelayanan');
+        $grandTotalPotongan = (float) $daftarRincian->sum('potongan');
 
         return response()->json([
             'status' => 'success',
@@ -272,6 +354,10 @@ class LaporanController extends Controller
                 'ringkasan' => [
                     'jumlah_tenaga_medis' => $records->pluck('id_pegawai')->unique()->count(),
                     'total_data' => $records->count(),
+                    'total_jasa_pelayanan' => $grandTotalJasa,
+                    'total_jasa_pelayanan_format' => 'Rp ' . number_format($grandTotalJasa, 0, ',', '.'),
+                    'total_potongan' => $grandTotalPotongan,
+                    'total_potongan_format' => 'Rp ' . number_format($grandTotalPotongan, 0, ',', '.'),
                     'total_bruto' => $totalBruto,
                     'total_bruto_format' => 'Rp ' . number_format($totalBruto, 0, ',', '.'),
                     'total_pajak' => $totalPajak,
@@ -292,55 +378,121 @@ class LaporanController extends Controller
 
     /**
      * Endpoint 2: GET /api/laporan/remunerasi/export-pdf
-     * Mengunduh laporan resmi RSD Kalisat dalam format PDF terproteksi password
+     * Mengunduh laporan resmi RSD Kalisat dalam format PDF A4 Portrait sesuai draf resmi & UI Frontend
      */
     public function exportPdf(Request $request)
     {
         try {
             $this->ensureDompdfDirectories();
 
+            // Jika id_periode tidak dikirim sama sekali dan tidak ada filter tanggal lain, gunakan periode terbaru yang memiliki data terverifikasi
+            if (!$request->filled('id_periode') && !$request->filled('tahun') && !$request->filled('bulan') && !$request->filled('rentang')) {
+                $latestVerifiedPeriodeId = PerhitunganRemunerasi::where('status_perhitungan', 'terverifikasi')
+                    ->orderBy('id_periode', 'desc')
+                    ->value('id_periode');
+                if ($latestVerifiedPeriodeId) {
+                    $request->merge(['id_periode' => $latestVerifiedPeriodeId]);
+                }
+            }
+
             $records = $this->buildLaporanQuery($request)
                 ->orderBy('id_periode', 'desc')
+                ->orderBy('id_perhitungan', 'asc')
                 ->get();
 
             $user = $request->user();
-            $password = (string) ($request->query('password') ?: ($user?->nik ?: 'SIREMUN2026'));
+            $password = $request->query('password');
 
-            $periodeLabel = 'Semua Periode';
-            if ($request->filled('id_periode') && !in_array(strtolower((string) $request->query('id_periode')), ['semua', 'all'], true)) {
-                $periodeObj = PeriodeRemunerasi::find($request->query('id_periode'));
+            // Tentukan nama periode secara dinamis
+            $namaPeriode = 'Semua Periode';
+            $idPeriodeReq = $request->query('id_periode') ?? $request->input('id_periode');
+            if (!empty($idPeriodeReq) && !in_array(strtolower((string) $idPeriodeReq), ['semua', 'all'], true)) {
+                $periodeObj = PeriodeRemunerasi::find($idPeriodeReq);
                 if ($periodeObj) {
-                    $periodeLabel = $periodeObj->nama_periode;
+                    $namaPeriode = $periodeObj->nama_periode;
                 }
+            } elseif ($records->pluck('id_periode')->unique()->count() === 1 && $records->first()?->periode) {
+                $namaPeriode = $records->first()->periode->nama_periode;
             } elseif ($request->filled('rentang') && !in_array(strtolower((string) $request->query('rentang')), ['semua', 'all'], true)) {
-                $periodeLabel = 'Rentang: ' . $request->query('rentang');
+                $namaPeriode = 'Rentang ' . $request->query('rentang');
             } elseif ($request->filled('bulan') || $request->filled('tahun')) {
-                $periodeLabel = trim(($request->query('bulan') ? 'Bulan ' . $request->query('bulan') . ' ' : '') . ($request->query('tahun') ?? ''));
+                $namaPeriode = trim(($request->query('bulan') ? 'Bulan ' . $request->query('bulan') . ' ' : '') . ($request->query('tahun') ?? ''));
             }
+
+            // Tentukan label filter profesi
+            $rawProfesi = trim((string) ($request->query('profesi') ?? ''));
+            $isSemuaProfesi = ($rawProfesi === '' || in_array(strtolower($rawProfesi), ['semua', 'all', 'semua profesi'], true));
+            $filterProfesi = $isSemuaProfesi ? 'Semua Profesi' : $rawProfesi;
+
+            // Susun daftar pegawai sesuai urutan tampilan Frontend
+            $pegawaiList = $records->map(function ($item) {
+                $potonganPengganti = (float) ($item->potongan_pengganti ?? 0);
+                $totalBruto = (float) ($item->total_bruto ?? 0);
+                $totalPajak = (float) ($item->total_pajak ?? 0);
+                $totalDiterima = (float) ($item->total_diterima ?? 0);
+
+                $jasaPelayanan = $totalBruto + $potonganPengganti;
+                $potongan = $totalPajak + $potonganPengganti;
+
+                return [
+                    'id_pegawai' => $item->id_pegawai,
+                    'nama_pegawai' => $item->pegawai->nama_pegawai ?? '-',
+                    'nama_tenaga_medis' => $item->pegawai->nama_pegawai ?? '-',
+                    'nip' => $item->pegawai->nip ?? '-',
+                    'nik' => $item->pegawai->nik ?? '-',
+                    'profesi' => $item->pegawai->profesi ?? '-',
+                    'jasa_pelayanan' => $jasaPelayanan,
+                    'potongan' => $potongan,
+                    'remunerasi' => $totalDiterima,
+                ];
+            })->values();
+
+            $jumlahTenagaMedis = $pegawaiList->count();
+            $grandTotalJasa = (float) $pegawaiList->sum('jasa_pelayanan');
+            $grandTotalPotongan = (float) $pegawaiList->sum('potongan');
+            $grandTotalRemunerasi = (float) $pegawaiList->sum('remunerasi');
 
             $pdf = Pdf::loadView('pdf.laporan_remunerasi', [
-                'records' => $records,
-                'periodeLabel' => $periodeLabel,
-                'profesiFilter' => $request->query('profesi') ?: 'Semua Profesi',
-                'totalBruto' => (float) $records->sum('total_bruto'),
-                'totalPajak' => (float) $records->sum('total_pajak'),
-                'totalDiterima' => (float) $records->sum('total_diterima'),
-                'dicetakOleh' => $user?->nama ?? ($user?->pegawai?->nama_pegawai ?? 'Administrator'),
-                'tanggalCetak' => now()->format('d-m-Y H:i'),
-            ])->setPaper('a4', 'landscape');
+                'periode' => $namaPeriode,
+                'jumlah_tenaga_medis' => $jumlahTenagaMedis,
+                'filter_profesi' => $filterProfesi,
+                'grand_total_jasa' => $grandTotalJasa,
+                'grand_total_potongan' => $grandTotalPotongan,
+                'grand_total_remunerasi' => $grandTotalRemunerasi,
+                'pegawai' => $pegawaiList->toArray(),
+                'tanggal_cetak' => $this->formatTanggalIndonesia(now()),
+                'ketua_remunerasi' => 'dr. Koeshar Yudaryarto',
+                'logo_base64' => $this->getLogoBase64(),
+            ])->setPaper('A4', 'portrait');
 
-            if ($password !== '') {
-                $pdf->setEncryption($password, $password, ['print', 'copy']);
+            // Hanya enkripsi jika password dikirim eksplisit dan tidak bernilai kosong, atau gunakan fallback bila diminta
+            $headers = [
+                'Content-Type' => 'application/pdf',
+                'Access-Control-Expose-Headers' => 'Content-Disposition, X-PDF-Password',
+            ];
+
+            if ($password !== null && $password !== '') {
+                $pwdStr = (string) $password;
+                $pdf->setEncryption($pwdStr, $pwdStr, ['print', 'copy']);
+                $headers['X-PDF-Password'] = $pwdStr;
             }
 
-            $filename = 'Laporan_Remunerasi_RSD_Kalisat_' . now()->format('Ymd_His') . '.pdf';
+            // Nama file dinamis: contoh Laporan_Remunerasi_September_2026.pdf (atau dengan imbuhan profesi jika difilter)
+            $periodeSlug = trim((string) preg_replace('/[^A-Za-z0-9]+/', '_', $namaPeriode), '_');
+            if ($periodeSlug === '') {
+                $periodeSlug = now()->format('Ymd');
+            }
 
-            return response($pdf->output(), 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-                'X-PDF-Password' => $password,
-                'Access-Control-Expose-Headers' => 'Content-Disposition, X-PDF-Password',
-            ]);
+            if (!$isSemuaProfesi) {
+                $profesiSlug = trim((string) preg_replace('/[^A-Za-z0-9]+/', '_', $filterProfesi), '_');
+                $filename = "Laporan_Remunerasi_{$periodeSlug}_{$profesiSlug}.pdf";
+            } else {
+                $filename = "Laporan_Remunerasi_{$periodeSlug}.pdf";
+            }
+
+            $headers['Content-Disposition'] = 'attachment; filename="' . $filename . '"';
+
+            return response($pdf->output(), 200, $headers);
         } catch (\Throwable $e) {
             Log::error('Gagal generate PDF Laporan Remunerasi: ' . $e->getMessage());
 
