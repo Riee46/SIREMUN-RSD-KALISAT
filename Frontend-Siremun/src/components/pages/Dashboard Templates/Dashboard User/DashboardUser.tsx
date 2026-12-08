@@ -41,7 +41,7 @@ const DashboardUser = () => {
     <div className='mx-7 bg-[#F8FAFC] pb-10'>
       <Navbar />
       <WelcomeCardUser icon='andrsrxn:stethoscope' nama={user?.nama} profesi={user?.profesi} NIK={`${user?.nik}`} />
-      
+
       <ContainerDB showTautan={false} namaLabel='INFORMASI PEGAWAI'>
         <div className='grid grid-cols-2 grid-rows-3 gap-4 mt-[16px]'>
           <DisplayBox namaLabel='NAMA' data={user?.nama} />
@@ -63,10 +63,10 @@ const DashboardUser = () => {
               TOTAL REMUNERASI
             </h5>
             <h2 className='font-jakarta font-extrabold text-[38px] text-[#0F172A] mt-1 leading-tight'>
-              {data?.rincian_remunerasi.total_remunerasi_format || 'Rp 0'}
+              {data?.rincian_remunerasi?.total_remunerasi_format || 'Rp 0'}
             </h2>
             <p className='font-inter text-[#64748B] text-[14px] mt-1'>
-              Periode {data?.rincian_remunerasi.periode || '-'}
+              Periode {data?.rincian_remunerasi?.periode || '-'}
             </p>
           </div>
           <div className='flex justify-end mt-6'>
@@ -88,7 +88,7 @@ const DashboardUser = () => {
               {data?.detail_tindakan.total_tindakan || 0} <span className='text-[24px]'>Tindakan</span>
             </h2>
             <p className='font-inter text-[#64748B] text-[14px] mt-1'>
-              Periode {data?.rincian_remunerasi.periode || '-'}
+              Periode {data?.rincian_remunerasi?.periode || '-'}
             </p>
           </div>
           <div className='flex justify-end mt-6'>
