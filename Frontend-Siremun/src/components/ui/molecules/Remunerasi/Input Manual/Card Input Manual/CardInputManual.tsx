@@ -18,13 +18,15 @@ interface CardInputManualProps {
   isActionLoading?: boolean;
   onReset?: () => void;
   showActionButtons?: boolean;
+  showSubmitActions?: boolean;
 }
 
 const CardInputManual = ({
   onCancel, onCalculate, onClick, form, handleChange,
   isReadOnly = false, dataDokter, statusVerifikasi,
   catatanPenyesuaian, onVerifikasi, isActionLoading, onReset,
-  showActionButtons = true
+  showActionButtons = true,
+  showSubmitActions
 }: CardInputManualProps) => {
   const formatRp = (angka: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka)
   const num = (val: string) => Number(val || 0)
@@ -48,6 +50,9 @@ const CardInputManual = ({
   const statusClean = String(statusVerifikasi || '').toLowerCase().trim();
   const isTerverifikasi = statusClean.includes('terverifikasi') || statusClean.includes('verified') || statusClean.includes('disetujui');
   const isMenungguVerifikasi = statusClean.includes('menunggu') || statusClean.includes('perubahan');
+
+  // Default: muncul hanya saat mode read-only (detail/verifikasi), kecuali di-override via prop showSubmitActions
+  const tampilkanSubmitActions = showSubmitActions ?? isReadOnly;
 
   return (
     <div className='mb-10'>
@@ -244,7 +249,7 @@ const CardInputManual = ({
         </div>
       </div>
 
-      {showActionButtons && (
+      {showActionButtons && tampilkanSubmitActions && (
         <div className='flex items-end justify-end mt-5 gap-3'>
           {isTerverifikasi && (
             <Button

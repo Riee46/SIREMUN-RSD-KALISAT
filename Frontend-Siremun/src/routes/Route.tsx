@@ -19,6 +19,8 @@ import UbahAkun from '../components/pages/Manajemen Akun/UbahAkun';
 import TambahAkun from '../components/pages/Manajemen Akun/TambahAkun';
 import SlipGaji from '../components/pages/Pegawai/SlipGaji';
 import DetailLaporan from '../components/pages/Laporan/DetailLaporan';
+import RincianRemunerasi from '../components/pages/Dashboard Templates/Dashboard User/RincianRemunerasi';
+import DetailTindakan from '../components/pages/Dashboard Templates/Dashboard User/DetailTindakan';
 
 const Login = lazy(() => import('../components/pages/Form Login/HalFormLogin'))
 
@@ -93,6 +95,14 @@ const routes: RouteObject[] = [
                     {
                         path:"Laporan/detail",
                         element:<DetailLaporan/>
+                    },
+                    {
+                        path:"rincian-remunerasi",
+                        element:<RincianRemunerasi/>
+                    },
+                    {
+                        path:"detail-tindakan",
+                        element:<DetailTindakan/>
                     }
                 ]
             }

@@ -2,7 +2,7 @@ import React from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import DashboardAdmin from '../../pages/Dashboard Templates/DashboardAdmin'
 import DashboardKetua from '../../pages/Dashboard Templates/DashboardKetua'
-import DashboardUser from '../../pages/Dashboard Templates/DashboardUser'
+import DashboardUser from '../../pages/Dashboard Templates/Dashboard User/DashboardUser'
 
 const DashboardIndex = () => {
     const { user } = useAuth();

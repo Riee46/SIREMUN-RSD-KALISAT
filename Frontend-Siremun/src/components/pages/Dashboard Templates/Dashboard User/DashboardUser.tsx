@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import Navbar from '../../ui/molecules/Navbar/Navbar'
-import { useAuth } from '../../../contexts/AuthContext'
-import Label from '../../ui/atoms/Label';
-import ContainerDB from '../../ui/molecules/ContainerDB/ContainerDB';
-import { dashboardService, type DashboardUserData } from '../../../services/Dashboard';
-import DisplayBox from '../../ui/molecules/Display Box/DisplayBox';
-import WelcomeCardUser from '../../ui/molecules/Card Welcome/WelcomeCardUser';
+import Navbar from '../../../ui/molecules/Navbar/Navbar'
+import { useAuth } from '../../../../contexts/AuthContext'
+import Label from '../../../ui/atoms/Label';
+import ContainerDB from '../../../ui/molecules/ContainerDB/ContainerDB';
+import { dashboardService, type DashboardUserData } from '../../../../services/Dashboard';
+import DisplayBox from '../../../ui/molecules/Display Box/DisplayBox';
+import WelcomeCardUser from '../../../ui/molecules/Card Welcome/WelcomeCardUser';
 
 const DashboardUser = () => {
   const [data, setData] = useState<DashboardUserData | null>(null);
@@ -92,7 +92,7 @@ const DashboardUser = () => {
             </p>
           </div>
           <div className='flex justify-end mt-6'>
-            <a href='/rincian-tindakan' className='text-[#007A53] font-jakarta font-semibold italic text-[14px] hover:underline'>
+            <a href='/detail-tindakan' className='text-[#007A53] font-jakarta font-semibold italic text-[14px] hover:underline'>
               Rincian Tindakan &gt;
             </a>
           </div>

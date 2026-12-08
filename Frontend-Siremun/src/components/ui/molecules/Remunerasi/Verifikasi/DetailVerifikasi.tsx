@@ -21,7 +21,7 @@ interface DetailVerifikasiProps {
 const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, idPeriode, onReset, onSuccess, onVerif }: DetailVerifikasiProps) => {
   const [isSuccess, setIsSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false) // State untuk modal
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const dummyHandleChange = () => {}
 
   const { user } = useAuth()
@@ -58,8 +58,6 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
 
       await DataRemunerasi.simpanPerhitungan(payload)
       setIsSuccess(true)
-      
-      // Tutup modal setelah sukses
       setIsConfirmOpen(false) 
       
       if (onSuccess) onSuccess()
@@ -71,18 +69,16 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
     }
   }
 
-  // Fungsi saat tombol di CardInputManual diklik
   const handleVerifClick = () => {
     setIsConfirmOpen(true);
   }
 
-  // Fungsi saat tombol di dalam Modal diklik (Konfirmasi)
   const handleConfirmAction = () => {
     if (onVerif) {
-      onVerif(); // Panggil fungsi dari parent (handleKetuaVerifikasi / handleAjukanVerifikasi)
-      setIsConfirmOpen(false); // Tutup modal
+      onVerif();
+      setIsConfirmOpen(false);
     } else {
-      handleSimpan(); // Fallback jika tidak ada fungsi dari parent
+      handleSimpan();
     }
   }
 
@@ -108,10 +104,11 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
         dataDokter={dokterTerpilih ? [dokterTerpilih] : []} 
         onCancel={onCancel} 
         onReset={onReset}
-        onVerifikasi={handleVerifClick} // <--- Panggil fungsi buka modal
+        onVerifikasi={handleVerifClick}
         statusVerifikasi={statusDokter}
         isActionLoading={isLoading}
         showActionButtons={true}
+        showSubmitActions={true}
       />
 
       <KonfirmasiVerifikasiRemun 
