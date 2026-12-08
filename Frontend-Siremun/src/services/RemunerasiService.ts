@@ -29,7 +29,24 @@ axios.interceptors.response.use(
   }
 );
 
+export type ResponseStatusRemunerasi = any;
+export type RiwayatPerubahanItem = any;
+
 export const remunerasiService = {
+  getRemunerasiById: async (
+    id_pegawai: string,
+    id_periode?: number | string
+  ) => {
+    const response = await axios.get(
+      `${API_URL}/api/remunerasi/${id_pegawai}`,
+      {
+        headers: getAuthHeaders(),
+        params: id_periode ? { id_periode } : undefined,
+      }
+    );
+    return response.data?.data ?? response.data;
+  },
+
   getRiwayatPeriode: async (params?: { id_pegawai?: string; nik?: string }) => {
     const response = await axios.get(
       `${API_URL}/api/remunerasi/riwayat-periode`,
