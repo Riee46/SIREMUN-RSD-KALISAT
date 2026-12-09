@@ -5,12 +5,12 @@ import CardTambahAkun from '../../ui/molecules/Manajemen Akun/CardTambahAkun'
 
 const TambahAkun = () => {
   return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-4 md:mx-7 pb-8 font-jakarta'>
         <Navbar/>
         <div>
-            <div className='mt-5'>
-                <Label namaLabel='Tambah Akun' classname='font-bold text-[24px] text-[#1E293B]'/>
-                <Label namaLabel='Daftarkan akun pegawai baru dan tentukan hak aksesnya ke sistem.' classname='text-[14px] text-[#64748B]'/>
+            <div className='mt-4 md:mt-5'>
+                <Label namaLabel='Tambah Akun' classname='font-bold text-[20px] md:text-[24px] text-[#1E293B]'/>
+                <Label namaLabel='Daftarkan akun pegawai baru dan tentukan hak aksesnya ke sistem.' classname='text-[13px] md:text-[14px] text-[#64748B]'/>
             </div>
             <div className='mt-5'>
                 <CardTambahAkun/>

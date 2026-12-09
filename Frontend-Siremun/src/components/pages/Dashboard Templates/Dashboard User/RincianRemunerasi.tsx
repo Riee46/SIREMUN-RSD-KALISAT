@@ -276,20 +276,18 @@ const RincianRemunerasi = () => {
     header?.total_diterima_format ||
     formatRp(hasilAkhir?.total_diterima ?? sumber?.total_remunerasi ?? 0)
 
-  const totalBruto = hasilAkhir?.total_bruto ?? sumber?.total_bruto ?? 0
-  const totalPajak = hasilAkhir?.total_pajak ?? sumber?.total_pajak ?? 0
   const statusVerifikasi =
     rawData?.status_perhitungan || sumber?.status_perhitungan || '-'
 
   return (
-    <div className='mx-7 font-jakarta pb-10'>
+    <div className='mx-4 md:mx-7 font-jakarta pb-10'>
       <Navbar />
 
-      <div className='flex flex-col md:flex-row md:items-center justify-between gap-4 mt-5'>
+      <div className='flex flex-col md:flex-row md:items-center justify-between gap-4 mt-4 md:mt-5'>
         <div>
           <Label
             namaLabel='Rincian Remunerasi'
-            classname='font-bold text-[24px] text-[#0F172A]'
+            classname='font-bold text-[20px] md:text-[24px] text-[#0F172A]'
           />
           <Label
             namaLabel={
@@ -303,14 +301,14 @@ const RincianRemunerasi = () => {
         <Button
           namaBtn='Kembali ke Dashboard'
           bg='bg-white'
-          classname='border border-[#E2E8F0] !w-auto px-4 !h-[40px] text-[13px]'
+          classname='border border-[#E2E8F0] w-full sm:w-auto px-4 !h-[40px] text-[13px] justify-center'
           textColor='text-[#007F75]'
           onClick={() => navigate('/')}
         />
       </div>
 
       {isLoading ? (
-        <div className='bg-white border border-[#E2E8F0] rounded-xl mt-5 p-16 flex flex-col items-center justify-center gap-3'>
+        <div className='bg-white border border-[#E2E8F0] rounded-xl mt-5 p-12 md:p-16 flex flex-col items-center justify-center gap-3'>
           <Icon icon={'svg-spinners:ring-resolver'} className='text-[#007F75] w-9 h-9' />
           <Label
             namaLabel='Memuat rincian remunerasi...'
@@ -318,17 +316,17 @@ const RincianRemunerasi = () => {
           />
         </div>
       ) : errorMsg ? (
-        <div className='bg-white border border-[#E2E8F0] rounded-xl mt-5 p-12 text-center'>
+        <div className='bg-white border border-[#E2E8F0] rounded-xl mt-5 p-8 md:p-12 text-center'>
           <Label namaLabel={errorMsg} classname='text-red-500 font-medium text-[14px]' />
         </div>
       ) : (
         <>
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-4 mt-5'>
-            <div className='bg-white border border-[#E2E8F0] rounded-xl p-5'>
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mt-5'>
+            <div className='bg-white border border-[#E2E8F0] rounded-xl p-4 md:p-5'>
               <span className='text-[11px] font-semibold uppercase text-[#64748B]'>
                 Periode Remunerasi
               </span>
-              <div className='text-[20px] font-bold text-[#0F172A] mt-1'>
+              <div className='text-[18px] md:text-[20px] font-bold text-[#0F172A] mt-1'>
                 {periodeNama}
               </div>
               <span className='text-[12px] text-[#64748B] capitalize'>
@@ -336,23 +334,11 @@ const RincianRemunerasi = () => {
               </span>
             </div>
 
-            <div className='bg-white border border-[#E2E8F0] rounded-xl p-5'>
-              <span className='text-[11px] font-semibold uppercase text-[#64748B]'>
-                Total Bruto & Pajak
-              </span>
-              <div className='text-[20px] font-bold text-[#0F172A] mt-1'>
-                {formatRp(totalBruto)}
-              </div>
-              <span className='text-[12px] text-red-500'>
-                Pajak PPh 21: {formatRp(totalPajak)}
-              </span>
-            </div>
-
-            <div className='bg-[#E7F7F5] border border-[#B9E7E1] rounded-xl p-5'>
+            <div className='bg-[#E7F7F5] border border-[#B9E7E1] rounded-xl p-4 md:p-5'>
               <span className='text-[11px] font-semibold uppercase text-[#007F75]'>
                 Total Remunerasi Diterima
               </span>
-              <div className='text-[22px] font-extrabold text-[#007F75] mt-1'>
+              <div className='text-[20px] md:text-[22px] font-extrabold text-[#007F75] mt-1 break-words'>
                 {totalDiterimaFormat}
               </div>
               <span className='text-[12px] text-[#0F766E]'>
@@ -362,14 +348,14 @@ const RincianRemunerasi = () => {
             </div>
           </div>
 
-          <div className='bg-white border border-[#E2E8F0] rounded-xl p-5 mt-5 grid grid-cols-1 md:grid-cols-4 gap-4 text-[13px]'>
+          <div className='bg-white border border-[#E2E8F0] rounded-xl p-4 md:p-5 mt-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-[13px]'>
             <div>
               <span className='block text-[11px] text-[#64748B] uppercase'>ID Pegawai</span>
               <span className='font-semibold text-[#0F172A]'>{identitas?.id_pegawai || '-'}</span>
             </div>
             <div>
               <span className='block text-[11px] text-[#64748B] uppercase'>Nama Dokter</span>
-              <span className='font-semibold text-[#0F172A]'>
+              <span className='font-semibold text-[#0F172A] break-words'>
                 {identitas?.nama_dokter || header?.tenaga_medis || '-'}
               </span>
             </div>
@@ -387,7 +373,7 @@ const RincianRemunerasi = () => {
 
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5'>
             <div className='bg-white border border-[#E2E8F0] rounded-xl overflow-hidden'>
-              <div className='px-5 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]'>
+              <div className='px-4 md:px-5 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]'>
                 <Label
                   namaLabel='Data Excel'
                   classname='font-bold text-[14px] text-[#2563EB]'
@@ -401,10 +387,10 @@ const RincianRemunerasi = () => {
                 {dataExcelRows.map((row) => (
                   <div
                     key={row.label}
-                    className='px-5 py-3 flex items-center justify-between hover:bg-[#F8FAFC]'
+                    className='px-4 md:px-5 py-3 flex items-center justify-between gap-2 hover:bg-[#F8FAFC]'
                   >
                     <span className='text-[#334155] font-medium'>{row.label}</span>
-                    <span className='font-semibold text-[#0F172A]'>
+                    <span className='font-semibold text-[#0F172A] shrink-0'>
                       {formatAngka(row.value)}
                     </span>
                   </div>
@@ -413,7 +399,7 @@ const RincianRemunerasi = () => {
             </div>
 
             <div className='bg-white border border-[#E2E8F0] rounded-xl overflow-hidden'>
-              <div className='px-5 py-4 border-b border-[#E2E8F0] bg-[#FDF2F8]'>
+              <div className='px-4 md:px-5 py-4 border-b border-[#E2E8F0] bg-[#FDF2F8]'>
                 <Label
                   namaLabel='Tambahan Manual'
                   classname='font-bold text-[14px] text-[#BE185D]'
@@ -435,20 +421,20 @@ const RincianRemunerasi = () => {
                   return (
                     <div
                       key={row.label}
-                      className='px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC]'
+                      className='px-4 md:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 hover:bg-[#F8FAFC]'
                     >
-                      <div>
+                      <div className='min-w-0'>
                         <span className='text-[#334155] font-medium block'>
                           {row.label}
                         </span>
                         <span className='text-[11px] text-[#64748B] block'>
                           Input: <strong className='text-[#BE185D]'>{inputTampil}</strong>
                         </span>
-                        <span className='text-[11px] text-[#64748B] block'>
+                        <span className='text-[11px] text-[#64748B] block break-words'>
                           Perhitungan: <span className='text-[#334155]'>{row.perhitungan}</span>
                         </span>
                       </div>
-                      <span className='font-semibold text-[#0F172A] shrink-0'>
+                      <span className='font-semibold text-[#0F172A] shrink-0 self-end sm:self-center'>
                         {formatRp(row.hasilVal)}
                       </span>
                     </div>
@@ -459,33 +445,13 @@ const RincianRemunerasi = () => {
           </div>
 
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5'>
-            <div className='bg-[#ECFDF5] border border-[#B9E7E1] rounded-xl p-5 flex flex-col justify-between'>
-              <div>
-                <span className='text-[11px] font-bold uppercase text-[#047857]'>
-                  Hasil Akhir Perhitungan
-                </span>
-                <div className='mt-3 space-y-2 text-[13px] text-[#065F46]'>
-                  <div className='flex justify-between'>
-                    <span>Total Bruto</span>
-                    <span className='font-semibold'>{formatRp(totalBruto)}</span>
-                  </div>
-                  <div className='flex justify-between'>
-                    <span>Total Pajak</span>
-                    <span className='font-semibold text-red-600'>
-                      ({formatRp(totalPajak)})
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className='mt-4 pt-3 border-t border-[#A7F3D0] flex items-center justify-between'>
-                <span className='font-bold text-[13px] text-[#047857] uppercase'>
-                  Total Diterima
-                </span>
-                <span className='font-extrabold text-[20px] text-[#047857]'>
-                  {totalDiterimaFormat}
-                </span>
-              </div>
+            <div className='bg-[#ECFDF5] border border-[#B9E7E1] rounded-xl p-4 md:p-5 flex items-center justify-between gap-2'>
+              <span className='font-bold text-[12px] md:text-[13px] text-[#047857] uppercase'>
+                Total Diterima
+              </span>
+              <span className='font-extrabold text-[18px] md:text-[20px] text-[#047857] break-words text-right'>
+                {totalDiterimaFormat}
+              </span>
             </div>
           </div>
         </>

@@ -50,12 +50,12 @@ const Laporan = () => {
   const rincianList = dataLaporan?.data?.rincian || []
 
   return (
-    <div className='font-jakarta'>
-      <div className='mx-7'>
+    <div className='font-jakarta pb-8'>
+      <div className='mx-4 md:mx-7'>
         <Navbar />
-        <div className='mt-5'>
+        <div className='mt-4 md:mt-5'>
           <div>
-            <Label namaLabel='Laporan Remunerasi' classname='font-bold text-[24px] text-[#0F172A]' />
+            <Label namaLabel='Laporan Remunerasi' classname='font-bold text-[20px] md:text-[24px] text-[#0F172A]' />
             <Label namaLabel='Lihat laporan seluruh tenaga medis berdasarkan periode remunerasi.' classname='text-[12px] text-[#64748B]' />
           </div>
 

@@ -89,7 +89,7 @@ const PerubahanPengajuan = ({ onDetail, filterStatus, onCancel, onRefreshParent 
             namaBtn={isVerifyingAll ? 'Memverifikasi...' : 'Verifikasi Semua Pengajuan'} 
             icon='akar-icons:check-box' 
             bg={isVerifyingAll ? 'bg-gray-400' : 'bg-[#16B5A8]'} 
-            classname='!w-auto px-5'
+            classname='w-full sm:!w-auto px-5 justify-center'
             onClick={handleVerifikasiSemua}
             disabled={isVerifyingAll || (data?.ringkasan_status?.menunggu_verifikasi ?? 0) === 0}
           />
@@ -107,7 +107,7 @@ const PerubahanPengajuan = ({ onDetail, filterStatus, onCancel, onRefreshParent 
       </div>
       {user?.role !== 'ketua_remunerasi' && (
         <div className='mt-4'>
-          <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#16B5A8]' textColor='text-[#16B5A8]' onClick={onCancel}/>
+          <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#16B5A8] w-full sm:w-auto justify-center' textColor='text-[#16B5A8]' onClick={onCancel}/>
         </div>
       )}
     </div>

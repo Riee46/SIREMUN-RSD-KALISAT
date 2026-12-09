@@ -4,7 +4,6 @@ import Button from '../../atoms/Button'
 import Tautan from '../../atoms/Tautan'
 import logoKalisat from '../../../../assets/logorsdkalisat.png'
 import ResetPass from '../../../pages/Reset Password/FormResetPassword'
-import { authService } from '../../../../services/AuthService'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../../contexts/AuthContext'
 
@@ -43,25 +42,25 @@ const CardLogin = () => {
     }
 
   return (
-    <form onSubmit={handleLogin} className='w-[300px] flex flex-col font-inter'>
-        <div className='justify-center items-center flex flex-col w-full max-w-md mx-auto px-6 py-8'>
-            <img src={logoKalisat} alt="logo kalisat" className='w-[120px]'/>
-            <h2 className='text-[#17633E] font-bold text-[25px]'>SIREMUN</h2>
-            <h4 className='font-light text-[#4E7F6A] text-[13px] text-center'>Sistem Informasi Remunerasi RSD Kalisat</h4>
+    <form onSubmit={handleLogin} className='w-full max-w-[320px] sm:max-w-none sm:w-[300px] flex flex-col font-inter'>
+        <div className='justify-center items-center flex flex-col w-full max-w-md mx-auto px-2 sm:px-6 py-5 sm:py-8'>
+            <img src={logoKalisat} alt="logo kalisat" className='w-[96px] sm:w-[120px]'/>
+            <h2 className='text-[#17633E] font-bold text-[22px] sm:text-[25px] mt-1'>SIREMUN</h2>
+            <h4 className='font-light text-[#4E7F6A] text-[12px] sm:text-[13px] text-center'>Sistem Informasi Remunerasi RSD Kalisat</h4>
         </div>
         {errorMessage && (
-            <div className='bg-red-100 border border-red-400 text-red-700 px-2 py-2 rounded-lg text-[11px] mb-2 text-center w-full leading-tight'>
+            <div className='bg-red-100 border border-red-400 text-red-700 px-3 py-2 rounded-lg text-[11px] mb-3 text-center w-full leading-tight'>
                 {errorMessage}
             </div>
         )}
         <Formfield namaLabel='NIK (Nomor Induk Keluarga)' placeholder='Masukkan NIK' value={nik} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNik(e.target.value)}/>
         <Formfield namaLabel='Password' placeholder='Masukkan Password' type='password' value={password} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}/>
-        <div className='flex items-center gap-1 py-[10px]'>
-            <input type="checkbox" id='remember' checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className='accent-[#17633E] cursor-pointer'/>
-            <span className='text-[#17633E] font-medium text-[12px]'>Ingat saya</span>
+        <div className='flex items-center gap-2 py-2.5 sm:py-[10px]'>
+            <input type="checkbox" id='remember' checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className='w-4 h-4 accent-[#17633E] cursor-pointer'/>
+            <label htmlFor='remember' className='text-[#17633E] font-medium text-[12px] cursor-pointer select-none'>Ingat saya</label>
         </div>
         <div className='flex flex-col items-end gap-3'>
-            <Button namaBtn='Login' loadingText='Proses...' type='submit' loading={loading} classname='w-full'/>
+            <Button namaBtn='Login' loadingText='Proses...' type='submit' loading={loading} classname='w-full justify-center'/>
             <Tautan namaTautan='Reset Password?' weightFont='semibold' textSize='text-[12px]' linkTautan='/reset-pass'/>
         </div>
         <hr className='w-full border-t my-4'/>

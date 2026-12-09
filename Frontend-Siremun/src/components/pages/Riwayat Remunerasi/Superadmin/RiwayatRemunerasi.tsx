@@ -68,9 +68,9 @@ const RiwayatRemunerasi = ({ pegawai, onBack, onRincian }: RiwayatRemunerasiProp
   };
 
   return (
-    <div className='mx-7'>
+    <div className='mx-4 md:mx-7 font-jakarta'>
       <Navbar />
-      <div className='mt-5'>
+      <div className='mt-4 md:mt-5'>
         {errorMsg && (
           <div className='mb-4 flex items-center gap-2 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-4 py-3 rounded-lg'>
             <Icon icon="mdi:alert-circle-outline" className='w-5 h-5 flex-shrink-0' />

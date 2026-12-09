@@ -15,12 +15,12 @@ const CardData = ({
   textColor,
 }: DataProps) => {
   return (
-    <div className={`border py-4 rounded-xl font-jakarta ${classname}`}>
-      <div className='mx-5'>
+    <div className={`border py-3.5 md:py-4 rounded-xl font-jakarta ${classname}`}>
+      <div className='mx-4 md:mx-5'>
         <Label namaLabel={namaLabel} classname='font-medium text-[11px] text-[#64748B]' />
         <Label
           namaLabel={dataLabel}
-          classname={`font-bold text-[18px] text-[#0F172A] ${textColor || ''}`}
+          classname={`font-bold text-[16px] md:text-[18px] text-[#0F172A] break-words ${textColor || ''}`}
         />
       </div>
     </div>

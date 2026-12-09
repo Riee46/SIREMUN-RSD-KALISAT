@@ -118,25 +118,25 @@ const DetailLaporan = () => {
       : rincianList.length
 
   return (
-    <div className='mx-7 font-jakarta pb-10'>
+    <div className='mx-4 md:mx-7 font-jakarta pb-10'>
       <div>
         <Navbar />
-        <div className='flex items-center justify-between mt-5'>
+        <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mt-4 md:mt-5'>
           <div>
             <Label
               namaLabel='Detail Laporan Remunerasi'
-              classname='font-bold text-[24px] text-[#0F172A]'
+              classname='font-bold text-[20px] md:text-[24px] text-[#0F172A]'
             />
             <Label
               namaLabel={`${namaPeriode} · RSD Kalisat Jember`}
               classname='text-[#64748B] text-[12px]'
             />
           </div>
-          <div className='flex items-center gap-3'>
+          <div className='flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto'>
             <Button
               namaBtn='Kembali'
               bg='bg-white'
-              classname='border border-[#E2E8F0]'
+              classname='border border-[#E2E8F0] flex-1 sm:flex-initial justify-center'
               textColor='text-[#0F766E]'
               onClick={() => navigate('/Laporan')}
             />
@@ -144,6 +144,7 @@ const DetailLaporan = () => {
               namaBtn={isDownloading ? 'Mengunduh...' : 'Unduh PDF'}
               icon='akar-icons:download'
               bg='bg-[#007F75]'
+              classname='flex-1 sm:flex-initial justify-center'
               onClick={handleDownloadPdf}
               disabled={isDownloading}
             />
@@ -151,7 +152,7 @@ const DetailLaporan = () => {
         </div>
 
         {errorMsg ? (
-          <div className='bg-white border border-[#E2E8F0] rounded-xl p-10 mt-5 text-center'>
+          <div className='bg-white border border-[#E2E8F0] rounded-xl p-8 sm:p-10 mt-5 text-center'>
             <Label namaLabel={errorMsg} classname='text-red-500 font-medium' />
           </div>
         ) : (

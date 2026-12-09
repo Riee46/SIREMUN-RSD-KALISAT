@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import Navbar from '../../../ui/molecules/Navbar/Navbar'
 import { useAuth } from '../../../../contexts/AuthContext'
-import Label from '../../../ui/atoms/Label';
 import ContainerDB from '../../../ui/molecules/ContainerDB/ContainerDB';
 import { dashboardService, type DashboardUserData } from '../../../../services/Dashboard';
 import DisplayBox from '../../../ui/molecules/Display Box/DisplayBox';
@@ -38,12 +37,12 @@ const DashboardUser = () => {
   }
 
   return (
-    <div className='mx-7 bg-[#F8FAFC] pb-10'>
+    <div className='mx-4 md:mx-7 bg-[#F8FAFC] pb-10 font-jakarta'>
       <Navbar />
       <WelcomeCardUser icon='andrsrxn:stethoscope' nama={user?.nama} profesi={user?.profesi} NIK={`${user?.nik}`} />
 
       <ContainerDB showTautan={false} namaLabel='INFORMASI PEGAWAI'>
-        <div className='grid grid-cols-2 grid-rows-3 gap-4 mt-[16px]'>
+        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-[16px]'>
           <DisplayBox namaLabel='NAMA' data={user?.nama} />
           <DisplayBox namaLabel='NIP' data={user?.nip} />
           <DisplayBox namaLabel='NOMOR WHATSAPP' data={user?.nomor_whatsapp} />
@@ -53,46 +52,46 @@ const DashboardUser = () => {
         </div>
       </ContainerDB>
 
-      <div className='grid grid-cols-1 md:grid-cols-2 gap-6 mt-6'>
-        <div className='bg-white rounded-xl shadow-sm border border-gray-100 border-t-[6px] border-t-[#066C41] p-6 flex flex-col justify-between min-h-[220px]'>
+      <div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mt-6'>
+        <div className='bg-white rounded-xl shadow-sm border border-gray-100 border-t-[6px] border-t-[#066C41] p-5 md:p-6 flex flex-col justify-between min-h-[200px] md:min-h-[220px]'>
           <div>
             <h4 className='font-inter text-[13px] font-bold text-[#1E293B] tracking-wide uppercase'>
               RINCIAN REMUNERASI
             </h4>
-            <h5 className='font-inter text-[12px] font-bold text-gray-700 mt-6'>
+            <h5 className='font-inter text-[12px] font-bold text-gray-700 mt-5 md:mt-6'>
               TOTAL REMUNERASI
             </h5>
-            <h2 className='font-jakarta font-extrabold text-[38px] text-[#0F172A] mt-1 leading-tight'>
+            <h2 className='font-jakarta font-extrabold text-[28px] sm:text-[34px] md:text-[38px] text-[#0F172A] mt-1 leading-tight break-words'>
               {data?.rincian_remunerasi?.total_remunerasi_format || 'Rp 0'}
             </h2>
-            <p className='font-inter text-[#64748B] text-[14px] mt-1'>
+            <p className='font-inter text-[#64748B] text-[13px] md:text-[14px] mt-1'>
               Periode {data?.rincian_remunerasi?.periode || '-'}
             </p>
           </div>
           <div className='flex justify-end mt-6'>
-            <a href='/rincian-remunerasi' className='text-[#007A53] font-jakarta font-semibold italic text-[14px] hover:underline'>
+            <a href='/rincian-remunerasi' className='text-[#007A53] font-jakarta font-semibold italic text-[13px] md:text-[14px] hover:underline'>
               Rincian Remunerasi &gt;
             </a>
           </div>
         </div>
 
-        <div className='bg-white rounded-xl shadow-sm border border-gray-100 border-t-[6px] border-t-[#16B5A8] p-6 flex flex-col justify-between min-h-[220px]'>
+        <div className='bg-white rounded-xl shadow-sm border border-gray-100 border-t-[6px] border-t-[#16B5A8] p-5 md:p-6 flex flex-col justify-between min-h-[200px] md:min-h-[220px]'>
           <div>
             <h4 className='font-inter text-[13px] font-bold text-[#1E293B] tracking-wide uppercase'>
               DETAIL TINDAKAN
             </h4>
-            <h5 className='font-inter text-[12px] font-bold text-gray-700 mt-6'>
+            <h5 className='font-inter text-[12px] font-bold text-gray-700 mt-5 md:mt-6'>
               TOTAL TINDAKAN
             </h5>
-            <h2 className='font-jakarta font-extrabold text-[38px] text-[#0F172A] mt-1 leading-tight'>
-              {data?.detail_tindakan.total_tindakan || 0} <span className='text-[24px]'>Tindakan</span>
+            <h2 className='font-jakarta font-extrabold text-[28px] sm:text-[34px] md:text-[38px] text-[#0F172A] mt-1 leading-tight'>
+              {data?.detail_tindakan.total_tindakan || 0} <span className='text-[20px] md:text-[24px]'>Tindakan</span>
             </h2>
-            <p className='font-inter text-[#64748B] text-[14px] mt-1'>
+            <p className='font-inter text-[#64748B] text-[13px] md:text-[14px] mt-1'>
               Periode {data?.rincian_remunerasi?.periode || '-'}
             </p>
           </div>
           <div className='flex justify-end mt-6'>
-            <a href='/detail-tindakan' className='text-[#007A53] font-jakarta font-semibold italic text-[14px] hover:underline'>
+            <a href='/detail-tindakan' className='text-[#007A53] font-jakarta font-semibold italic text-[13px] md:text-[14px] hover:underline'>
               Rincian Tindakan &gt;
             </a>
           </div>

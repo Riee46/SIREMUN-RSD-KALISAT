@@ -100,7 +100,7 @@ const CardLaporanPerPeriode = ({
 
   if (rowsPeriode.length === 0) {
     return (
-      <div className='font-jakarta bg-white rounded-xl mt-5 border border-[#E2E8F0] p-10 text-center'>
+      <div className='font-jakarta bg-white rounded-xl mt-5 border border-[#E2E8F0] p-6 sm:p-10 text-center'>
         <Label namaLabel='Tidak ada data laporan untuk periode ini.' classname='text-[#64748B]' />
       </div>
     )
@@ -108,8 +108,8 @@ const CardLaporanPerPeriode = ({
 
   return (
     <div className='font-jakarta bg-white rounded-xl mt-5 border border-[#E2E8F0]'>
-      <div className='mx-5 py-5'>
-        <div className='flex justify-between items-center'>
+      <div className='mx-4 md:mx-5 py-4 md:py-5'>
+        <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0'>
           <div>
             <Label namaLabel='Laporan per periode' classname='font-bold text-[16px] text-[#0F172A]' />
             <Label
@@ -117,7 +117,7 @@ const CardLaporanPerPeriode = ({
               classname='text-[12px] text-[#64748B]'
             />
           </div>
-          <div className='text-[#007F75] flex items-center gap-2 bg-[#E7F7F5] px-4 py-2 rounded-lg border border-[#99F6E4]'>
+          <div className='text-[#007F75] flex items-center gap-2 bg-[#E7F7F5] px-3.5 md:px-4 py-1.5 md:py-2 rounded-lg border border-[#99F6E4] shrink-0'>
             <Icon icon={'clarity:date-line'} className='text-lg' />
             <Label namaLabel={tahunAktif} classname='font-semibold text-[13px]' />
           </div>
@@ -125,15 +125,15 @@ const CardLaporanPerPeriode = ({
       </div>
 
       <div className='w-full overflow-x-auto'>
-        <table className='w-full text-left border-collapse'>
+        <table className='w-full text-left border-collapse min-w-[640px]'>
           <thead>
             <tr className='bg-[#F8FAFC] border-y border-[#E2E8F0] text-[11px] font-bold text-[#475569] uppercase'>
-              <th className='px-6 py-4 w-16'>NO</th>
-              <th className='px-6 py-4'>BULAN</th>
-              <th className='px-6 py-4'>TAHUN</th>
-              <th className='px-6 py-4'>TENAGA MEDIS</th>
-              <th className='px-6 py-4'>TOTAL REMUNERASI</th>
-              <th className='px-6 py-4 text-center'>AKSI</th>
+              <th className='px-4 md:px-6 py-3.5 md:py-4 w-16'>NO</th>
+              <th className='px-4 md:px-6 py-3.5 md:py-4'>BULAN</th>
+              <th className='px-4 md:px-6 py-3.5 md:py-4'>TAHUN</th>
+              <th className='px-4 md:px-6 py-3.5 md:py-4'>TENAGA MEDIS</th>
+              <th className='px-4 md:px-6 py-3.5 md:py-4'>TOTAL REMUNERASI</th>
+              <th className='px-4 md:px-6 py-3.5 md:py-4 text-center'>AKSI</th>
             </tr>
           </thead>
           <tbody className='text-[13px] text-[#1E293B]'>
@@ -146,14 +146,14 @@ const CardLaporanPerPeriode = ({
                   key={`${row.id_periode}-${index}`}
                   className='border-b border-[#E2E8F0] hover:bg-[#F8FAFC] transition-colors'
                 >
-                  <td className='px-6 py-4 text-[#64748B]'>{nomorUrut}</td>
-                  <td className='px-6 py-4 font-semibold'>{bulan}</td>
-                  <td className='px-6 py-4 text-[#64748B]'>{tahun}</td>
-                  <td className='px-6 py-4'>{row.jumlah_tenaga_medis} orang</td>
-                  <td className='px-6 py-4 font-semibold text-[#0F766E]'>
+                  <td className='px-4 md:px-6 py-3.5 md:py-4 text-[#64748B]'>{nomorUrut}</td>
+                  <td className='px-4 md:px-6 py-3.5 md:py-4 font-semibold'>{bulan}</td>
+                  <td className='px-4 md:px-6 py-3.5 md:py-4 text-[#64748B]'>{tahun}</td>
+                  <td className='px-4 md:px-6 py-3.5 md:py-4'>{row.jumlah_tenaga_medis} orang</td>
+                  <td className='px-4 md:px-6 py-3.5 md:py-4 font-semibold text-[#0F766E]'>
                     {row.total_diterima_format || formatRp(row.total_diterima)}
                   </td>
-                  <td className='px-6 py-4 text-center'>
+                  <td className='px-4 md:px-6 py-3.5 md:py-4 text-center whitespace-nowrap'>
                     <Tautan
                       namaTautan='Lihat detail >'
                       classname='font-semibold text-[12px] text-[#007F75] cursor-pointer'
@@ -167,7 +167,7 @@ const CardLaporanPerPeriode = ({
         </table>
       </div>
 
-      <div className='px-6 py-4 text-[12px] text-[#64748B]'>
+      <div className='px-4 md:px-6 py-4 text-[12px] text-[#64748B]'>
         Menampilkan {rowsPeriode.length} dari {rowsPeriode.length} periode
       </div>
     </div>

@@ -32,7 +32,7 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
 
   if (isLoading) {
     return (
-      <div className='font-jakarta bg-white rounded-xl border border-[#E2E8F0] mt-5 p-10 flex flex-col items-center justify-center gap-3'>
+      <div className='font-jakarta bg-white rounded-xl border border-[#E2E8F0] mt-5 p-8 sm:p-10 flex flex-col items-center justify-center gap-3'>
         <Icon icon={'svg-spinners:ring-resolver'} className='text-[#0F766E] w-8 h-8' />
         <Label namaLabel='Memuat rincian tabel...' classname='text-[#64748B]' />
       </div>
@@ -41,7 +41,7 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
 
   if (dataDokter.length === 0) {
     return (
-      <div className='font-jakarta bg-white rounded-xl border border-[#E2E8F0] mt-5 p-10 text-center'>
+      <div className='font-jakarta bg-white rounded-xl border border-[#E2E8F0] mt-5 p-8 sm:p-10 text-center'>
         <Label namaLabel='Data rincian tidak ditemukan untuk periode ini.' classname='text-[#64748B]' />
       </div>
     )
@@ -54,16 +54,16 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
   return (
     <div className='font-jakarta bg-white rounded-xl border border-[#E2E8F0] mt-5 overflow-hidden'>
       {/* HEADER ATAS */}
-      <div className='px-6 py-5 border-b border-[#E2E8F0]'>
-        <div className='flex justify-between items-start'>
+      <div className='px-4 md:px-6 py-4 md:py-5 border-b border-[#E2E8F0]'>
+        <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5 sm:gap-4'>
           <div>
-            <Label namaLabel='Rincian remunerasi per kategori' classname='font-bold text-[16px] text-[#0F172A]' />
+            <Label namaLabel='Rincian remunerasi per kategori' classname='font-bold text-[15px] md:text-[16px] text-[#0F172A]' />
             <Label
               namaLabel={`Seluruh komponen remunerasi per pegawai • ${namaPeriode} • Hanya baca`}
               classname='text-[12px] text-[#64748B] mt-1'
             />
           </div>
-          <div className='text-[12px] text-[#64748B]'>
+          <div className='text-[12px] text-[#64748B] shrink-0'>
             {namaPeriode}
           </div>
         </div>
@@ -71,7 +71,7 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
 
       {/* WRAPPER UNTUK SCROLL HORIZONTAL */}
       <div className='w-full overflow-x-auto'>
-        <div className='min-w-[4000px]'>
+        <div className='min-w-[4000px] relative'>
           {/* HEADER GRUP */}
           <div className='flex border-b border-[#E2E8F0]'>
             <div className='w-[600px] shrink-0 bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0]'>
@@ -83,7 +83,7 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
             <div className='w-[1700px] shrink-0 bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0]'>
               <span className='text-[11px] font-bold text-[#BE185D]'>TAMBAHAN MANUAL</span>
             </div>
-            <div className='w-[200px] shrink-0 bg-[#ECFDF5] px-4 py-2'>
+            <div className='w-[200px] shrink-0 bg-[#ECFDF5] px-4 py-2 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
               <span className='text-[11px] font-bold text-[#047857]'>PREVIEW HASIL</span>
             </div>
           </div>
@@ -130,7 +130,7 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
               ))}
             </div>
 
-            <div className='w-[200px] bg-[#ECFDF5] px-4 py-4 shrink-0'>
+            <div className='w-[200px] bg-[#ECFDF5] px-4 py-4 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
               <span className='block font-bold text-[13px] text-[#047857]'>Total Remunerasi</span>
             </div>
           </div>
@@ -211,7 +211,7 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
                 </div>
 
                 {/* Preview Hasil */}
-                <div className='w-[200px] bg-[#ECFDF5] px-4 py-4 flex items-center shrink-0'>
+                <div className='w-[200px] bg-[#ECFDF5] px-4 py-4 flex items-center shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                   <span className='font-bold text-[13px] text-[#047857]'>
                     {dokter.total_diterima_format || formatRp(dokter.total_diterima)}
                   </span>
@@ -245,7 +245,7 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
                 </div>
               ))}
             </div>
-            <div className='w-[200px] bg-[#ECFDF5] px-4 py-4 flex items-center shrink-0'>
+            <div className='w-[200px] bg-[#ECFDF5] px-4 py-4 flex items-center shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
               <span className='font-bold text-[13px] text-[#047857]'>
                 {totalDiterimaRingkasan}
               </span>
@@ -255,11 +255,11 @@ const CardDetailLaporan = ({ data, isLoading }: CardDetailLaporanProps) => {
       </div>
 
       {/* FOOTER INFO */}
-      <div className='px-6 py-4'>
+      <div className='px-4 md:px-6 py-4'>
         <div className='flex items-center gap-2 text-[#64748B] text-[12px] mb-2'>
-          <Icon icon={'akar-icons:arrow-left'} className='text-[10px]' />
+          <Icon icon={'akar-icons:arrow-left'} className='text-[10px] shrink-0' />
           <span>Geser tabel ke kanan untuk melihat tambahan, pengurangan, dan total remunerasi.</span>
-          <Icon icon={'akar-icons:arrow-right'} className='text-[10px]' />
+          <Icon icon={'akar-icons:arrow-right'} className='text-[10px] shrink-0' />
         </div>
         <div className='mt-3 text-[11px] text-[#94A3B8]'>
           {dataDokter.length} dari {dataDokter.length} tenaga medis · Semua profesi · — = rincian belum tersedia, bukan Rp0.

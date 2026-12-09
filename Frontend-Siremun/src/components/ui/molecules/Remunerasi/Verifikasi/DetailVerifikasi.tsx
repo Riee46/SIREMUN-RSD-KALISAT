@@ -89,11 +89,11 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
       <CardProfileDokter dokter={dokterTerpilih}/>
       {isSuccess && (
         <div className='bg-[#16B5A8]/5 p-4 mt-5 rounded-xl'>
-          <div className='font-jakarta flex gap-4 items-center'>
-            <Icon icon={'octicon:verified-24'} className='text-[#16B5A8]'/>
+          <div className='font-jakarta flex gap-3 md:gap-4 items-center'>
+            <Icon icon={'octicon:verified-24'} className='text-[#16B5A8] shrink-0'/>
             <Label namaLabel='Proses Berhasil' classname='text-[#16B5A8] font-bold text-[14px]'/>
           </div>
-          <Label namaLabel={roleNormal === 'ketua_remunerasi' ? 'Remunerasi telah diverifikasi.' : 'Menunggu di verifikasi oleh ketua remunerasi'} classname='text-[#0F766E] text-[13px] mx-8'/>
+          <Label namaLabel={roleNormal === 'ketua_remunerasi' ? 'Remunerasi telah diverifikasi.' : 'Menunggu di verifikasi oleh ketua remunerasi'} classname='text-[#0F766E] text-[13px] mx-7 md:mx-8'/>
         </div>
       )}
 

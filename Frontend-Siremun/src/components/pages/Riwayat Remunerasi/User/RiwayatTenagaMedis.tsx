@@ -74,20 +74,20 @@ const RiwayatTenagaMedis = () => {
   };
 
   return (
-    <div className="mx-7">
+    <div className="mx-4 md:mx-7 font-jakarta">
       <Navbar />
-      <div className="mt-5">
+      <div className="mt-4 md:mt-5">
         {isLoading ? (
-          <div className="flex justify-center p-10">
+          <div className="flex justify-center p-8 md:p-10">
             <Label namaLabel="Memuat data periode..." classname="text-[#64748B]" />
           </div>
         ) : errorMsg ? (
-          <div className="flex flex-col items-center justify-center p-10 gap-3">
-            <Label namaLabel={errorMsg} classname="text-red-500" />
+          <div className="flex flex-col items-center justify-center p-8 md:p-10 gap-3 text-center">
+            <Label namaLabel={errorMsg} classname="text-red-500 text-[13px] md:text-[14px]" />
             <button
               type="button"
               onClick={handleBack}
-              className="px-4 py-2 rounded border border-[#0F766E] text-[#0F766E] bg-white text-sm"
+              className="px-4 py-2 rounded border border-[#0F766E] text-[#0F766E] bg-white text-sm w-full sm:w-auto"
             >
               Kembali
             </button>

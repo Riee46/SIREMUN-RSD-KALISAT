@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom'
 import Navbar from '../../ui/molecules/Navbar/Navbar'
 import Label from '../../ui/atoms/Label'
 import Button from '../../ui/atoms/Button'
-import { Icon } from '@iconify/react'
 import { GajiService, type SlipGajiItem } from '../../../services/GajiService'
 import logoRSD from '../../../assets/logorsdkalisat.png'
 
@@ -57,56 +56,56 @@ const SlipGaji = () => {
   }
 
   if (isLoading) return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-4 md:mx-7 font-jakarta'>
       <Navbar />
-      <div className="flex justify-center items-center p-20 text-[#64748B]">Memuat data slip gaji...</div>
+      <div className="flex justify-center items-center p-12 md:p-20 text-[#64748B]">Memuat data slip gaji...</div>
     </div>
   )
 
   if (errorMsg) return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-4 md:mx-7 font-jakarta'>
       <Navbar />
-      <div className="flex flex-col justify-center items-center p-20 gap-4">
+      <div className="flex flex-col justify-center items-center p-12 md:p-20 gap-4 text-center">
         <p className="text-red-500 font-medium">{errorMsg}</p>
-        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0]' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
+        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0] w-full sm:w-auto justify-center' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
       </div>
     </div>
   )
 
   if (!data) return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-4 md:mx-7 font-jakarta'>
       <Navbar />
-      <div className="flex flex-col justify-center items-center p-20 gap-4">
+      <div className="flex flex-col justify-center items-center p-12 md:p-20 gap-4 text-center">
         <p className="text-[#64748B]">Data slip gaji tidak ditemukan.</p>
-        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0]' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
+        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0] w-full sm:w-auto justify-center' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
       </div>
     </div>
   )
 
   return (
-    <div className='mx-7 font-jakarta pb-10'>
+    <div className='mx-4 md:mx-7 font-jakarta pb-10'>
       <Navbar />
       
-      <div className='flex items-center justify-between mt-5 mb-5'>
+      <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mt-4 md:mt-5 mb-5'>
         <div>
-            <Label namaLabel='Detail Slip Gaji' classname='font-bold text-[24px] text-[#0F172A]'/>
-            <Label namaLabel={`Periode ${data?.periode?.nama_periode || '-'} • Pratinjau slip gaji Anda sebelum diunduh.`} classname='text-[14px] text-[#64748B]'/>
+            <Label namaLabel='Detail Slip Gaji' classname='font-bold text-[20px] md:text-[24px] text-[#0F172A]'/>
+            <Label namaLabel={`Periode ${data?.periode?.nama_periode || '-'} • Pratinjau slip gaji Anda sebelum diunduh.`} classname='text-[13px] md:text-[14px] text-[#64748B]'/>
         </div>
-        <div>
+        <div className='w-full sm:w-auto'>
             <Button 
               namaBtn={isDownloading ? 'Mengunduh...' : 'Unduh PDF'} 
               icon='akar-icons:download' 
               bg='bg-[#14B8A6]' 
-              classname='px-6'
+              classname='px-6 w-full sm:w-auto justify-center'
               onClick={handleDownloadPdf}
               disabled={isDownloading}
             />
         </div>
       </div>
 
-      <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 overflow-x-auto'>
+      <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 sm:p-4 overflow-x-auto'>
         
-        <div className='flex justify-between text-[10px] text-[#64748B] mb-2 px-2'>
+        <div className='flex justify-between text-[10px] text-[#64748B] mb-2 px-2 min-w-[794px] sm:min-w-0'>
           <span>• SLIP GAJI • {data?.periode?.nama_periode?.toUpperCase()}</span>
           <span>A4 • PDF • 1 Halaman</span>
         </div>

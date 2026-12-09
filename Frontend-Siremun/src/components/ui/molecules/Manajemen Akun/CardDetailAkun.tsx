@@ -55,24 +55,24 @@ const CardDetailAkun = () => {
   }
 
   return (
-    <div className='bg-white p-8 border border-[#F1F5F9] rounded-t-xl'>
-        <div className=''>
-            <div className='gap-3 border-b pb-5 border-[#E2E8F0] flex items-center justify-between'>
-                <div className='flex gap-3'>
-                    <div className='bg-[#F0FDF9] flex items-center justify-center w-10 h-10 border border-[#99F6E4] rounded-lg'>
+    <div className='bg-white p-4 sm:p-6 md:p-8 border border-[#F1F5F9] rounded-t-xl font-jakarta'>
+        <div>
+            <div className='gap-3 border-b pb-4 md:pb-5 border-[#E2E8F0] flex items-center justify-between'>
+                <div className='flex items-center gap-3 min-w-0'>
+                    <div className='bg-[#F0FDF9] flex items-center justify-center w-10 h-10 shrink-0 border border-[#99F6E4] rounded-lg'>
                         <Icon icon={'basil:user-plus-solid'}/>
                     </div>
-                    <div>
+                    <div className='min-w-0'>
                         <Label namaLabel='Informasi Akun' classname='font-bold text-[16px] text-[#1E293B]'/>
                         <Label namaLabel='Detail Data Pegawai' classname='text-[12px] text-[#64748B]'/>
                     </div>
                 </div>
                 
                 <div 
-                  className='cursor-pointer p-2 hover:bg-red-50 rounded-lg transition-colors'
+                  className='cursor-pointer p-2 hover:bg-red-50 rounded-lg transition-colors shrink-0'
                   onClick={() => setIsDeleteModalOpen(true)}
                 >
-                    <Icon icon={'akar-icons:trash-can'} className='w-7 h-7 text-[#DC2626]'/>
+                    <Icon icon={'akar-icons:trash-can'} className='w-6 h-6 md:w-7 md:h-7 text-[#DC2626]'/>
                 </div>
             </div>
 
@@ -88,14 +88,14 @@ const CardDetailAkun = () => {
                 <>
                     <div className='mt-5'>
                         <Label namaLabel='Data Pegawai' classname='font-semibold text-[14px] text-[#1E293B]'/>
-                        <div className='grid grid-cols-2 grid-rows-2 gap-4 mt-5 border-b pb-5 border-[#E2E8F0]'>
+                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 md:mt-5 border-b pb-5 border-[#E2E8F0]'>
                             <div className='space-y-1'>
                                 <Label namaLabel='Nama' classname='text-[12px] text-[#64748B]'/>
-                                <Label namaLabel={akun?.pegawai?.nama_pegawai || akun?.nama || '-'} classname='font-medium text-[#1E293B] text-[14px]'/>
+                                <Label namaLabel={akun?.pegawai?.nama_pegawai || akun?.nama || '-'} classname='font-medium text-[#1E293B] text-[14px] break-words'/>
                             </div>
                             <div className='space-y-1'>
                                 <Label namaLabel='NIP' classname='text-[12px] text-[#64748B]'/>
-                                <Label namaLabel={akun?.pegawai?.nip || '-'} classname='font-medium text-[#1E293B] text-[14px]'/>
+                                <Label namaLabel={akun?.pegawai?.nip || '-'} classname='font-medium text-[#1E293B] text-[14px] break-all'/>
                             </div>
                             <div className='space-y-1'>
                                 <Label namaLabel='Profesi' classname='text-[12px] text-[#64748B]'/>
@@ -109,10 +109,10 @@ const CardDetailAkun = () => {
                     </div>
                     <div className='mt-5'>
                         <Label namaLabel='Kontak Pegawai' classname='font-semibold text-[14px] text-[#1E293B]'/>
-                        <div className='grid grid-cols-2 grid-rows-1 gap-4 mt-5 border-b pb-5 border-[#E2E8F0]'>
+                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 md:mt-5 border-b pb-5 border-[#E2E8F0]'>
                             <div className='space-y-1'>
                                 <Label namaLabel='Email' classname='text-[12px] text-[#64748B]'/>
-                                <Label namaLabel={akun?.email} classname='font-medium text-[#1E293B] text-[14px]'/>
+                                <Label namaLabel={akun?.email} classname='font-medium text-[#1E293B] text-[14px] break-all'/>
                             </div>
                             <div className='space-y-1'>
                                 <Label namaLabel='Nomor WhatsApp' classname='text-[12px] text-[#64748B]'/>
@@ -122,7 +122,7 @@ const CardDetailAkun = () => {
                     </div>
                     <div className='mt-5'>
                         <Label namaLabel='Keamanan Akun' classname='font-semibold text-[14px] text-[#1E293B]'/>
-                        <div className='mt-5 border-b pb-5 border-[#E2E8F0]'>
+                        <div className='mt-4 md:mt-5 border-b pb-5 border-[#E2E8F0]'>
                             <div className='space-y-1'>
                                 <Label namaLabel='Password' classname='text-[12px] text-[#64748B]'/>
                                 <Label namaLabel='*****' classname='font-medium text-[#1E293B] text-[14px]'/>
@@ -137,9 +137,9 @@ const CardDetailAkun = () => {
                 </div>
             )}
 
-            <div className='mt-5 flex justify-between'>
-                <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0]' textColor='text-[#64748B]' onClick={() => navigate('/Manajemen-Akun')}/>
-                <Button namaBtn='Ubah' bg='bg-[#007A71]' onClick={() => navigate(`/Ubah-akun/${id_akun}`)}/>
+            <div className='mt-5 flex flex-col-reverse sm:flex-row justify-between gap-3 sm:gap-0'>
+                <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0] w-full sm:w-auto justify-center' textColor='text-[#64748B]' onClick={() => navigate('/Manajemen-Akun')}/>
+                <Button namaBtn='Ubah' bg='bg-[#007A71]' classname='w-full sm:w-auto justify-center' onClick={() => navigate(`/Ubah-akun/${id_akun}`)}/>
             </div>
         </div>
 

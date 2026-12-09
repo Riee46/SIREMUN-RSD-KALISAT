@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
 import Label from '../../atoms/Label'
 import { useAuth } from '../../../../contexts/AuthContext'
-import ProfileBox2 from '../../molecules/ProfileBox/ProfileBox2'
 import Formfield from '../../molecules/FormField/Formfield'
 import Button from '../../atoms/Button'
 import { authService } from '../../../../services/AuthService'
@@ -37,24 +36,21 @@ const ContainerUbahProfile = ({ onSuccess, onCancel }: ContainerUbahProfileProps
     setErrorMsg('');
     setSuccessMsg('');
 
-    
     if (!passwordLama) {
       setErrorMsg('Password lama wajib diisi untuk konfirmasi.');
       return;
     }
 
-    
     if (passwordBaru && passwordBaru !== konfirmasiPassword) {
       setErrorMsg('Password baru dan konfirmasi password tidak sama.');
       return;
     }
 
-    if((!nomorWhatsapp && !email) || !nomorWhatsapp || !email) {
+    if ((!nomorWhatsapp && !email) || !nomorWhatsapp || !email) {
       setErrorMsg('Data tidak boleh kosong!');
       return;
     }
 
-    
     if (!passwordBaru && konfirmasiPassword) {
       setErrorMsg('Isi password baru terlebih dahulu.');
       return;
@@ -66,10 +62,9 @@ const ContainerUbahProfile = ({ onSuccess, onCancel }: ContainerUbahProfileProps
       const payload: any = {
         email,
         nomor_whatsapp: nomorWhatsapp,
-        password_lama: passwordLama,   
+        password_lama: passwordLama,
       };
 
-      
       if (passwordBaru) {
         payload.password_baru = passwordBaru;
         payload.password_baru_confirmation = konfirmasiPassword;
@@ -119,44 +114,44 @@ const ContainerUbahProfile = ({ onSuccess, onCancel }: ContainerUbahProfileProps
 
   return (
     <div>
-      <div className='my-5'>
-        <h1 className='font-jakarta font-bold text-[24px]'>Ubah Profil</h1>
-        <h4 className='font-inter text-[14px] text-[#64748B]'>
+      <div className='my-4 md:my-5'>
+        <h1 className='font-jakarta font-bold text-[20px] md:text-[24px]'>Ubah Profil</h1>
+        <h4 className='font-inter text-[13px] md:text-[14px] text-[#64748B]'>
           Perbarui informasi kontak dan password akun Anda
         </h4>
       </div>
 
-      <div className='bg-[#FFFFFF] rounded-2xl p-6 border border-[#F1F5F9]'>
-        <div className='flex flex-col lg:flex-row gap-8'>
+      <div className='bg-[#FFFFFF] rounded-2xl p-4 sm:p-6 border border-[#F1F5F9]'>
+        <div className='flex flex-col lg:flex-row gap-6 lg:gap-8'>
           <div className='w-full lg:w-1/2 pr-0 lg:pr-8'>
             <div className='flex gap-3 items-center border-b pb-4 border-[#F1F5F9]'>
-              <div className='bg-[#99F6E480]/50 p-2 rounded-xl border-[#99F6E480]'>
-                <Icon icon={"bi:lock"} className='w-5 h-5'/>
+              <div className='bg-[#99F6E480]/50 p-2 rounded-xl border-[#99F6E480] shrink-0'>
+                <Icon icon={"bi:lock"} className='w-5 h-5' />
               </div>
               <div>
-                <Label namaLabel="Read Only" classname='font-bold font-jakarta text-[16px]'/>
+                <Label namaLabel="Read Only" classname='font-bold font-jakarta text-[15px] md:text-[16px]' />
                 <h4 className='text-[#64748B] font-inter text-[12px]'>Data kepegawaian berikut tidak dapat diubah pada halaman ini</h4>
               </div>
             </div>
-            <div className='space-y-5 mt-5'>
-              <ProfileBox namaLabel='Nama' dataLabel={user?.nama} icon='bx:id-card'/>
-              <ProfileBox namaLabel='NIP' dataLabel={user?.nip} icon='basil:lock-outline'/>
-              <ProfileBox namaLabel='Profesi' dataLabel={user?.profesi} icon='map:doctor'/>
-              <ProfileBox namaLabel='NIK' dataLabel={user?.nik}/>
-              <ProfileBox namaLabel='Role Akun' dataLabel={user?.role}/>
+            <div className='space-y-4 sm:space-y-5 mt-5'>
+              <ProfileBox namaLabel='Nama' dataLabel={user?.nama} icon='bx:id-card' />
+              <ProfileBox namaLabel='NIP' dataLabel={user?.nip} icon='basil:lock-outline' />
+              <ProfileBox namaLabel='Profesi' dataLabel={user?.profesi} icon='map:doctor' />
+              <ProfileBox namaLabel='NIK' dataLabel={user?.nik} />
+              <ProfileBox namaLabel='Role Akun' dataLabel={user?.role} />
             </div>
           </div>
 
           <div className='w-full lg:w-1/2 flex flex-col justify-between'>
             <div>
-              <div className='flex gap-3 items-center mb-4 border-b pb-5 border-[#F1F5F9]'>
-                <div className='bg-[#99F6E480]/50 p-2 rounded-xl border-[#99F6E480]'>
-                  <Icon icon={"keyline-icons:square-pen-fill"} className='w-5 h-5'/>
+              <div className='flex gap-3 items-center mb-4 border-b pb-4 sm:pb-5 border-[#F1F5F9]'>
+                <div className='bg-[#99F6E480]/50 p-2 rounded-xl border-[#99F6E480] shrink-0'>
+                  <Icon icon={"keyline-icons:square-pen-fill"} className='w-5 h-5' />
                 </div>
-                <Label namaLabel="Informasi yang Dapat Diubah" classname='font-jakarta font-bold text-[16px]' />
+                <Label namaLabel="Informasi yang Dapat Diubah" classname='font-jakarta font-bold text-[15px] md:text-[16px]' />
               </div>
 
-              <div className='space-y-5 mt-5'>
+              <div className='space-y-4 sm:space-y-5 mt-5'>
                 <Formfield
                   namaLabel='Email'
                   value={email}
@@ -215,11 +210,12 @@ const ContainerUbahProfile = ({ onSuccess, onCancel }: ContainerUbahProfileProps
               )}
             </div>
 
-            <div className='flex justify-end gap-3 mt-8'>
+            <div className='flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 mt-6 sm:mt-8'>
               <Button
                 namaBtn='Batal'
                 bg='bg-[#D85557]'
                 textColor='text-white'
+                classname='w-full sm:w-auto justify-center'
                 type='button'
                 onClick={handleCancel}
               />
@@ -228,6 +224,7 @@ const ContainerUbahProfile = ({ onSuccess, onCancel }: ContainerUbahProfileProps
                 icon='boxicons:save'
                 bg='bg-[#0D9488]'
                 textColor='text-white'
+                classname='w-full sm:w-auto justify-center'
                 type='button'
                 disabled={isSubmitting}
                 onClick={handleSubmit}

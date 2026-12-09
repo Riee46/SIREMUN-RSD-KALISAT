@@ -57,7 +57,6 @@ const Remunerasi = () => {
         ? 8
         : 2
 
-  // URL sebagai single source of truth untuk menentukan step aktif
   const step = urlStep ? (STEP_MAP[urlStep] || defaultStep) : defaultStep
 
   const [importedFiles, setImportedFiles] = useState<File[]>([])
@@ -486,24 +485,24 @@ const Remunerasi = () => {
   const currentInfo = pageInfo[step - 1] || pageInfo[0]
 
   return (
-    <div className='mx-7'>
+    <div className='mx-4 md:mx-7'>
       <Navbar />
-      <div className='mt-5'>
+      <div className='mt-4 md:mt-5'>
         <div>
           <Label
             namaLabel={currentInfo.title}
-            classname='font-jakarta font-extrabold text-[30px] text-[#0F172A]'
+            classname='font-jakarta font-extrabold text-[22px] sm:text-[26px] md:text-[30px] text-[#0F172A]'
           />
           <Label
             namaLabel={currentInfo.desc}
-            classname='font-jakarta text-[14px] text-[#64748B]'
+            classname='font-jakarta text-[13px] md:text-[14px] text-[#64748B]'
           />
         </div>
 
         {step !== 9 && step !== 10 && (
-          <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg mt-10'>
+          <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg mt-6 md:mt-10'>
             <div>
-              <div className='flex gap-3 m-2 p cursor-pointer'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 lg:flex gap-2.5 md:gap-3 m-2 cursor-pointer'>
                 {user?.role !== 'ketua_remunerasi' && (
                   <CardStatusRemun
                     namaCard='Belum Diajukan'
@@ -619,7 +618,7 @@ const Remunerasi = () => {
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
             {errorMsg && (
               <div className='mb-5 flex items-center gap-3 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-4 py-3 rounded-lg mt-5'>
-                <Icon icon={'mdi:alert-circle-outline'} className='text-xl' />
+                <Icon icon={'mdi:alert-circle-outline'} className='text-xl shrink-0' />
                 <span className='text-[13px] font-medium'>{errorMsg}</span>
               </div>
             )}
@@ -756,9 +755,9 @@ const Remunerasi = () => {
       </div>
 
       {successActionMsg && (
-        <div className='fixed top-5 right-5 z-50 bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] px-5 py-3 rounded-lg shadow-lg flex items-center gap-3 font-jakarta'>
+        <div className='fixed top-4 left-4 right-4 sm:left-auto sm:top-5 sm:right-5 z-50 bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] px-4 sm:px-5 py-3 rounded-lg shadow-lg flex items-center gap-3 font-jakarta'>
           <Icon icon={'codicon:pass-filled'} className='text-xl shrink-0' />
-          <span className='font-semibold text-[14px]'>{successActionMsg}</span>
+          <span className='font-semibold text-[13px] sm:text-[14px]'>{successActionMsg}</span>
         </div>
       )}
 
@@ -770,14 +769,14 @@ const Remunerasi = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className='bg-white rounded-xl p-6 shadow-2xl max-w-lg w-full font-jakarta'
+              className='bg-white rounded-xl p-5 sm:p-6 shadow-2xl max-w-lg w-full font-jakarta'
             >
-              <div className='flex items-center gap-3 mb-4'>
+              <div className='flex items-start sm:items-center gap-3 mb-4'>
                 <div className='w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center text-red-600 shrink-0'>
                   <Icon icon={'mdi:alert-circle-outline'} className='text-2xl' />
                 </div>
                 <div>
-                  <h3 className='font-bold text-[17px] text-gray-900'>
+                  <h3 className='font-bold text-[16px] sm:text-[17px] text-gray-900'>
                     Kembalikan untuk Revisi
                   </h3>
                   <p className='text-[12px] text-gray-500'>
@@ -797,11 +796,12 @@ const Remunerasi = () => {
                   onChange={(e) => setCatatanRevisiInput(e.target.value)}
                 />
               </div>
-              <div className='flex justify-end gap-3'>
+              <div className='flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3'>
                 <Button
                   namaBtn='Batal'
                   bg='bg-white border border-gray-300'
                   textColor='text-gray-700'
+                  classname='w-full sm:w-auto justify-center'
                   onClick={() => setIsTolakModalOpen(false)}
                   disabled={isActionLoading}
                 />
@@ -809,6 +809,7 @@ const Remunerasi = () => {
                   namaBtn={isActionLoading ? 'Mengirim...' : 'Kembalikan Pengajuan'}
                   bg='bg-red-600'
                   textColor='text-white'
+                  classname='w-full sm:w-auto justify-center'
                   onClick={handleKetuaTolakSubmit}
                   disabled={isActionLoading}
                 />

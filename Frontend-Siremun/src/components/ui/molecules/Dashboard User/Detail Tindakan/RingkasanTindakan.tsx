@@ -38,11 +38,11 @@ const RingkasanTindakan = ({
 
   return (
     <div className='font-jakarta bg-white mt-5 rounded-xl border border-[#E7EFEE] overflow-hidden'>
-      <div className='py-4 px-5 flex items-center justify-between'>
-        <div>
+      <div className='py-4 px-4 sm:px-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3'>
+        <div className='min-w-0'>
           <Label
             namaLabel='Ringkasan Tindakan'
-            classname='font-semibold text-[18px] text-[#111C2D]'
+            classname='font-semibold text-[16px] sm:text-[18px] text-[#111C2D]'
           />
           <Label
             namaLabel={`${isContoh ? 'Data contoh · ' : ''}${items.length} kategori`}
@@ -50,13 +50,13 @@ const RingkasanTindakan = ({
           />
         </div>
 
-        <div className='text-[#006A62] bg-[#EAF7F4] px-3.5 py-2 rounded-lg flex items-center gap-2'>
-          <span className='font-semibold text-[26px] leading-none'>{total}</span>
+        <div className='text-[#006A62] bg-[#EAF7F4] px-3.5 py-2 rounded-lg flex items-center gap-2 shrink-0 self-end sm:self-auto'>
+          <span className='font-semibold text-[22px] sm:text-[26px] leading-none'>{total}</span>
           <span className='font-medium text-[12px]'>Total tindakan</span>
         </div>
       </div>
 
-      <div className='py-2.5 px-5 bg-[#F0F7F5] text-[#006A62] flex justify-between items-center text-[12px] font-semibold'>
+      <div className='py-2.5 px-4 sm:px-5 bg-[#F0F7F5] text-[#006A62] flex justify-between items-center text-[12px] font-semibold'>
         <span>Kategori</span>
         <span>Jumlah</span>
       </div>
@@ -65,19 +65,19 @@ const RingkasanTindakan = ({
         {items.map((item) => (
           <div
             key={item.kategori}
-            className='py-3 px-5 flex items-center justify-between hover:bg-[#FAFCFB] transition-colors'
+            className='py-3 px-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-[#FAFCFB] transition-colors'
           >
             <span className='text-[13px] font-medium text-[#111C2D]'>
               {item.kategori}
             </span>
-            <span className='px-2.5 py-1 rounded-md bg-[#EAF7F4] text-[#006A62] font-semibold text-[12px] min-w-[28px] text-center'>
+            <span className='px-2.5 py-1 rounded-md bg-[#EAF7F4] text-[#006A62] font-semibold text-[12px] min-w-[28px] text-center shrink-0'>
               {item.jumlah}
             </span>
           </div>
         ))}
       </div>
 
-      <div className='py-3 px-5 bg-[#F7FBFA] border-t border-[#E7EFEE] flex items-center justify-between'>
+      <div className='py-3 px-4 sm:px-5 bg-[#F7FBFA] border-t border-[#E7EFEE] flex items-center justify-between'>
         <span className='text-[13px] font-semibold text-[#006A62]'>
           Total tindakan
         </span>

@@ -61,21 +61,21 @@ const DetailRiwayatTenagaMedis = () => {
     '...';
 
   return (
-    <div className="mx-7 font-jakarta">
+    <div className="mx-4 md:mx-7 font-jakarta">
       <Navbar />
-      <div className="mt-5">
+      <div className="mt-4 md:mt-5">
         <Label
           namaLabel="Rincian Remunerasi"
-          classname="font-bold text-[24px] text-[#0F172A]"
+          classname="font-bold text-[20px] md:text-[24px] text-[#0F172A]"
         />
         <Label
           namaLabel={`Riwayat remunerasi Anda untuk periode ${namaPeriode}.`}
-          classname="font-inter text-[14px] text-[#64748B]"
+          classname="font-inter text-[13px] md:text-[14px] text-[#64748B]"
         />
       </div>
       <div className="mt-5">
         {isLoading ? (
-          <div className="flex justify-center p-10">
+          <div className="flex justify-center p-8 md:p-10">
             <Label namaLabel="Memuat data remunerasi..." classname="text-[#64748B]" />
           </div>
         ) : detailData ? (
@@ -87,22 +87,22 @@ const DetailRiwayatTenagaMedis = () => {
                 namaBtn="Kembali"
                 icon="akar-icons:arrow-left"
                 bg="bg-white"
-                classname="border border-[#0F766E]"
+                classname="border border-[#0F766E] w-full sm:w-auto justify-center"
                 textColor="text-[#0F766E]"
                 onClick={() => navigate('/riwayat-remunerasi')}
               />
             </div>
           </div>
         ) : (
-          <div className="flex flex-col justify-center items-center p-10 gap-2">
+          <div className="flex flex-col justify-center items-center p-8 md:p-10 gap-3 text-center">
             <Label
               namaLabel={errorMsg || 'Data remunerasi tidak ditemukan.'}
-              classname="text-red-500"
+              classname="text-red-500 text-[13px] md:text-[14px]"
             />
             <Button
               namaBtn="Kembali"
               bg="bg-white"
-              classname="border border-red-500"
+              classname="border border-red-500 w-full sm:w-auto justify-center"
               textColor="text-red-500"
               onClick={() => navigate('/riwayat-remunerasi')}
             />

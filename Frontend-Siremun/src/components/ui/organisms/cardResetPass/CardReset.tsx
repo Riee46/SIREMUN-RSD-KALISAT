@@ -4,7 +4,6 @@ import Button from '../../atoms/Button'
 import Tautan from '../../atoms/Tautan'
 import { authService } from '../../../../services/AuthService';
 
-// Tambahkan otpTesting ke parameter onSubmitPhone
 interface CardResetProps {
     onSubmitPhone: (phone: string, otpTesting?: string) => void; 
 }
@@ -28,7 +27,6 @@ const CardReset = ({ onSubmitPhone }: CardResetProps) => {
     try {
       const result = await authService.forgotPassword({ nomor_whatsapp: phone });
       
-      // Kirim nomor WA dan OTP testing (jika ada)
       onSubmitPhone(phone, result.otp_testing);
     } catch (err: any) {
       setErrorMessage(
@@ -47,13 +45,12 @@ const CardReset = ({ onSubmitPhone }: CardResetProps) => {
   }, [errorMessage]);
 
   return (
-    <form onSubmit={handleSubmit} className='bg-white p-15 rounded-2xl font-inter'>
-        {/* ... (bagian UI form lainnya tetap sama) ... */}
+    <form onSubmit={handleSubmit} className='bg-white w-full max-w-[400px] sm:max-w-none sm:w-auto p-5 sm:p-10 md:p-15 rounded-2xl font-inter'>
         <div className='text-center'>
-            <h1 className='text-[28px] font-semibold text-[#17633E]'>Lupa Password?</h1>
-            <h4 className='font-light text-[9px]'>Masukkan No. WhatsApp yang telah terdaftar</h4>
+            <h1 className='text-[22px] sm:text-[28px] font-semibold text-[#17633E]'>Lupa Password?</h1>
+            <h4 className='font-light text-[10px] sm:text-[9px] text-[#5D6665] mt-1'>Masukkan No. WhatsApp yang telah terdaftar</h4>
         </div>
-        <hr className='mb-20'/>
+        <hr className='my-6 sm:mt-4 sm:mb-20'/>
         
         {errorMessage && (
             <div className='bg-red-50 border border-red-200 text-red-600 px-2.5 py-1.5 rounded-md text-[11px] mb-3 text-center'>
@@ -78,8 +75,8 @@ const CardReset = ({ onSubmitPhone }: CardResetProps) => {
             />
         </div>
         
-        <hr className='mt-20'/>
-        <div className='text-center text-[12px] mt-5'>
+        <hr className='mt-8 sm:mt-20'/>
+        <div className='text-center text-[11px] sm:text-[12px] mt-4 sm:mt-5'>
             <Tautan namaTautan='Butuh Bantuan? Hubungi Admin'/>
         </div>
     </form>

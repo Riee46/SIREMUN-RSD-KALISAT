@@ -23,10 +23,10 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
   const dIdentitas = data?.identitas_dokter || {}
 
   return (
-    <div className='font-jakarta bg-white mt-5 py-5 rounded-t-xl border border-[#E2E8F0]'>
-        <div className='mx-5'>
+    <div className='font-jakarta bg-white mt-5 py-4 md:py-5 rounded-t-xl border border-[#E2E8F0]'>
+        <div className='mx-4 md:mx-5'>
             <div>
-                <Label namaLabel={`Rincian Remunerasi -- ${data?.header?.periode || '-'}`} classname='font-bold text-[16px] text-[#1E293B]'/>
+                <Label namaLabel={`Rincian Remunerasi -- ${data?.header?.periode || '-'}`} classname='font-bold text-[15px] md:text-[16px] text-[#1E293B]'/>
                 <Label namaLabel='Seluruh komponen remunerasi tercatat untuk Anda. Data hanya baca.' classname='font-inter text-[12px] text-[#64748B]'/>
             </div>
         </div>
@@ -37,7 +37,7 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
               <div className='w-[15%] bg-white px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#475569]'>IDENTITAS DOKTER · READ ONLY</span></div>
               <div className='w-[25%] bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#2563EB]'>DATA EXCEL · READ ONLY</span></div>
               <div className='w-[50%] bg-[#FDF2F8] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#BE185D]'>TAMBAHAN MANUAL · ISI LANGSUNG DI SEL</span></div>
-              <div className='w-[10%] bg-[#ECFDF5] px-4 py-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='text-[11px] font-bold text-[#047857]'>PREVIEW HASIL</span></div>
+              <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] px-3 md:px-4 py-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='text-[11px] font-bold text-[#047857]'>PREVIEW HASIL</span></div>
             </div>
 
             <div className='flex bg-white h-full items-stretch border-b border-[#E2E8F0]'>
@@ -65,7 +65,7 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
                 ))}
               </div>
 
-              <div className='w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
+              <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-3 md:px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                 <span className='font-jakarta font-bold text-[13px] text-[#047857]'>Total Remunerasi</span>
                 <span className='font-jakarta text-[11px] text-[#64748B]'>Hasil akhir per dokter</span>
               </div>
@@ -111,8 +111,8 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
                 </div>
               </div>
 
-              <div className='w-[10%] bg-[#ECFDF5] flex flex-col justify-center px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
-                <span className='font-jakarta font-bold text-[15px] text-[#047857]'>{dHasil.total_diterima_format || formatRp(dHasil.total_diterima)}</span>
+              <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] flex flex-col justify-center px-3 md:px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
+                <span className='font-jakarta font-bold text-[13px] md:text-[15px] text-[#047857]'>{dHasil.total_diterima_format || formatRp(dHasil.total_diterima)}</span>
                 <span className='font-jakarta text-[10px] text-[#64748B]'>Total Diterima</span>
               </div>
             </div>

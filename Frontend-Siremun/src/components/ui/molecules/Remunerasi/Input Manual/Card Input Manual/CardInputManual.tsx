@@ -51,24 +51,23 @@ const CardInputManual = ({
   const isTerverifikasi = statusClean.includes('terverifikasi') || statusClean.includes('verified') || statusClean.includes('disetujui');
   const isMenungguVerifikasi = statusClean.includes('menunggu') || statusClean.includes('perubahan');
 
-  // Default: muncul hanya saat mode read-only (detail/verifikasi), kecuali di-override via prop showSubmitActions
   const tampilkanSubmitActions = showSubmitActions ?? isReadOnly;
 
   return (
     <div className='mb-10'>
       {!isReadOnly && (
-        <div className='flex justify-between mt-5'>
-          <Button namaBtn='Kembali' icon='akar-icons:arrow-left' classname='!w-auto px-6 border' bg='bg-white' textColor='text-[#0F766E]' type='button' onClick={onCancel} />
+        <div className='flex flex-col-reverse sm:flex-row justify-between gap-3 sm:gap-0 mt-5'>
+          <Button namaBtn='Kembali' icon='akar-icons:arrow-left' classname='w-full sm:!w-auto px-6 border justify-center' bg='bg-white' textColor='text-[#0F766E]' type='button' onClick={onCancel} />
           {!isKetua && !isTerverifikasi && !isMenungguVerifikasi && (
-            <div>
-              <Button namaBtn='Hitung Remunerasi' icon='andrsrxn:calculator' bg='bg-white' textColor='text-[#0F766E]' classname='border !w-auto px-6' type='button' onClick={onCalculate} />
+            <div className='w-full sm:w-auto'>
+              <Button namaBtn='Hitung Remunerasi' icon='andrsrxn:calculator' bg='bg-white' textColor='text-[#0F766E]' classname='border w-full sm:!w-auto px-6 justify-center' type='button' onClick={onCalculate} />
             </div>
           )}
         </div>
       )}
       {isReadOnly && (
         <div className='flex justify-start mt-5'>
-          <Button namaBtn='Kembali' icon='akar-icons:arrow-left' classname='!w-auto px-6 border' bg='bg-white' textColor='text-[#0F766E]' type='button' onClick={onCancel} />
+          <Button namaBtn='Kembali' icon='akar-icons:arrow-left' classname='w-full sm:!w-auto px-6 border justify-center' bg='bg-white' textColor='text-[#0F766E]' type='button' onClick={onCancel} />
         </div>
       )}
 
@@ -88,7 +87,7 @@ const CardInputManual = ({
             <div className='w-[15%] bg-white px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#475569]'>IDENTITAS DOKTER · READ ONLY</span></div>
             <div className='w-[25%] bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#2563EB]'>DATA EXCEL · READ ONLY</span></div>
             <div className='w-[50%] bg-[#FDF2F8] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#BE185D]'>TAMBAHAN MANUAL · ISI LANGSUNG DI SEL</span></div>
-            <div className='w-[10%] bg-[#ECFDF5] px-4 py-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='text-[11px] font-bold text-[#047857]'>PREVIEW HASIL</span></div>
+            <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] px-3 md:px-4 py-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='text-[11px] font-bold text-[#047857]'>PREVIEW HASIL</span></div>
           </div>
           <div className='flex bg-white h-full items-stretch border-b border-[#E2E8F0]'>
             <div className='w-[15%] flex border-r border-[#E2E8F0] shrink-0'>
@@ -102,7 +101,7 @@ const CardInputManual = ({
             <div className='w-[50%] flex border-r border-[#E2E8F0] shrink-0'>
               {dataManual.map((col, i) => <div key={i} className={`flex-1 px-4 py-4 flex flex-col justify-start gap-1 ${i !== dataManual.length - 1 ? 'border-r border-[#E2E8F0]' : ''}`}><span className='font-jakarta font-bold text-[12px] text-[#BE185D] leading-tight'>{col}</span><span className='font-jakarta text-[10px] text-[#64748B] leading-snug mt-1'>Keterangan</span></div>)}
             </div>
-            <div className='w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='font-jakarta font-bold text-[13px] text-[#047857]'>Total Remunerasi</span><span className='font-jakarta text-[11px] text-[#64748B]'>Hasil akhir per dokter</span></div>
+            <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-3 md:px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='font-jakarta font-bold text-[13px] text-[#047857]'>Total Remunerasi</span><span className='font-jakarta text-[11px] text-[#64748B]'>Hasil akhir per dokter</span></div>
           </div>
 
           {dataDokter.map((dokter, index) => {
@@ -239,8 +238,8 @@ const CardInputManual = ({
                     <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-4'><span className='text-[9px] text-[#047857] block'>Subtotal Pengurangan</span><span className='text-[11px] font-bold text-[#0F766E]'>{formatRp(nilaiPengurangan)}</span></div>
                   </div>
                 </div>
-                <div className='w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-4 py-4 gap-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
-                  <span className='font-jakarta font-bold text-[15px] text-[#047857]'>{formatRp(totalAkhir)}</span>
+                <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-3 md:px-4 py-4 gap-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
+                  <span className='font-jakarta font-bold text-[13px] md:text-[15px] text-[#047857]'>{formatRp(totalAkhir)}</span>
                   <span className='font-jakarta text-[10px] text-[#64748B]'>Total Remunerasi</span>
                 </div>
               </div>
@@ -250,12 +249,12 @@ const CardInputManual = ({
       </div>
 
       {showActionButtons && tampilkanSubmitActions && (
-        <div className='flex items-end justify-end mt-5 gap-3'>
+        <div className='flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end mt-5 gap-3'>
           {isTerverifikasi && (
             <Button
               namaBtn='Terverifikasi'
               bg='!bg-[#CBD5E1]'
-              classname='!border !border-[#CBD5E1] cursor-not-allowed pointer-events-none'
+              classname='!border !border-[#CBD5E1] cursor-not-allowed pointer-events-none w-full sm:w-auto justify-center'
               textColor='!text-[#64748B]'
               icon='akar-icons:check'
               disabled
@@ -268,7 +267,7 @@ const CardInputManual = ({
                 namaBtn='Reset'
                 icon='carbon:reset'
                 bg='bg-white'
-                classname='border border-[#0F766E]'
+                classname='border border-[#0F766E] w-full sm:w-auto justify-center'
                 textColor='text-[#0F766E]'
                 onClick={onReset}
                 disabled={isActionLoading}
@@ -276,7 +275,7 @@ const CardInputManual = ({
               <Button
                 namaBtn={isActionLoading ? 'Memproses...' : 'Verifikasi'}
                 bg='bg-[#16B5A8]'
-                classname='border border-[#16B5A8]'
+                classname='border border-[#16B5A8] w-full sm:w-auto justify-center'
                 textColor='text-white'
                 icon='akar-icons:check'
                 onClick={onVerifikasi}
@@ -291,7 +290,7 @@ const CardInputManual = ({
                 namaBtn='Reset'
                 icon='carbon:reset'
                 bg='bg-white'
-                classname='border border-[#0F766E]'
+                classname='border border-[#0F766E] w-full sm:w-auto justify-center'
                 textColor='text-[#0F766E]'
                 onClick={onReset}
                 disabled={isActionLoading}
@@ -299,7 +298,7 @@ const CardInputManual = ({
               <Button
                 namaBtn={isActionLoading ? 'Memproses...' : (isSuperAdmin ? 'Ajukan Verifikasi' : 'Verifikasi')}
                 bg='bg-[#16B5A8]'
-                classname='border border-[#16B5A8]'
+                classname='border border-[#16B5A8] w-full sm:w-auto justify-center'
                 textColor='text-white'
                 icon={isSuperAdmin ? 'akar-icons:send' : 'akar-icons:check'}
                 onClick={onVerifikasi}

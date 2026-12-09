@@ -1,4 +1,4 @@
-import React, { Children, useEffect, useState } from 'react'
+import React from 'react'
 import Label from '../../../atoms/Label'
 import type { PelayananItem } from '../../../../../services/Dashboard';
 
@@ -8,13 +8,11 @@ interface PelayananProps {
     children?: React.ReactNode;
 }
 
-
-const ContainerPelayanan = ({namaLabel, dataPelayanan, children} : PelayananProps) => {
-
+const ContainerPelayanan = ({namaLabel, children} : PelayananProps) => {
   return (
-    <div>
+    <div className='min-w-0'>
         <div>
-            <Label namaLabel={namaLabel} classname='font-bold text-[14px]'/>
+            <Label namaLabel={namaLabel} classname='font-bold text-[13px] sm:text-[14px]'/>
             <div>
                 {children}
             </div>

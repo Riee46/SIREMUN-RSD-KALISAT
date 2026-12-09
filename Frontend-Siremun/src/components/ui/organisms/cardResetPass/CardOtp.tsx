@@ -69,12 +69,12 @@ const CardOtp = ({ nomorWhatsapp, otpTesting, onVerified, onBack, expired_in }: 
   };
 
   return (
-    <form onSubmit={handleSubmit} className='bg-white p-15 rounded-2xl font-inter'>
+    <form onSubmit={handleSubmit} className='bg-white w-full max-w-[400px] sm:max-w-none sm:w-auto p-5 sm:p-10 md:p-15 rounded-2xl font-inter'>
       <div className='text-center'>
-        <h1 className='text-[28px] font-semibold text-[#17633E]'>Kode OTP</h1>
-        <h4 className='font-light text-[9px]'>Masukkan Kode OTP Yang Telah Terkirim</h4>
+        <h1 className='text-[22px] sm:text-[28px] font-semibold text-[#17633E]'>Kode OTP</h1>
+        <h4 className='font-light text-[10px] sm:text-[9px] text-[#5D6665] mt-1'>Masukkan Kode OTP Yang Telah Terkirim</h4>
       </div>
-      <hr className='mb-6' />
+      <hr className='my-5 sm:mt-4 sm:mb-6' />
       {otpTesting && (
         <div className='bg-yellow-50 border border-yellow-200 text-yellow-700 px-2.5 py-1.5 rounded-md text-[11px] mb-3 text-center'>
           Mode Development: Kode OTP kamu adalah <strong>{otpTesting}</strong>
@@ -82,11 +82,11 @@ const CardOtp = ({ nomorWhatsapp, otpTesting, onVerified, onBack, expired_in }: 
       )}
       <div className='flex justify-center mb-4'>
         {timeLeft > 0 ? (
-          <p className='text-[13px] text-gray-600 bg-gray-100 px-4 py-2 rounded-lg inline-block'>
+          <p className='text-[12px] sm:text-[13px] text-gray-600 bg-gray-100 px-4 py-2 rounded-lg inline-block'>
             Sisa waktu: <span className='font-bold text-[#17633E]'>{formatTime(timeLeft)}</span>
           </p>
         ) : (
-          <p className='text-[13px] font-bold text-red-500 bg-red-50 px-4 py-2 rounded-lg inline-block'>
+          <p className='text-[12px] sm:text-[13px] font-bold text-red-500 bg-red-50 px-4 py-2 rounded-lg inline-block'>
             Waktu habis
           </p>
         )}
@@ -96,7 +96,7 @@ const CardOtp = ({ nomorWhatsapp, otpTesting, onVerified, onBack, expired_in }: 
           {errorMessage}
         </div>
       )}
-      <div className='pt-6'>
+      <div className='pt-2 sm:pt-6'>
         <Formfield
           classname='mb-5'
           placeholder='Masukkan Kode OTP'
@@ -113,13 +113,13 @@ const CardOtp = ({ nomorWhatsapp, otpTesting, onVerified, onBack, expired_in }: 
           disabled={timeLeft <= 0}
         />
         {onBack && (
-          <button type='button' onClick={onBack} className='text-[11px] text-[#5D6665] underline mt-3 w-full'>
+          <button type='button' onClick={onBack} className='text-[11px] text-[#5D6665] underline mt-3 w-full py-1'>
             Ganti nomor WhatsApp
           </button>
         )}
       </div>
-      <hr className='mt-8' />
-      <div className='text-center text-[12px] mt-5'>
+      <hr className='mt-6 sm:mt-8' />
+      <div className='text-center text-[11px] sm:text-[12px] mt-4 sm:mt-5'>
         <Tautan namaTautan='Butuh Bantuan? Hubungi Admin' />
       </div>
     </form>

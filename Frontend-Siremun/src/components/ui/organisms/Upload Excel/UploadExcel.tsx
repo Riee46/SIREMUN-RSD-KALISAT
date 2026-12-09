@@ -109,10 +109,10 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
   }
 
   return (
-    <div className='bg-[#FFFFFF] border border-[#E2E8F0E5] mt-8 rounded-xl p-6'>
-      <div className='mb-6'>
-        <Label namaLabel='Upload Excel' classname='font-jakarta font-bold text-[18px]' />
-        <Label namaLabel='Unggah file Excel untuk menambahkan data remunerasi.' classname='text-[#64748B] text-[14px]' />
+    <div className='bg-[#FFFFFF] border border-[#E2E8F0E5] mt-6 md:mt-8 rounded-xl p-4 sm:p-6'>
+      <div className='mb-4 sm:mb-6'>
+        <Label namaLabel='Upload Excel' classname='font-jakarta font-bold text-[16px] sm:text-[18px]' />
+        <Label namaLabel='Unggah file Excel untuk menambahkan data remunerasi.' classname='text-[#64748B] text-[13px] sm:text-[14px]' />
       </div>
       
       {errorMsg && (
@@ -122,16 +122,16 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
         </div>
       )}
 
-      <label htmlFor="file-upload" onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} className={`flex flex-col items-center justify-center w-full h-[280px] border-2 border-dashed rounded-xl cursor-pointer transition-colors duration-200 ${isDragOver ? 'border-[#16B5A8] bg-[#F0FDFA]' : 'border-[#16B5A8] bg-[#F8FAFC]'}`}>
-        <div className='flex flex-col items-center justify-center pt-5 pb-6'>
-          <div className='mb-4 text-[#16B5A8]'>
-            <Icon icon="akar-icons:cloud-upload" className='w-12 h-12' />
+      <label htmlFor="file-upload" onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} className={`flex flex-col items-center justify-center w-full min-h-[220px] sm:h-[280px] px-4 text-center border-2 border-dashed rounded-xl cursor-pointer transition-colors duration-200 ${isDragOver ? 'border-[#16B5A8] bg-[#F0FDFA]' : 'border-[#16B5A8] bg-[#F8FAFC]'}`}>
+        <div className='flex flex-col items-center justify-center py-5 sm:pt-5 sm:pb-6'>
+          <div className='mb-3 sm:mb-4 text-[#16B5A8]'>
+            <Icon icon="akar-icons:cloud-upload" className='w-10 h-10 sm:w-12 sm:h-12' />
           </div>
-          <p className='mb-2 text-[14px] text-[#0F172A]'>
+          <p className='mb-1.5 sm:mb-2 text-[13px] sm:text-[14px] text-[#0F172A]'>
             <span className='font-bold'>Pilih file Excel (.xlsx / .xls)</span> atau tarik file ke sini
           </p>
-          <p className='text-[12px] text-[#64748B] mb-4'>Format file yang didukung: .xlsx dan .xls • Bisa memilih lebih dari satu file</p>
-          <div className='px-6 py-2 border border-[#16B5A8] text-[#16B5A8] rounded-lg text-[13px] font-semibold bg-white'>Pilih File Excel</div>
+          <p className='text-[11px] sm:text-[12px] text-[#64748B] mb-4'>Format file yang didukung: .xlsx dan .xls • Bisa memilih lebih dari satu file</p>
+          <div className='px-5 sm:px-6 py-2 border border-[#16B5A8] text-[#16B5A8] rounded-lg text-[12px] sm:text-[13px] font-semibold bg-white'>Pilih File Excel</div>
         </div>
         <input id="file-upload" type="file" accept=".xlsx, .xls" className="hidden" ref={fileInputRef} onChange={handleFileChange} multiple />
       </label>
@@ -141,15 +141,15 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
           <p className='text-[13px] text-[#475569] font-medium mb-3'>{selectedFiles.length} file dipilih</p>
           <div className='flex flex-col gap-3'>
             {selectedFiles.map((file, index) => (
-              <div key={index} className='flex items-center justify-between p-3 border border-[#E2E8F0] bg-[#F8FAFC] rounded-xl'>
-                <div className='flex items-center gap-3'>
-                  <Icon icon="mdi:file-excel" className='w-8 h-8 text-[#16B5A8]' />
-                  <div className='flex flex-col'>
-                    <span className='text-[13px] font-semibold text-[#1E293B]'>{file.name}</span>
+              <div key={index} className='flex items-center justify-between gap-2 p-3 border border-[#E2E8F0] bg-[#F8FAFC] rounded-xl'>
+                <div className='flex items-center gap-3 min-w-0'>
+                  <Icon icon="mdi:file-excel" className='w-8 h-8 text-[#16B5A8] shrink-0' />
+                  <div className='flex flex-col min-w-0'>
+                    <span className='text-[13px] font-semibold text-[#1E293B] truncate'>{file.name}</span>
                     <span className='text-[11px] text-[#64748B]'>{file.name.substring(file.name.lastIndexOf('.')).toLowerCase()} • {formatBytes(file.size)}</span>
                   </div>
                 </div>
-                <button onClick={() => removeFile(index)} className='p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer' title="Hapus file">
+                <button onClick={() => removeFile(index)} className='p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0' title="Hapus file">
                   <Icon icon="mdi:trash-can-outline" className='w-5 h-5' />
                 </button>
               </div>
@@ -165,6 +165,7 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
           onClick={handleImport} 
           bg={selectedFiles.length > 0 && !isLoading ? 'bg-[#16B5A8]' : 'bg-[#E2E8F0]'} 
           textColor={selectedFiles.length > 0 && !isLoading ? 'text-white' : 'text-[#94A3B8]'} 
+          classname='w-full sm:w-auto justify-center'
           loading={isLoading} 
           loadingText='Memproses...'
         />

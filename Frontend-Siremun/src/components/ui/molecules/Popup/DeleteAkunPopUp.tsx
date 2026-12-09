@@ -15,33 +15,33 @@ const DeleteAkunPopUp = ({ isOpen, onClose, onConfirm, isLoading }: DeleteAkunPo
 
   return createPortal(
     <div 
-      className='fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4'
+      className='fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto'
       onClick={isLoading ? undefined : onClose} // Mencegah tutup saat loading
     >
       <div 
-        className='bg-white rounded-2xl p-8 shadow-2xl max-w-md w-full font-jakarta flex flex-col items-center text-center'
+        className='bg-white rounded-2xl p-5 sm:p-8 shadow-2xl max-w-md w-full my-auto font-jakarta flex flex-col items-center text-center'
         onClick={(e) => e.stopPropagation()}
       >
-        <div className='w-16 h-16 rounded-full border border-red-200 flex items-center justify-center mb-5'>
-          <Icon icon={'akar-icons:trash-can'} className='w-8 h-8 text-[#DC2626]' />
+        <div className='w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-red-200 flex items-center justify-center mb-4 sm:mb-5'>
+          <Icon icon={'akar-icons:trash-can'} className='w-7 h-7 sm:w-8 sm:h-8 text-[#DC2626]' />
         </div>
 
-        <h2 className='text-[20px] font-extrabold text-[#0F172A] mb-4 uppercase leading-tight'>
+        <h2 className='text-[17px] sm:text-[20px] font-extrabold text-[#0F172A] mb-3 sm:mb-4 uppercase leading-tight'>
           Apakah Anda yakin ingin menghapus akun ini?
         </h2>
 
-        <div className='bg-[#FEF2F2] border border-red-100 rounded-xl p-4 mb-8 w-full'>
-          <p className='text-[13px] text-[#DC2626] leading-relaxed'>
+        <div className='bg-[#FEF2F2] border border-red-100 rounded-xl p-3.5 sm:p-4 mb-6 sm:mb-8 w-full'>
+          <p className='text-[12px] sm:text-[13px] text-[#DC2626] leading-relaxed'>
             <span className='font-bold'>Tindakan ini permanen.</span> Akun yang dihapus tidak dapat dipulihkan dan akses login pegawai akan segera dinonaktifkan.
           </p>
         </div>
 
-        <div className='flex gap-4 w-full'>
+        <div className='flex gap-3 sm:gap-4 w-full'>
           <Button
             namaBtn={isLoading ? 'Menghapus...' : 'YA'}
             bg='bg-[#DC2626]'
             textColor='text-white'
-            classname='flex-1 !py-3 rounded-xl font-bold text-[14px]'
+            classname='flex-1 !py-3 rounded-xl font-bold text-[13px] sm:text-[14px]'
             onClick={onConfirm}
             disabled={isLoading}
           />
@@ -49,7 +49,7 @@ const DeleteAkunPopUp = ({ isOpen, onClose, onConfirm, isLoading }: DeleteAkunPo
             namaBtn='BATAL'
             bg='bg-[#14B8A6]'
             textColor='text-white'
-            classname='flex-1 !py-3 rounded-xl font-bold text-[14px]'
+            classname='flex-1 !py-3 rounded-xl font-bold text-[13px] sm:text-[14px]'
             onClick={onClose}
             disabled={isLoading}
           />

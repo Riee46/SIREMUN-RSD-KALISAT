@@ -29,8 +29,8 @@ const ResetPass = () => {
   };
 
   return (
-    <div className='bg-cover bg-center w-screen h-screen items-center flex justify-center' style={{backgroundImage: `url(${bgkalisat})`}}>
-        <div className='flex flex-col items-center justify-center rounded-2xl'>
+    <div className='bg-cover bg-center w-full min-h-screen px-4 py-6 md:p-0 items-center flex justify-center overflow-y-auto' style={{backgroundImage: `url(${bgkalisat})`}}>
+        <div className='w-full max-w-md md:max-w-none md:w-auto flex flex-col items-center justify-center rounded-2xl'>
           {
             step === 'input-wa' && (
               <CardReset onSubmitPhone={handlePhoneSubmit}/>

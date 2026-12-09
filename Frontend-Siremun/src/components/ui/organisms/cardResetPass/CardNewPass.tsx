@@ -47,12 +47,12 @@ const CardNewPassword = ({ resetToken, onSuccess }: CardNewPasswordProps) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className='bg-white p-15 rounded-2xl font-inter'>
+    <form onSubmit={handleSubmit} className='bg-white w-full max-w-[400px] sm:max-w-none sm:w-auto p-5 sm:p-10 md:p-15 rounded-2xl font-inter'>
       <div className='text-center'>
-        <h1 className='text-[28px] font-semibold text-[#17633E]'>Password Baru</h1>
-        <h4 className='font-light text-[9px]'>Buat password baru untuk akun Anda</h4>
+        <h1 className='text-[22px] sm:text-[28px] font-semibold text-[#17633E]'>Password Baru</h1>
+        <h4 className='font-light text-[10px] sm:text-[9px] text-[#5D6665] mt-1'>Buat password baru untuk akun Anda</h4>
       </div>
-      <hr className='mb-6' />
+      <hr className='my-5 sm:mt-4 sm:mb-6' />
 
       {errorMessage && (
         <div className='bg-red-50 border border-red-200 text-red-600 px-2.5 py-1.5 rounded-md text-[11px] mb-3 text-center'>
@@ -60,7 +60,7 @@ const CardNewPassword = ({ resetToken, onSuccess }: CardNewPasswordProps) => {
         </div>
       )}
 
-      <div className='pt-6'>
+      <div className='pt-2 sm:pt-6'>
         <Formfield
           namaLabel='Password Baru'
           type='password'
@@ -87,8 +87,8 @@ const CardNewPassword = ({ resetToken, onSuccess }: CardNewPasswordProps) => {
         />
       </div>
 
-      <hr className='mt-8' />
-      <div className='text-center text-[12px] mt-5'>
+      <hr className='mt-6 sm:mt-8' />
+      <div className='text-center text-[11px] sm:text-[12px] mt-4 sm:mt-5'>
         <Tautan namaTautan='Butuh Bantuan? Hubungi Admin' />
       </div>
     </form>

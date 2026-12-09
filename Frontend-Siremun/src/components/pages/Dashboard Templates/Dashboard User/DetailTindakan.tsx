@@ -8,22 +8,22 @@ import RingkasanTindakan from '../../../ui/molecules/Dashboard User/Detail Tinda
 const DetailTindakan = () => {
     const { user } = useAuth();
   return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-4 md:mx-7 pb-10 font-jakarta'>
         <Navbar/>
         <div>
-            <div className='flex justify-between items-center'>
-                <div className='mt-5'>
-                    <Label namaLabel='Detail Tindakan' classname='font-semibold text-[24px] text-[#111C2D]'/>
-                    <Label namaLabel='Rincian tindakan Anda untuk periode berjalan.' classname='text-[14px] text-[#3C4947]'/>
+            <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mt-4 md:mt-5'>
+                <div>
+                    <Label namaLabel='Detail Tindakan' classname='font-semibold text-[20px] md:text-[24px] text-[#111C2D]'/>
+                    <Label namaLabel='Rincian tindakan Anda untuk periode berjalan.' classname='text-[13px] md:text-[14px] text-[#3C4947]'/>
                 </div>
-                <div className='bg-[#E6F5F3] p-2 rounded-lg'>
-                    <Label namaLabel='Periode berjalan · {Desember 2026}' classname='font-semibold text-[12px] text-[#006A62]'/>
+                <div className='bg-[#E6F5F3] px-3 py-2 rounded-lg shrink-0'>
+                    <Label namaLabel='Periode berjalan · Desember 2026' classname='font-semibold text-[12px] text-[#006A62]'/>
                 </div>
             </div>
-            <div>
+            <div className='mt-5'>
                 <CardInformasiTenagaMedis data={user}/>
             </div>
-            <div>
+            <div className='mt-5'>
                 <RingkasanTindakan/>
             </div>
         </div>

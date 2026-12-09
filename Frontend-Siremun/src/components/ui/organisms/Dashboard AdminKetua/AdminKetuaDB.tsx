@@ -77,26 +77,26 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
   }
 
   return (
-    <div className='mx-7'>
+    <div className='mx-4 md:mx-7 pb-8 font-jakarta'>
       <Navbar />
       <WelcomeCardUser nama={user?.nama} profesi={user?.profesi} NIK={user?.nik} icon='fluent-mdl2:party-leader'>
         <PeriodeFilter namaPeriode={periode} onChange={handlePeriodeChange} disabled={isFetching} />
       </WelcomeCardUser>
 
-      <div className='flex flex-col lg:flex-row gap-6 mt-6'>
+      <div className='flex flex-col lg:flex-row gap-4 lg:gap-6 mt-5 lg:mt-6'>
         
-        <div className='flex-1 w-full'>
+        <div className='flex-1 w-full min-w-0'>
           <ContainerDB namaLabel='REKAPITULASI PELAYANAN' showTautan={false} classname='text-[#94A3B8] h-full'>
             <div className='w-full'>
-              <div className='border-b border-[#F1F5F9] pb-5'>
-                <h3 className='font-jakarta font-extrabold text-[18px]'>Statistik Jumlah Pelayanan</h3>
+              <div className='border-b border-[#F1F5F9] pb-4 lg:pb-5'>
+                <h3 className='font-jakarta font-extrabold text-[16px] lg:text-[18px]'>Statistik Jumlah Pelayanan</h3>
               </div>
-              <div className='mt-5 mb-3'>
+              <div className='mt-4 lg:mt-5 mb-3'>
                 <Label namaLabel='Total Pelayanan Tercatat' classname='font-jakarta text-[12px] text-[#94A3B8]' />
-                <div className='flex gap-2 items-baseline'>
+                <div className='flex flex-wrap gap-1.5 sm:gap-2 items-baseline'>
                   <Label 
                     namaLabel={isInvalidPeriod ? '-' : dashboardData?.ringkasan.total_pelayanan} 
-                    classname='font-jakarta font-extrabold text-[30px]' 
+                    classname='font-jakarta font-extrabold text-[24px] sm:text-[28px] lg:text-[30px]' 
                   />
                   <Label namaLabel='tindakan / pasien' classname='text-[#64748B] font-jakarta text-[12px]' />
                 </div>
@@ -104,14 +104,14 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
               
               <div className='bg-[#F8FAFCB2] p-3 rounded-[12px] font-jakarta mb-3'>
                 <ContainerPelayanan namaLabel='PELAYANAN TERTINGGI'>
-                  <div className='py-3 font-jakarta'>
+                  <div className='py-2.5 lg:py-3 font-jakarta space-y-1.5'>
                     {isInvalidPeriod ? (
                       <p className='text-xs text-gray-500'>Data tidak tersedia.</p>
                     ) : dataPelayananTertinggi.length > 0 ? (
                       dataPelayananTertinggi.map((item, index) => (
-                        <div key={index} className='flex items-end text-[13px] text-black'>
-                          <h3 className='flex-shrink-0'>{index + 1}. {item.jenis_tindakan}</h3>
-                          <h3 className='flex-1 border-b border-dotted border-black mx-1 mb-1' />
+                        <div key={index} className='flex items-end gap-1.5 text-[12px] sm:text-[13px] text-black'>
+                          <h3 className='min-w-0 truncate'>{index + 1}. {item.jenis_tindakan}</h3>
+                          <h3 className='flex-1 border-b border-dotted border-black mx-0.5 sm:mx-1 mb-1 min-w-[12px]' />
                           <h3 className='flex-shrink-0'>{item.total_pelayanan}<span className='text-[#94A3B8] font-jakarta'> Tindakan</span></h3>
                         </div>
                       ))
@@ -124,14 +124,14 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
 
               <div className='bg-[#F8FAFCB2] p-3 rounded-[12px] font-jakarta mb-3'>
                 <ContainerPelayanan namaLabel='PELAYANAN TERENDAH'>
-                  <div className='py-3 font-jakarta'>
+                  <div className='py-2.5 lg:py-3 font-jakarta space-y-1.5'>
                     {isInvalidPeriod ? (
                       <p className='text-xs text-gray-500'>Data tidak tersedia.</p>
                     ) : dataPelayananTerendah.length > 0 ? (
                       dataPelayananTerendah.map((item, index) => (
-                        <div key={index} className='flex items-end text-[13px] text-black'>
-                          <span className='flex-shrink-0'>{index + 1}. {item.jenis_tindakan}</span>
-                          <span className='flex-1 border-b border-dotted border-black mx-1 mb-1' />
+                        <div key={index} className='flex items-end gap-1.5 text-[12px] sm:text-[13px] text-black'>
+                          <span className='min-w-0 truncate'>{index + 1}. {item.jenis_tindakan}</span>
+                          <span className='flex-1 border-b border-dotted border-black mx-0.5 sm:mx-1 mb-1 min-w-[12px]' />
                           <span className='flex-shrink-0'>{item.total_pelayanan}<span className='text-[#94A3B8] font-jakarta'> Tindakan</span></span>
                         </div>
                       ))
@@ -145,33 +145,33 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
           </ContainerDB>
         </div>
 
-        <div className='flex-1 w-full'>
+        <div className='flex-1 w-full min-w-0'>
           <ContainerDB namaLabel='KOMPARASI UNIT' showTautan={false} classname='text-[#94A3B8] h-full'>
-            <div className='border-b border-[#F1F5F9] pb-5'>
-              <h2 className='font-jakarta font-extrabold text-[18px]'>Grafik Jumlah Pelayanan</h2>
+            <div className='border-b border-[#F1F5F9] pb-4 lg:pb-5'>
+              <h2 className='font-jakarta font-extrabold text-[16px] lg:text-[18px]'>Grafik Jumlah Pelayanan</h2>
             </div>
             
-            <div className='flex items-center justify-between'>
-              <div className='mt-4'>
+            <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-4'>
+              <div>
                 <Label namaLabel='Total Pelayanan Tercatat' classname='text-[#94A3B8] font-jakarta text-[12px]' />
-                <div className='flex gap-2 items-baseline'>
+                <div className='flex flex-wrap gap-1.5 sm:gap-2 items-baseline'>
                   <Label 
                     namaLabel={isInvalidPeriod ? '-' : dashboardData?.ringkasan.total_pelayanan} 
-                    classname='font-jakarta font-extrabold text-[30px]' 
+                    classname='font-jakarta font-extrabold text-[24px] sm:text-[28px] lg:text-[30px]' 
                   />
                   <Label namaLabel='tindakan / pasien' classname='text-[#64748B] font-jakarta text-[12px]' />
                 </div>
               </div>
-              <div className='text-right'>
+              <div className='sm:text-right'>
                 <Label namaLabel='Pelayanan Tertinggi' classname='text-[#94A3B8] font-jakarta font-semibold text-[12px]' />
-                <h4 className='font-jakarta text-[#047857] text-[14px] font-bold'>
+                <h4 className='font-jakarta text-[#047857] text-[13px] sm:text-[14px] font-bold'>
                   {isInvalidPeriod ? '-' : dashboardData?.ringkasan.pelayanan_tertinggi?.jenis_tindakan}
                   {!isInvalidPeriod && <span> ({dashboardData?.ringkasan.pelayanan_tertinggi?.total})</span>}
                 </h4>
               </div>
             </div>
             
-            <div className='py-4 w-full flex items-center justify-center min-h-[250px]'>
+            <div className='py-4 w-full flex items-center justify-center min-h-[220px] sm:min-h-[250px] overflow-x-auto'>
               {isInvalidPeriod ? (
                 <p className='text-center text-gray-500 font-inter text-sm'>
                   Data untuk periode ini tidak tersedia.
