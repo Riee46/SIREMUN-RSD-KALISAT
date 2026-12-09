@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # SIREMUN — Sistem Informasi Remunerasi RSD Kalisat Jember
 
 **SIREMUN** adalah sistem informasi berbasis web yang dirancang untuk mengelola perhitungan, validasi, verifikasi, pelaporan, hingga distribusi slip gaji remunerasi pegawai/dokter di **RSD Kalisat Jember** secara terstruktur dan transparan.
