@@ -72,7 +72,7 @@ const PeriodeFilter = ({
 
     const key = `${newBulan} ${tahun}`;
     const id = periodeMap[key];
-    onChange?.(id); // ⬅️ Kirim id (bisa undefined jika tidak ada)
+    onChange?.(id);
   };
 
   const handleTahunChange = (val: string | number) => {
@@ -81,26 +81,30 @@ const PeriodeFilter = ({
 
     const key = `${bulan} ${newTahun}`;
     const id = periodeMap[key];
-    onChange?.(id); // ⬅️ Kirim id (bisa undefined jika tidak ada)
+    onChange?.(id);
   };
 
   return (
-    <div className={`flex items-center gap-3 ${classname} bg-white p-3 rounded-xl border-[#CCFBF1]`}>
-      <Label namaLabel="Periode: " classname='font-bold text-[12px] text-[#64748B]' />
+    <div className={`flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 ${classname} bg-white p-2.5 sm:p-3 rounded-xl border-[#CCFBF1] max-w-full min-w-0`}>
+      <Label namaLabel="Periode: " classname='font-bold text-[11px] sm:text-[12px] text-[#64748B] shrink-0' />
 
-      <Dropdown
-        options={bulanOptions}
-        value={bulan}
-        onChange={handleBulanChange}
-        disabled={disabled}
-      />
+      <div className='min-w-0 flex-1 sm:flex-initial'>
+        <Dropdown
+          options={bulanOptions}
+          value={bulan}
+          onChange={handleBulanChange}
+          disabled={disabled}
+        />
+      </div>
 
-      <Dropdown
-        options={tahunOptions}
-        value={tahun}
-        onChange={handleTahunChange}
-        disabled={disabled}
-      />
+      <div className='min-w-0 shrink-0'>
+        <Dropdown
+          options={tahunOptions}
+          value={tahun}
+          onChange={handleTahunChange}
+          disabled={disabled}
+        />
+      </div>
     </div>
   );
 };

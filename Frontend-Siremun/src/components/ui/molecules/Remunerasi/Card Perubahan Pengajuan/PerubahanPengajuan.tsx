@@ -68,35 +68,35 @@ const PerubahanPengajuan = ({ onDetail, filterStatus, onCancel, onRefreshParent 
   };
 
   return (
-    <div>
+    <div className='min-w-0'>
       {successMsg && (
-        <div className='mb-4 p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center gap-3'>
-          <Icon icon={'codicon:pass-filled'} className='text-xl shrink-0'/>
-          <span className='font-jakarta font-semibold text-[13px]'>{successMsg}</span>
+        <div className='mb-3 sm:mb-4 p-3 sm:p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0'>
+          <Icon icon={'codicon:pass-filled'} className='text-lg sm:text-xl shrink-0 mt-0.5 sm:mt-0'/>
+          <span className='font-jakarta font-semibold text-[12px] sm:text-[13px] min-w-0 break-words'>{successMsg}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className='mb-4 p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center gap-3'>
-          <Icon icon={'mdi:alert-circle-outline'} className='text-xl shrink-0'/>
-          <span className='font-jakarta text-[13px]'>{errorMsg}</span>
+        <div className='mb-3 sm:mb-4 p-3 sm:p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0'>
+          <Icon icon={'mdi:alert-circle-outline'} className='text-lg sm:text-xl shrink-0 mt-0.5 sm:mt-0'/>
+          <span className='font-jakarta text-[12px] sm:text-[13px] min-w-0 break-words'>{errorMsg}</span>
         </div>
       )}
 
       {user?.role === 'ketua_remunerasi' && (
-        <div className='flex justify-end mb-4'>
+        <div className='flex justify-stretch sm:justify-end mb-3 sm:mb-4'>
           <Button 
             namaBtn={isVerifyingAll ? 'Memverifikasi...' : 'Verifikasi Semua Pengajuan'} 
             icon='akar-icons:check-box' 
             bg={isVerifyingAll ? 'bg-gray-400' : 'bg-[#16B5A8]'} 
-            classname='!w-auto px-5'
+            classname='w-full sm:!w-auto px-4 sm:px-5'
             onClick={handleVerifikasiSemua}
             disabled={isVerifyingAll || (data?.ringkasan_status?.menunggu_verifikasi ?? 0) === 0}
           />
         </div>
       )}
 
-      <div className='font-jakarta bg-white py-5 rounded-xl border border-[#E2E8F0]'>
+      <div className='font-jakarta bg-white py-4 sm:py-5 rounded-xl border border-[#E2E8F0] min-w-0 overflow-x-auto'>
           <TabelDataRemun 
             data={data?.daftar_status || []} 
             isLoading={isLoading} 
@@ -106,8 +106,8 @@ const PerubahanPengajuan = ({ onDetail, filterStatus, onCancel, onRefreshParent 
           />
       </div>
       {user?.role !== 'ketua_remunerasi' && (
-        <div className='mt-4'>
-          <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#16B5A8]' textColor='text-[#16B5A8]' onClick={onCancel}/>
+        <div className='mt-3 sm:mt-4'>
+          <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#16B5A8] w-full sm:w-auto' textColor='text-[#16B5A8]' onClick={onCancel}/>
         </div>
       )}
     </div>

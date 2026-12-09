@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import Label from '../../../atoms/Label';
 import Button from '../../../atoms/Button';
 
@@ -14,33 +14,10 @@ interface RiwayatProps {
 const CardRiwayat = ({
   daftarTahun = [],
   totalPeriode,
-  pegawaiInfo,
   onCancel,
   onRincian,
 }: RiwayatProps) => {
   const navigate = useNavigate();
-  const { id_periode } = useParams();
-
-  const getFirstPeriodeId = () => {
-    for (const tahunItem of daftarTahun) {
-      const list = tahunItem?.daftar_periode ?? tahunItem?.periode ?? [];
-      if (Array.isArray(list) && list.length > 0) {
-        const first = list[0];
-        const id = first?.id_periode ?? first?.id_perhitungan ?? first?.id;
-        if (id !== undefined && id !== null && id !== '') {
-          return id;
-        }
-      }
-    }
-    return undefined;
-  };
-
-  const targetPeriodeId = id_periode || getFirstPeriodeId();
-
-  const handleLihatSlipGaji = () => {
-    if (!targetPeriodeId) return;
-    navigate(`/Pegawai/Slip-gaji/${targetPeriodeId}`);
-  };
 
   const handleLihatRincian = (idPeriode: number | string) => {
     if (!idPeriode) return;
@@ -60,59 +37,49 @@ const CardRiwayat = ({
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <div className="font-jakarta">
-          <Label
-            namaLabel="Riwayat Remunerasi"
-            classname="font-bold text-[24px] text-[#0F172A]"
-          />
-          <Label
-            namaLabel="Lihat remunerasi yang telah Anda terima berdasarkan bulan dan tahun."
-            classname="font-inter text-[14px] text-[#64748B]"
-          />
-        </div>
-        <div>
-          <Button
-            namaBtn="Lihat Slip Gaji"
-            bg="bg-[#14B8A6]"
-            onClick={handleLihatSlipGaji}
-            disabled={!targetPeriodeId}
-          />
-        </div>
+    <div className="min-w-0 overflow-hidden">
+      <div className="font-jakarta min-w-0">
+        <Label
+          namaLabel="Riwayat Remunerasi"
+          classname="font-bold text-[20px] sm:text-[24px] text-[#0F172A] leading-snug break-words"
+        />
+        <Label
+          namaLabel="Lihat remunerasi yang telah Anda terima berdasarkan bulan dan tahun."
+          classname="font-inter text-[12px] sm:text-[14px] text-[#64748B] leading-snug break-words mt-0.5"
+        />
       </div>
 
-      <div className="bg-white p-5 rounded-t-xl border border-[#E2E8F0] mt-5">
-        <div className="flex items-center justify-between">
-          <div>
+      <div className="bg-white p-4 sm:p-5 rounded-t-xl border border-[#E2E8F0] mt-4 sm:mt-5 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+          <div className="min-w-0">
             <Label
               namaLabel="Daftar Periode"
-              classname="font-jakarta font-bold text-[16px] text-[#1E293B]"
+              classname="font-jakarta font-bold text-[15px] sm:text-[16px] text-[#1E293B] break-words"
             />
             <Label
               namaLabel="Pilih periode untuk melihat rincian remunerasi Anda."
-              classname="text-[12px] text-[#64748B]"
+              classname="text-[11px] sm:text-[12px] text-[#64748B] break-words mt-0.5"
             />
           </div>
-          <div>
+          <div className="self-start sm:self-auto shrink-0">
             <Label
               namaLabel={`${hitungTotalPeriode()} periode`}
-              classname="font-jakarta font-bold text-[12px] text-[#0F766E]"
+              classname="font-jakarta font-bold text-[11px] sm:text-[12px] text-[#0F766E] whitespace-nowrap"
             />
           </div>
         </div>
       </div>
 
       {daftarTahun.length === 0 ? (
-        <div className="border-t border-[#E2E8F0] bg-white font-jakarta border-x">
-          <div className="mx-5 py-6 text-center">
+        <div className="border-t border-[#E2E8F0] bg-white font-jakarta border-x min-w-0">
+          <div className="mx-4 sm:mx-5 py-6 text-center">
             <Label
               namaLabel="Belum ada riwayat remunerasi"
-              classname="font-bold text-[14px] text-[#0F172A]"
+              classname="font-bold text-[13px] sm:text-[14px] text-[#0F172A]"
             />
             <Label
               namaLabel="Riwayat akan muncul setelah perhitungan remunerasi diverifikasi."
-              classname="text-[12px] text-[#64748B]"
+              classname="text-[11px] sm:text-[12px] text-[#64748B] mt-0.5"
             />
           </div>
         </div>
@@ -123,23 +90,23 @@ const CardRiwayat = ({
           const jumlahPeriode = tahunItem?.jumlah_periode ?? listPeriode.length;
 
           return (
-            <div key={`${tahun}-${idx}`}>
-              <div className="bg-[#F8FAFC] border-x border-[#E2E8F0] py-2 flex justify-between items-center">
-                <div className="mx-5">
+            <div key={`${tahun}-${idx}`} className="min-w-0">
+              <div className="bg-[#F8FAFC] border-x border-[#E2E8F0] py-2 flex justify-between items-center gap-2 min-w-0">
+                <div className="mx-4 sm:mx-5 min-w-0">
                   <Label
                     namaLabel={String(tahun)}
-                    classname="font-jakarta font-bold text-[14px] text-[#475569]"
+                    classname="font-jakarta font-bold text-[13px] sm:text-[14px] text-[#475569] break-words"
                   />
                 </div>
-                <div className="mx-5">
+                <div className="mx-4 sm:mx-5 shrink-0">
                   <Label
                     namaLabel={`${jumlahPeriode} periode`}
-                    classname="text-[12px] text-[#64748B]"
+                    classname="text-[11px] sm:text-[12px] text-[#64748B] whitespace-nowrap"
                   />
                 </div>
               </div>
 
-              <div className="bg-white border-x border-[#E2E8F0] font-jakarta">
+              <div className="bg-white border-x border-[#E2E8F0] font-jakarta min-w-0">
                 {Array.isArray(listPeriode) && listPeriode.length > 0 ? (
                   listPeriode.map((item: any, i: number) => {
                     const idPeriode = item.id_periode ?? item.id_perhitungan ?? item.id;
@@ -148,35 +115,36 @@ const CardRiwayat = ({
                     const statusLabel = item.status_label ?? 'Remunerasi diterima';
 
                     return (
-                      <div key={idPeriode ?? i} className="border-t border-[#E2E8F0] mx-5 py-4">
-                        <div className="flex items-center justify-between">
-                          <div>
+                      <div key={idPeriode ?? i} className="border-t border-[#E2E8F0] px-4 sm:mx-5 sm:px-0 py-3.5 sm:py-4 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 min-w-0">
+                          <div className="min-w-0 flex-1">
                             <Label
                               namaLabel={namaPeriode}
-                              classname="font-bold text-[14px] text-[#0F172A]"
+                              classname="font-bold text-[13px] sm:text-[14px] text-[#0F172A] leading-snug break-words"
                             />
                             <Label
                               namaLabel={statusLabel}
-                              classname="text-[12px] text-[#64748B]"
+                              classname="text-[11px] sm:text-[12px] text-[#64748B] leading-snug break-words mt-0.5"
                             />
                           </div>
-                          <div>
-                            <span
+                          <div className="self-end sm:self-auto shrink-0">
+                            <button
+                              type="button"
                               onClick={() => handleLihatRincian(idPeriode)}
-                              className="font-bold text-[12px] text-[#0F766E] cursor-pointer hover:underline"
+                              className="font-bold text-[11px] sm:text-[12px] text-[#0F766E] cursor-pointer hover:underline whitespace-nowrap py-0.5"
                             >
                               Lihat rincian →
-                            </span>
+                            </button>
                           </div>
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  <div className="border-t border-[#E2E8F0] py-4 text-center">
+                  <div className="border-t border-[#E2E8F0] py-4 px-4 text-center">
                     <Label
                       namaLabel={`Tidak ada periode di tahun ${tahun}.`}
-                      classname="text-[12px] text-[#94A3B8]"
+                      classname="text-[11px] sm:text-[12px] text-[#94A3B8]"
                     />
                   </div>
                 )}
@@ -186,11 +154,11 @@ const CardRiwayat = ({
         })
       )}
 
-      <div className="mt-5">
+      <div className="mt-4 sm:mt-5">
         <Button
           namaBtn="Kembali"
           bg="bg-white"
-          classname="border border-[#0F766E]"
+          classname="border border-[#0F766E] w-full sm:w-auto"
           textColor="text-[#0F766E]"
           onClick={onCancel}
         />

@@ -60,49 +60,65 @@ const DetailRiwayatTenagaMedis = () => {
     detailData?.nama_periode ??
     '...';
 
+  const handleLihatSlipGaji = () => {
+    if (!id_periode) return;
+    navigate(`/Pegawai/Slip-gaji/${id_periode}`);
+  };
+
   return (
-    <div className="mx-7 font-jakarta">
+    <div className="mx-4 sm:mx-7 font-jakarta min-w-0 overflow-x-clip">
       <Navbar />
-      <div className="mt-5">
-        <Label
-          namaLabel="Rincian Remunerasi"
-          classname="font-bold text-[24px] text-[#0F172A]"
-        />
-        <Label
-          namaLabel={`Riwayat remunerasi Anda untuk periode ${namaPeriode}.`}
-          classname="font-inter text-[14px] text-[#64748B]"
-        />
+      <div className="mt-4 sm:mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+        <div className="min-w-0">
+          <Label
+            namaLabel="Rincian Remunerasi"
+            classname="font-bold text-[20px] sm:text-[24px] text-[#0F172A] leading-snug break-words"
+          />
+          <Label
+            namaLabel={`Riwayat remunerasi Anda untuk periode ${namaPeriode}.`}
+            classname="font-inter text-[12px] sm:text-[14px] text-[#64748B] leading-snug break-words mt-0.5"
+          />
+        </div>
+        <div className="w-full sm:w-auto shrink-0">
+          <Button
+            namaBtn="Lihat Slip Gaji"
+            bg="bg-[#14B8A6]"
+            classname="w-full sm:w-auto"
+            onClick={handleLihatSlipGaji}
+            disabled={!id_periode}
+          />
+        </div>
       </div>
-      <div className="mt-5">
+      <div className="mt-4 sm:mt-5 min-w-0">
         {isLoading ? (
-          <div className="flex justify-center p-10">
-            <Label namaLabel="Memuat data remunerasi..." classname="text-[#64748B]" />
+          <div className="flex justify-center p-8 sm:p-10">
+            <Label namaLabel="Memuat data remunerasi..." classname="text-[#64748B] text-[13px] sm:text-[14px]" />
           </div>
         ) : detailData ? (
-          <div>
+          <div className="min-w-0">
             <CardProfilDokter data={detailData} />
             <RincianRemunerasi data={detailData} />
-            <div className="mt-5 mb-10">
+            <div className="mt-4 sm:mt-5 mb-8 sm:mb-10">
               <Button
                 namaBtn="Kembali"
                 icon="akar-icons:arrow-left"
                 bg="bg-white"
-                classname="border border-[#0F766E]"
+                classname="border border-[#0F766E] w-full sm:w-auto"
                 textColor="text-[#0F766E]"
                 onClick={() => navigate('/riwayat-remunerasi')}
               />
             </div>
           </div>
         ) : (
-          <div className="flex flex-col justify-center items-center p-10 gap-2">
+          <div className="flex flex-col justify-center items-center p-8 sm:p-10 gap-3 min-w-0">
             <Label
               namaLabel={errorMsg || 'Data remunerasi tidak ditemukan.'}
-              classname="text-red-500"
+              classname="text-red-500 text-[13px] sm:text-[14px] text-center break-words"
             />
             <Button
               namaBtn="Kembali"
               bg="bg-white"
-              classname="border border-red-500"
+              classname="border border-red-500 w-full sm:w-auto"
               textColor="text-red-500"
               onClick={() => navigate('/riwayat-remunerasi')}
             />

@@ -57,7 +57,6 @@ const Remunerasi = () => {
         ? 8
         : 2
 
-  // URL sebagai single source of truth untuk menentukan step aktif
   const step = urlStep ? (STEP_MAP[urlStep] || defaultStep) : defaultStep
 
   const [importedFiles, setImportedFiles] = useState<File[]>([])
@@ -486,24 +485,24 @@ const Remunerasi = () => {
   const currentInfo = pageInfo[step - 1] || pageInfo[0]
 
   return (
-    <div className='mx-7'>
+    <div className='mx-3 sm:mx-7 pb-8 sm:pb-0 min-w-0'>
       <Navbar />
-      <div className='mt-5'>
-        <div>
+      <div className='mt-3 sm:mt-5 min-w-0'>
+        <div className='min-w-0'>
           <Label
             namaLabel={currentInfo.title}
-            classname='font-jakarta font-extrabold text-[30px] text-[#0F172A]'
+            classname='font-jakarta font-extrabold text-[22px] sm:text-[30px] text-[#0F172A] leading-tight break-words'
           />
           <Label
             namaLabel={currentInfo.desc}
-            classname='font-jakarta text-[14px] text-[#64748B]'
+            classname='font-jakarta text-[12px] sm:text-[14px] text-[#64748B] mt-1 sm:mt-0'
           />
         </div>
 
         {step !== 9 && step !== 10 && (
-          <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg mt-10'>
+          <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg mt-5 sm:mt-10 min-w-0'>
             <div>
-              <div className='flex gap-3 m-2 p cursor-pointer'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 lg:flex gap-2.5 sm:gap-3 m-2.5 sm:m-2 cursor-pointer'>
                 {user?.role !== 'ketua_remunerasi' && (
                   <CardStatusRemun
                     namaCard='Belum Diajukan'
@@ -561,7 +560,7 @@ const Remunerasi = () => {
         )}
 
         {step === 1 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
             <UploadExcel
               onImportSuccess={handleImportSuccess}
@@ -571,26 +570,26 @@ const Remunerasi = () => {
         )}
 
         {step === 2 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
-            <div>
+            <div className='min-w-0'>
               <SumberImportCard
                 files={importedFiles.length > 0 ? importedFiles : sumberFiles}
               />
             </div>
             {isLoadingPreview ? (
-              <div className='flex flex-col justify-center items-center py-20 gap-4 mt-5'>
+              <div className='flex flex-col justify-center items-center py-14 sm:py-20 gap-3 sm:gap-4 mt-4 sm:mt-5'>
                 <Icon
                   icon={'svg-spinners:ring-resolver'}
-                  className='text-[#16B5A8] w-10 h-10'
+                  className='text-[#16B5A8] w-8 h-8 sm:w-10 sm:h-10'
                 />
                 <Label
                   namaLabel='Memuat Data Preview...'
-                  classname='text-[#64748B] text-[14px] font-medium animate-pulse'
+                  classname='text-[#64748B] text-[13px] sm:text-[14px] font-medium animate-pulse'
                 />
               </div>
             ) : (
-              <div>
+              <div className='min-w-0'>
                 <CardDataImport
                   dataDokter={dataPreview}
                   onCancel={() => changeStep(1)}
@@ -602,7 +601,7 @@ const Remunerasi = () => {
         )}
 
         {step === 3 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
             <CardInputManual
               form={formManual}
@@ -615,12 +614,12 @@ const Remunerasi = () => {
         )}
 
         {step === 4 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
             {errorMsg && (
-              <div className='mb-5 flex items-center gap-3 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-4 py-3 rounded-lg mt-5'>
-                <Icon icon={'mdi:alert-circle-outline'} className='text-xl' />
-                <span className='text-[13px] font-medium'>{errorMsg}</span>
+              <div className='mb-4 sm:mb-5 flex items-start sm:items-center gap-2.5 sm:gap-3 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-lg mt-4 sm:mt-5'>
+                <Icon icon={'mdi:alert-circle-outline'} className='text-lg sm:text-xl shrink-0 mt-0.5 sm:mt-0' />
+                <span className='text-[12px] sm:text-[13px] font-medium min-w-0 break-words'>{errorMsg}</span>
               </div>
             )}
             <CardInputManual
@@ -635,7 +634,7 @@ const Remunerasi = () => {
         )}
 
         {step === 5 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
             <Verifikasi
               dataDokter={dataVerifikasi}
@@ -649,7 +648,7 @@ const Remunerasi = () => {
         )}
 
         {step === 6 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <DetailVerifikasi
               formManual={formManual}
               dataDokter={selectedDokterData ? [selectedDokterData] : []}
@@ -674,7 +673,7 @@ const Remunerasi = () => {
         )}
 
         {step === 7 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
             <CardResetRemun
               dataDokter={selectedDokterData ? [selectedDokterData] : []}
@@ -703,7 +702,7 @@ const Remunerasi = () => {
         )}
 
         {step === 8 && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <PerubahanPengajuan
               onDetail={handleDetailPerubahan}
               filterStatus={filterStatus}
@@ -716,7 +715,7 @@ const Remunerasi = () => {
         )}
 
         {step === 9 && (
-          <div>
+          <div className='min-w-0'>
             <RiwayatPerubahanRemunerasi
               dataDokter={selectedDokterData}
               idPeriode={idPeriode}
@@ -726,7 +725,7 @@ const Remunerasi = () => {
         )}
 
         {step === 10 && selectedDokterData && (
-          <div className='mt-5'>
+          <div className='mt-4 sm:mt-5 min-w-0'>
             <CardInputManual
               form={formManual}
               handleChange={handleFormChange}
@@ -756,9 +755,9 @@ const Remunerasi = () => {
       </div>
 
       {successActionMsg && (
-        <div className='fixed top-5 right-5 z-50 bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] px-5 py-3 rounded-lg shadow-lg flex items-center gap-3 font-jakarta'>
-          <Icon icon={'codicon:pass-filled'} className='text-xl shrink-0' />
-          <span className='font-semibold text-[14px]'>{successActionMsg}</span>
+        <div className='fixed top-3 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-md z-50 bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg shadow-lg flex items-center gap-2.5 sm:gap-3 font-jakarta'>
+          <Icon icon={'codicon:pass-filled'} className='text-lg sm:text-xl shrink-0' />
+          <span className='font-semibold text-[12px] sm:text-[14px] min-w-0 break-words'>{successActionMsg}</span>
         </div>
       )}
 
@@ -766,42 +765,43 @@ const Remunerasi = () => {
         createPortal(
           <div
             onClick={() => setIsTolakModalOpen(false)}
-            className='fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4'
+            className='fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-3 sm:p-4'
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className='bg-white rounded-xl p-6 shadow-2xl max-w-lg w-full font-jakarta'
+              className='bg-white rounded-xl p-4 sm:p-6 shadow-2xl max-w-[340px] sm:max-w-lg w-full font-jakarta min-w-0'
             >
-              <div className='flex items-center gap-3 mb-4'>
-                <div className='w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center text-red-600 shrink-0'>
-                  <Icon icon={'mdi:alert-circle-outline'} className='text-2xl' />
+              <div className='flex items-start sm:items-center gap-3 mb-4 min-w-0'>
+                <div className='w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-red-100 flex items-center justify-center text-red-600 shrink-0'>
+                  <Icon icon={'mdi:alert-circle-outline'} className='text-xl sm:text-2xl' />
                 </div>
-                <div>
-                  <h3 className='font-bold text-[17px] text-gray-900'>
+                <div className='min-w-0'>
+                  <h3 className='font-bold text-[15px] sm:text-[17px] text-gray-900 leading-snug'>
                     Kembalikan untuk Revisi
                   </h3>
-                  <p className='text-[12px] text-gray-500'>
+                  <p className='text-[11px] sm:text-[12px] text-gray-500 mt-0.5 leading-relaxed'>
                     Berikan catatan perbaikan yang wajib ditinjau ulang oleh Super
                     Admin.
                   </p>
                 </div>
               </div>
               <div className='mb-4'>
-                <label className='block text-[12px] font-bold text-gray-700 mb-1'>
+                <label className='block text-[11px] sm:text-[12px] font-bold text-gray-700 mb-1'>
                   Catatan Alasan Revisi (Minimal 5 karakter) *
                 </label>
                 <textarea
-                  className='w-full border border-gray-300 rounded-lg p-3 text-[13px] outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 h-28'
+                  className='w-full border border-gray-300 rounded-lg p-2.5 sm:p-3 text-[12px] sm:text-[13px] outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 h-24 sm:h-28'
                   placeholder='Contoh: Mohon periksa kembali rincian IGD dan tindakan anestesi...'
                   value={catatanRevisiInput}
                   onChange={(e) => setCatatanRevisiInput(e.target.value)}
                 />
               </div>
-              <div className='flex justify-end gap-3'>
+              <div className='flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3'>
                 <Button
                   namaBtn='Batal'
                   bg='bg-white border border-gray-300'
                   textColor='text-gray-700'
+                  classname='w-full sm:w-auto'
                   onClick={() => setIsTolakModalOpen(false)}
                   disabled={isActionLoading}
                 />
@@ -809,6 +809,7 @@ const Remunerasi = () => {
                   namaBtn={isActionLoading ? 'Mengirim...' : 'Kembalikan Pengajuan'}
                   bg='bg-red-600'
                   textColor='text-white'
+                  classname='w-full sm:w-auto'
                   onClick={handleKetuaTolakSubmit}
                   disabled={isActionLoading}
                 />

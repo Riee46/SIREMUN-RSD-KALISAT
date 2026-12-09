@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom'
 import Navbar from '../../ui/molecules/Navbar/Navbar'
 import Label from '../../ui/atoms/Label'
 import Button from '../../ui/atoms/Button'
-import { Icon } from '@iconify/react'
 import { GajiService, type SlipGajiItem } from '../../../services/GajiService'
 import logoRSD from '../../../assets/logorsdkalisat.png'
 
@@ -57,58 +56,58 @@ const SlipGaji = () => {
   }
 
   if (isLoading) return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-3 sm:mx-7 font-jakarta min-w-0'>
       <Navbar />
-      <div className="flex justify-center items-center p-20 text-[#64748B]">Memuat data slip gaji...</div>
+      <div className="flex justify-center items-center p-10 sm:p-20 text-[#64748B] text-[13px] sm:text-[14px]">Memuat data slip gaji...</div>
     </div>
   )
 
   if (errorMsg) return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-3 sm:mx-7 font-jakarta min-w-0'>
       <Navbar />
-      <div className="flex flex-col justify-center items-center p-20 gap-4">
-        <p className="text-red-500 font-medium">{errorMsg}</p>
-        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0]' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
+      <div className="flex flex-col justify-center items-center p-10 sm:p-20 gap-4 text-center">
+        <p className="text-red-500 font-medium text-[13px] sm:text-[14px] break-words">{errorMsg}</p>
+        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0] w-full sm:w-auto' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
       </div>
     </div>
   )
 
   if (!data) return (
-    <div className='mx-7 font-jakarta'>
+    <div className='mx-3 sm:mx-7 font-jakarta min-w-0'>
       <Navbar />
-      <div className="flex flex-col justify-center items-center p-20 gap-4">
-        <p className="text-[#64748B]">Data slip gaji tidak ditemukan.</p>
-        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0]' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
+      <div className="flex flex-col justify-center items-center p-10 sm:p-20 gap-4 text-center">
+        <p className="text-[#64748B] text-[13px] sm:text-[14px]">Data slip gaji tidak ditemukan.</p>
+        <Button namaBtn='Kembali' bg='bg-white' classname='border border-[#E2E8F0] w-full sm:w-auto' textColor='text-[#64748B]' onClick={() => navigate(-1)}/>
       </div>
     </div>
   )
 
   return (
-    <div className='mx-7 font-jakarta pb-10'>
+    <div className='mx-3 sm:mx-7 font-jakarta pb-8 sm:pb-10 min-w-0'>
       <Navbar />
       
-      <div className='flex items-center justify-between mt-5 mb-5'>
-        <div>
-            <Label namaLabel='Detail Slip Gaji' classname='font-bold text-[24px] text-[#0F172A]'/>
-            <Label namaLabel={`Periode ${data?.periode?.nama_periode || '-'} • Pratinjau slip gaji Anda sebelum diunduh.`} classname='text-[14px] text-[#64748B]'/>
+      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 sm:mt-5 mb-4 sm:mb-5'>
+        <div className='min-w-0'>
+            <Label namaLabel='Detail Slip Gaji' classname='font-bold text-[20px] sm:text-[24px] text-[#0F172A]'/>
+            <Label namaLabel={`Periode ${data?.periode?.nama_periode || '-'} • Pratinjau slip gaji Anda sebelum diunduh.`} classname='text-[12px] sm:text-[14px] text-[#64748B]'/>
         </div>
-        <div>
+        <div className='self-start sm:self-auto shrink-0'>
             <Button 
               namaBtn={isDownloading ? 'Mengunduh...' : 'Unduh PDF'} 
               icon='akar-icons:download' 
               bg='bg-[#14B8A6]' 
-              classname='px-6'
+              classname='px-4 sm:px-6'
               onClick={handleDownloadPdf}
               disabled={isDownloading}
             />
         </div>
       </div>
 
-      <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 overflow-x-auto'>
+      <div className='bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-2.5 sm:p-4 overflow-x-auto'>
         
-        <div className='flex justify-between text-[10px] text-[#64748B] mb-2 px-2'>
-          <span>• SLIP GAJI • {data?.periode?.nama_periode?.toUpperCase()}</span>
-          <span>A4 • PDF • 1 Halaman</span>
+        <div className='flex justify-between gap-2 text-[9px] sm:text-[10px] text-[#64748B] mb-2 px-1 sm:px-2 min-w-[320px]'>
+          <span className='truncate'>• SLIP GAJI • {data?.periode?.nama_periode?.toUpperCase()}</span>
+          <span className='shrink-0'>A4 • PDF • 1 Halaman</span>
         </div>
 
         <div className='bg-white mx-auto w-[794px] min-h-[1123px] p-12 shadow-sm border border-gray-200 text-[#1E293B]'>
@@ -116,7 +115,7 @@ const SlipGaji = () => {
           <div className='flex justify-between items-center border-b-2 border-[#16B5A8] pb-4 mb-6'>
             <div className='flex items-center gap-3'>
               <div className=''>
-                <img src={logoRSD} alt="logo rsd" className='w-15' h-15/>
+                <img src={logoRSD} alt="logo rsd" className='w-15 h-15'/>
               </div>
               <div>
                 <h1 className='font-bold text-lg text-[#0F172A]'>SIREMUN</h1>

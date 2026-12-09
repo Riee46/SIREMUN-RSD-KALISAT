@@ -37,28 +37,40 @@ const Pegawai = () => {
   }
 
   if (step === 'Detail' && selectedPegawai) {
-    return <DetailPegawai pegawai={selectedPegawai} onBack={handleBack} />
+    return (
+      <div className='w-full min-w-0'>
+        <DetailPegawai pegawai={selectedPegawai} onBack={handleBack} />
+      </div>
+    )
   }
 
   if (step === 'Riwayat' && substep === 'Rincian' && selectedPegawai) {
-    return <DetailRiwayat pegawai={selectedPegawai} onBack={handleBackToRiwayat} />
+    return (
+      <div className='w-full min-w-0'>
+        <DetailRiwayat pegawai={selectedPegawai} onBack={handleBackToRiwayat} />
+      </div>
+    )
   }
 
   if (step === 'Riwayat' && selectedPegawai) {
     return (
-      <RiwayatRemunerasi 
-        pegawai={selectedPegawai} 
-        onBack={handleBack} 
-        onRincian={handleDetailRiwayatClick} 
-      />
+      <div className='w-full min-w-0'>
+        <RiwayatRemunerasi 
+          pegawai={selectedPegawai} 
+          onBack={handleBack} 
+          onRincian={handleDetailRiwayatClick} 
+        />
+      </div>
     )
   }
 
   return (
-    <DataPegawai 
-      onDetailClick={handleDetailClick} 
-      onRiwayatClick={handleRiwayatClick} 
-    />
+    <div className='w-full min-w-0'>
+      <DataPegawai 
+        onDetailClick={handleDetailClick} 
+        onRiwayatClick={handleRiwayatClick} 
+      />
+    </div>
   )
 }
 

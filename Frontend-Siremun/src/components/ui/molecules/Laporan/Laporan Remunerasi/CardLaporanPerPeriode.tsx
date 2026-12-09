@@ -100,43 +100,43 @@ const CardLaporanPerPeriode = ({
 
   if (rowsPeriode.length === 0) {
     return (
-      <div className='font-jakarta bg-white rounded-xl mt-5 border border-[#E2E8F0] p-10 text-center'>
-        <Label namaLabel='Tidak ada data laporan untuk periode ini.' classname='text-[#64748B]' />
+      <div className='font-jakarta bg-white rounded-xl mt-4 sm:mt-5 border border-[#E2E8F0] p-6 sm:p-10 text-center min-w-0'>
+        <Label namaLabel='Tidak ada data laporan untuk periode ini.' classname='text-[#64748B] text-[13px] sm:text-[14px] break-words' />
       </div>
     )
   }
 
   return (
-    <div className='font-jakarta bg-white rounded-xl mt-5 border border-[#E2E8F0]'>
-      <div className='mx-5 py-5'>
-        <div className='flex justify-between items-center'>
-          <div>
-            <Label namaLabel='Laporan per periode' classname='font-bold text-[16px] text-[#0F172A]' />
+    <div className='font-jakarta bg-white rounded-xl mt-4 sm:mt-5 border border-[#E2E8F0] min-w-0 overflow-hidden'>
+      <div className='mx-4 sm:mx-5 py-4 sm:py-5 min-w-0'>
+        <div className='flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 min-w-0'>
+          <div className='min-w-0'>
+            <Label namaLabel='Laporan per periode' classname='font-bold text-[15px] sm:text-[16px] text-[#0F172A] break-words' />
             <Label
               namaLabel={`Tahun ${tahunAktif} · ${rowsPeriode.length} periode tersedia`}
-              classname='text-[12px] text-[#64748B]'
+              classname='text-[11px] sm:text-[12px] text-[#64748B] break-words mt-0.5'
             />
           </div>
-          <div className='text-[#007F75] flex items-center gap-2 bg-[#E7F7F5] px-4 py-2 rounded-lg border border-[#99F6E4]'>
-            <Icon icon={'clarity:date-line'} className='text-lg' />
-            <Label namaLabel={tahunAktif} classname='font-semibold text-[13px]' />
+          <div className='self-start sm:self-auto text-[#007F75] flex items-center gap-2 bg-[#E7F7F5] px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-lg border border-[#99F6E4] shrink-0'>
+            <Icon icon={'clarity:date-line'} className='text-base sm:text-lg shrink-0' />
+            <Label namaLabel={tahunAktif} classname='font-semibold text-[12px] sm:text-[13px] whitespace-nowrap' />
           </div>
         </div>
       </div>
 
-      <div className='w-full overflow-x-auto'>
-        <table className='w-full text-left border-collapse'>
+      <div className='w-full overflow-x-auto min-w-0'>
+        <table className='w-full min-w-[680px] text-left border-collapse'>
           <thead>
-            <tr className='bg-[#F8FAFC] border-y border-[#E2E8F0] text-[11px] font-bold text-[#475569] uppercase'>
-              <th className='px-6 py-4 w-16'>NO</th>
-              <th className='px-6 py-4'>BULAN</th>
-              <th className='px-6 py-4'>TAHUN</th>
-              <th className='px-6 py-4'>TENAGA MEDIS</th>
-              <th className='px-6 py-4'>TOTAL REMUNERASI</th>
-              <th className='px-6 py-4 text-center'>AKSI</th>
+            <tr className='bg-[#F8FAFC] border-y border-[#E2E8F0] text-[10px] sm:text-[11px] font-bold text-[#475569] uppercase'>
+              <th className='px-4 sm:px-6 py-3.5 sm:py-4 w-14 sm:w-16'>NO</th>
+              <th className='px-4 sm:px-6 py-3.5 sm:py-4'>BULAN</th>
+              <th className='px-4 sm:px-6 py-3.5 sm:py-4'>TAHUN</th>
+              <th className='px-4 sm:px-6 py-3.5 sm:py-4'>TENAGA MEDIS</th>
+              <th className='px-4 sm:px-6 py-3.5 sm:py-4'>TOTAL REMUNERASI</th>
+              <th className='px-4 sm:px-6 py-3.5 sm:py-4 text-center'>AKSI</th>
             </tr>
           </thead>
-          <tbody className='text-[13px] text-[#1E293B]'>
+          <tbody className='text-[12px] sm:text-[13px] text-[#1E293B]'>
             {rowsPeriode.map((row, index) => {
               const { bulan, tahun } = pisahkanBulanDanTahun(row.nama_periode, tahunAktif)
               const nomorUrut = String(index + 1).padStart(2, '0')
@@ -146,17 +146,17 @@ const CardLaporanPerPeriode = ({
                   key={`${row.id_periode}-${index}`}
                   className='border-b border-[#E2E8F0] hover:bg-[#F8FAFC] transition-colors'
                 >
-                  <td className='px-6 py-4 text-[#64748B]'>{nomorUrut}</td>
-                  <td className='px-6 py-4 font-semibold'>{bulan}</td>
-                  <td className='px-6 py-4 text-[#64748B]'>{tahun}</td>
-                  <td className='px-6 py-4'>{row.jumlah_tenaga_medis} orang</td>
-                  <td className='px-6 py-4 font-semibold text-[#0F766E]'>
+                  <td className='px-4 sm:px-6 py-3.5 sm:py-4 text-[#64748B] whitespace-nowrap'>{nomorUrut}</td>
+                  <td className='px-4 sm:px-6 py-3.5 sm:py-4 font-semibold break-words'>{bulan}</td>
+                  <td className='px-4 sm:px-6 py-3.5 sm:py-4 text-[#64748B] whitespace-nowrap'>{tahun}</td>
+                  <td className='px-4 sm:px-6 py-3.5 sm:py-4 whitespace-nowrap'>{row.jumlah_tenaga_medis} orang</td>
+                  <td className='px-4 sm:px-6 py-3.5 sm:py-4 font-semibold text-[#0F766E] whitespace-nowrap'>
                     {row.total_diterima_format || formatRp(row.total_diterima)}
                   </td>
-                  <td className='px-6 py-4 text-center'>
+                  <td className='px-4 sm:px-6 py-3.5 sm:py-4 text-center whitespace-nowrap'>
                     <Tautan
                       namaTautan='Lihat detail >'
-                      classname='font-semibold text-[12px] text-[#007F75] cursor-pointer'
+                      classname='font-semibold text-[12px] text-[#007F75] cursor-pointer whitespace-nowrap'
                       onClick={() => onDetailClick(row.id_periode)}
                     />
                   </td>
@@ -167,7 +167,7 @@ const CardLaporanPerPeriode = ({
         </table>
       </div>
 
-      <div className='px-6 py-4 text-[12px] text-[#64748B]'>
+      <div className='px-4 sm:px-6 py-3.5 sm:py-4 text-[11px] sm:text-[12px] text-[#64748B] break-words'>
         Menampilkan {rowsPeriode.length} dari {rowsPeriode.length} periode
       </div>
     </div>

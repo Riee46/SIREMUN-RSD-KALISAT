@@ -85,31 +85,36 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
   const statusDokter = String(dokterTerpilih?.status_verifikasi || dokterTerpilih?.status || '').toLowerCase().trim()
 
   return (
-    <div>
+    <div className='min-w-0'>
       <CardProfileDokter dokter={dokterTerpilih}/>
       {isSuccess && (
-        <div className='bg-[#16B5A8]/5 p-4 mt-5 rounded-xl'>
-          <div className='font-jakarta flex gap-4 items-center'>
-            <Icon icon={'octicon:verified-24'} className='text-[#16B5A8]'/>
-            <Label namaLabel='Proses Berhasil' classname='text-[#16B5A8] font-bold text-[14px]'/>
+        <div className='bg-[#16B5A8]/5 p-3.5 sm:p-4 mt-4 sm:mt-5 rounded-xl min-w-0'>
+          <div className='font-jakarta flex gap-2.5 sm:gap-4 items-center min-w-0'>
+            <Icon icon={'octicon:verified-24'} className='text-[#16B5A8] w-4 h-4 sm:w-5 sm:h-5 shrink-0'/>
+            <Label namaLabel='Proses Berhasil' classname='text-[#16B5A8] font-bold text-[13px] sm:text-[14px] break-words'/>
           </div>
-          <Label namaLabel={roleNormal === 'ketua_remunerasi' ? 'Remunerasi telah diverifikasi.' : 'Menunggu di verifikasi oleh ketua remunerasi'} classname='text-[#0F766E] text-[13px] mx-8'/>
+          <Label
+            namaLabel={roleNormal === 'ketua_remunerasi' ? 'Remunerasi telah diverifikasi.' : 'Menunggu di verifikasi oleh ketua remunerasi'}
+            classname='text-[#0F766E] text-[12px] sm:text-[13px] mt-1 pl-6.5 sm:pl-8 break-words'
+          />
         </div>
       )}
 
-      <CardInputManual 
-        form={formManual} 
-        handleChange={dummyHandleChange} 
-        isReadOnly={true} 
-        dataDokter={dokterTerpilih ? [dokterTerpilih] : []} 
-        onCancel={onCancel} 
-        onReset={onReset}
-        onVerifikasi={handleVerifClick}
-        statusVerifikasi={statusDokter}
-        isActionLoading={isLoading}
-        showActionButtons={true}
-        showSubmitActions={true}
-      />
+      <div className='min-w-0 overflow-x-auto'>
+        <CardInputManual 
+          form={formManual} 
+          handleChange={dummyHandleChange} 
+          isReadOnly={true} 
+          dataDokter={dokterTerpilih ? [dokterTerpilih] : []} 
+          onCancel={onCancel} 
+          onReset={onReset}
+          onVerifikasi={handleVerifClick}
+          statusVerifikasi={statusDokter}
+          isActionLoading={isLoading}
+          showActionButtons={true}
+          showSubmitActions={true}
+        />
+      </div>
 
       <KonfirmasiVerifikasiRemun 
         isOpen={isConfirmOpen}

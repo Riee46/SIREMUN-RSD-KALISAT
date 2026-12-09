@@ -13,28 +13,28 @@ interface DetailPegawaiProps {
 
 const DetailPegawai = ({ pegawai, onBack }: DetailPegawaiProps) => {
   return (
-    <div className='mx-7'>
+    <div className='mx-3 sm:mx-7 pb-8 sm:pb-0 min-w-0'>
         <Navbar/>
-        <div className='mt-3'>
-            <Label namaLabel='Detail Pegawai' classname='font-jakarta font-bold text-[#0F172A] text-[24px]'/>
-            <Label namaLabel='Informasi lengkap pegawai RSD Kalisat Jember. Data hanya dapat dilihat.' classname='font-inter text-[14px] text-[#64748B]'/>
+        <div className='mt-3 min-w-0'>
+            <Label namaLabel='Detail Pegawai' classname='font-jakarta font-bold text-[#0F172A] text-[20px] sm:text-[24px]'/>
+            <Label namaLabel='Informasi lengkap pegawai RSD Kalisat Jember. Data hanya dapat dilihat.' classname='font-inter text-[12px] sm:text-[14px] text-[#64748B]'/>
         </div>
-        <div>
-            <div className='bg-white border rounded-xl rounded-b border-[#F1F5F9] mt-8'>
-                <div className='mx-5 py-4'>
-                    <div className='flex gap-4'>
-                        <div className='bg-[#99F6E480] w-10 h-10 flex items-center justify-center rounded-xl'>
-                            <Icon icon={'material-symbols-light:perm-contact-calendar'}/>
+        <div className='min-w-0'>
+            <div className='bg-white border rounded-xl rounded-b border-[#F1F5F9] mt-5 sm:mt-8 min-w-0'>
+                <div className='mx-4 sm:mx-5 py-3.5 sm:py-4'>
+                    <div className='flex gap-3 sm:gap-4 items-center min-w-0'>
+                        <div className='bg-[#99F6E480] w-10 h-10 flex items-center justify-center rounded-xl shrink-0'>
+                            <Icon icon={'material-symbols-light:perm-contact-calendar'} className='w-5 h-5'/>
                         </div>
-                        <div>
-                            <Label namaLabel='Data Pribadi' classname='font-bold font-jakarta text-[16px]'/>
-                            <Label namaLabel='Identitas dan informasi pribadi pegawai' classname='font-inter text-[12px] text-[#64748B]'/>
+                        <div className='min-w-0'>
+                            <Label namaLabel='Data Pribadi' classname='font-bold font-jakarta text-[15px] sm:text-[16px]'/>
+                            <Label namaLabel='Identitas dan informasi pribadi pegawai' classname='font-inter text-[11px] sm:text-[12px] text-[#64748B]'/>
                         </div>
                     </div>
                 </div>
             </div>
-            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-5'>
-                <div className='grid grid-cols-2 grid-rows-5 gap-4 mx-5 pt-5'>
+            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-4 sm:pb-5 min-w-0'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 sm:grid-rows-5 gap-3 sm:gap-4 mx-4 sm:mx-5 pt-4 sm:pt-5'>
                     <ProfileBox namaLabel='Nama Lengkap' dataLabel={pegawai?.nama_pegawai || '-'}/>
                     <ProfileBox namaLabel='Email' dataLabel={pegawai?.akun?.email || '-'}/>
                     <ProfileBox namaLabel='NIK' dataLabel={pegawai?.nik || '-'}/>
@@ -46,28 +46,28 @@ const DetailPegawai = ({ pegawai, onBack }: DetailPegawaiProps) => {
                     <ProfileBox namaLabel='Status Pernikahan' dataLabel='-'/>
                     <ProfileBox namaLabel='Pendidikan Terakhir' dataLabel='-'/>
                 </div>
-                <div className='mx-5 pt-4'>
+                <div className='mx-4 sm:mx-5 pt-3 sm:pt-4'>
                     <ProfileBox namaLabel='Alamat' dataLabel='-'/>
                 </div>
             </div>
         </div>
 
-        <div>
-            <div className='bg-white border rounded-xl rounded-b border-[#F1F5F9] mt-8'>
-                <div className='mx-5 py-4'>
-                    <div className='flex gap-4'>
-                        <div className='bg-[#99F6E480] w-10 h-10 flex items-center justify-center rounded-xl'>
-                            <Icon icon={'famicons:bag-add-sharp'}/>
+        <div className='min-w-0'>
+            <div className='bg-white border rounded-xl rounded-b border-[#F1F5F9] mt-5 sm:mt-8 min-w-0'>
+                <div className='mx-4 sm:mx-5 py-3.5 sm:py-4'>
+                    <div className='flex gap-3 sm:gap-4 items-center min-w-0'>
+                        <div className='bg-[#99F6E480] w-10 h-10 flex items-center justify-center rounded-xl shrink-0'>
+                            <Icon icon={'famicons:bag-add-sharp'} className='w-5 h-5'/>
                         </div>
-                        <div>
-                            <Label namaLabel='Data Kepegawaian' classname='font-bold font-jakarta text-[16px]'/>
-                            <Label namaLabel='Jabatan, penempatan, dan riwayat kepegawaian' classname='font-inter text-[12px] text-[#64748B]'/>
+                        <div className='min-w-0'>
+                            <Label namaLabel='Data Kepegawaian' classname='font-bold font-jakarta text-[15px] sm:text-[16px]'/>
+                            <Label namaLabel='Jabatan, penempatan, dan riwayat kepegawaian' classname='font-inter text-[11px] sm:text-[12px] text-[#64748B]'/>
                         </div>
                     </div>
                 </div>
             </div>
-            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-5'>
-                <div className='grid grid-cols-2 grid-rows-5 gap-4 mx-5 pt-5'>
+            <div className='bg-white border-x border-b border-[#F1F5F9] rounded-t rounded-xl pb-4 sm:pb-5 min-w-0'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 sm:grid-rows-5 gap-3 sm:gap-4 mx-4 sm:mx-5 pt-4 sm:pt-5'>
                     <ProfileBox namaLabel='Jabatan' dataLabel={pegawai?.jabatan || '-'}/>
                     <ProfileBox namaLabel='Profesi' dataLabel={pegawai?.profesi || '-'}/>
                     <ProfileBox namaLabel='Pangkat Sekarang' dataLabel='-'/>
@@ -79,12 +79,12 @@ const DetailPegawai = ({ pegawai, onBack }: DetailPegawaiProps) => {
                     <ProfileBox namaLabel='TMT CPNS' dataLabel='-'/>
                     <ProfileBox namaLabel='TMT PNS' dataLabel='-'/>
                 </div>
-                <div className='mx-5 pt-4'>
+                <div className='mx-4 sm:mx-5 pt-3 sm:pt-4'>
                     <ProfileBox namaLabel='TMT Pangkat Terakhir' dataLabel='-'/>
                 </div>
             </div>
-            <div className='start-end mt-5'>
-                <Button onClick={onBack} namaBtn='Kembali' classname='font-inter' bg='bg-[#14B8A6]'/>
+            <div className='start-end mt-4 sm:mt-5'>
+                <Button onClick={onBack} namaBtn='Kembali' classname='font-inter w-full sm:w-auto' bg='bg-[#14B8A6]'/>
             </div>
         </div>
     </div>

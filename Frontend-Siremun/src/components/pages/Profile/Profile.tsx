@@ -24,19 +24,19 @@ const Profile = () => {
   }, [notif]);
 
   return (
-    <div className='mx-7'>
+    <div className='mx-3 sm:mx-7 pb-8 sm:pb-0 min-w-0'>
       <Navbar />
       {notif && (
-        <div className='mt-5 flex items-center gap-3 bg-[#E6F7EE] border border-[#8FD9B0]
-                        text-[#0D5C4D] rounded-lg px-4 py-3'>
-          <div className='w-6 h-6 rounded-full bg-[#16B5A8] flex items-center justify-center'>
+        <div className='mt-4 sm:mt-5 flex items-center gap-3 bg-[#E6F7EE] border border-[#8FD9B0]
+                        text-[#0D5C4D] rounded-lg px-3.5 sm:px-4 py-2.5 sm:py-3'>
+          <div className='w-6 h-6 rounded-full bg-[#16B5A8] flex items-center justify-center shrink-0'>
             <Icon icon='bi:check' className='text-white text-sm' />
           </div>
-          <span className='text-[13px] font-semibold'>{notif}</span>
+          <span className='text-[12px] sm:text-[13px] font-semibold min-w-0 break-words'>{notif}</span>
         </div>
       )}
 
-      <div>
+      <div className='min-w-0'>
         {step === 'profil' ? (
           <ContainerProfile ubahHalamanClick={handleProfile} />
         ) : (

@@ -1,4 +1,4 @@
-import React, { lazy } from 'react'
+import React, { lazy, Suspense } from 'react'
 import type { RouteObject } from 'react-router-dom'
 import { PublicRoute, ProtectedRoute } from './ProtectedRoute'
 import HalFormLogin from '../components/pages/Form Login/HalFormLogin';
@@ -23,6 +23,12 @@ import RincianRemunerasi from '../components/pages/Dashboard Templates/Dashboard
 import DetailTindakan from '../components/pages/Dashboard Templates/Dashboard User/DetailTindakan';
 
 const Login = lazy(() => import('../components/pages/Form Login/HalFormLogin'))
+
+const RouteFallback = () => (
+    <div className='min-h-screen w-full flex items-center justify-center bg-[#F8FAFC] px-4 font-jakarta text-[13px] sm:text-[14px] text-[#64748B]'>
+        Memuat halaman...
+    </div>
+)
 
 const routes: RouteObject[] = [
     {
@@ -117,7 +123,11 @@ const routes: RouteObject[] = [
             },
             {
                 path:"/login",
-                element:<Login/>
+                element:(
+                    <Suspense fallback={<RouteFallback/>}>
+                        <Login/>
+                    </Suspense>
+                )
             },
             {
                 path:"/reset-pass",

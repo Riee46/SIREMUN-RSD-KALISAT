@@ -14,6 +14,55 @@ const getAuthHeaders = (extraHeaders: Record<string, string> = {}) => {
   };
 };
 
+export interface PeriodeRemunerasi {
+  id_periode?: number;
+  nama_periode?: string;
+  [key: string]: any;
+}
+
+export interface RingkasanStatusRemunerasi {
+  belum_diajukan?: number;
+  menunggu_verifikasi?: number;
+  terverifikasi?: number;
+  perubahan_pengajuan?: number;
+  [key: string]: any;
+}
+
+export interface ItemStatusRemunerasi {
+  id_pegawai?: number | string;
+  id?: number | string;
+  nama_pegawai?: string;
+  nama?: string;
+  nik?: string;
+  profesi?: string;
+  status_verifikasi?: string;
+  catatan_penyesuaian?: string;
+  [key: string]: any;
+}
+
+export interface ResponseStatusRemunerasi {
+  periode?: PeriodeRemunerasi;
+  ringkasan_status?: RingkasanStatusRemunerasi;
+  daftar_status?: ItemStatusRemunerasi[];
+  [key: string]: any;
+}
+
+export interface RiwayatPerubahanItem {
+  id_riwayat?: number | string;
+  id_pegawai?: number | string;
+  id_periode?: number | string;
+  nilai_sebelum?: number;
+  nilai_sebelum_format?: string;
+  nilai_sesudah?: number;
+  nilai_sesudah_format?: string;
+  selisih?: number;
+  selisih_format?: string;
+  alasan_perubahan?: string;
+  diubah_oleh?: string;
+  waktu_perubahan?: string;
+  [key: string]: any;
+}
+
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -69,6 +118,28 @@ export const remunerasiService = {
         headers: getAuthHeaders(),
       }
     );
+    return response.data?.data ?? response.data;
+  },
+
+  getRemunerasiById: async (
+    id_pegawai: number | string,
+    id_periode?: number | string
+  ) => {
+    if (id_periode) {
+      const response = await axios.get(
+        `${API_URL}/api/remunerasi/riwayat-periode/${id_periode}`,
+        {
+          headers: getAuthHeaders(),
+          params: { id_pegawai },
+        }
+      );
+      return response.data?.data ?? response.data;
+    }
+
+    const response = await axios.get(`${API_URL}/api/remunerasi`, {
+      headers: getAuthHeaders(),
+      params: { id_pegawai },
+    });
     return response.data?.data ?? response.data;
   },
 };
@@ -173,7 +244,7 @@ export const DataRemunerasi = {
     return response.data;
   },
 
-  resetPerhitungan: async (id_pegawai: string, payload: any) => {
+  resetPerhitungan: async (id_pegawai: string | number, payload: any) => {
     const response = await axios.put(
       `${API_URL}/api/remunerasi/${id_pegawai}/reset`,
       payload,
