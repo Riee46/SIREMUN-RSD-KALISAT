@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'whatsapp' => [
+        'url' => env('WA_GATEWAY_URL'),
+        'token' => env('WA_GATEWAY_TOKEN'),
+        'auth_prefix' => env('WA_GATEWAY_AUTH_PREFIX', 'auto'),
+        'timeout' => (int) env('WA_GATEWAY_TIMEOUT', 15),
+    ],
+
+    'simpeg' => [
+        'url' => env('SIMPEG_API_URL'),
+        'token' => env('SIMPEG_API_TOKEN'),
+        'timeout' => (int) env('SIMPEG_API_TIMEOUT', 20),
+    ],
+
 ];

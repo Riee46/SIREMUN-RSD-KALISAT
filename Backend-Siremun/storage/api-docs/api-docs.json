@@ -2275,7 +2275,7 @@
                 "tags": [
                     "Laporan & Slip Gaji"
                 ],
-                "summary": "Menampilkan ringkasan & rincian laporan remunerasi terverifikasi",
+                "summary": "Menampilkan ringkasan & rincian 19 kolom laporan remunerasi terverifikasi",
                 "description": "======================================================================\nSPRINT 3: LAPORAN REMUNERASI, SLIP GAJI, PENGIRIMAN WA, PERIODE, PEGAWAI\n======================================================================",
                 "operationId": "68ab8c3c3410cd60a011fe6223e01498",
                 "parameters": [
@@ -2303,17 +2303,17 @@
                         "required": false,
                         "schema": {
                             "type": "string",
-                            "example": "9"
+                            "example": "09"
                         }
                     },
                     {
                         "name": "rentang",
                         "in": "query",
-                        "description": "Contoh: 1_bulan, 3_bulan, 6_bulan, 1_tahun, atau YYYY-MM-DD,YYYY-MM-DD",
+                        "description": "Contoh: 01-06 (rentang bulan), 3_bulan, atau YYYY-MM-DD,YYYY-MM-DD",
                         "required": false,
                         "schema": {
                             "type": "string",
-                            "example": "3_bulan"
+                            "example": "01-09"
                         }
                     },
                     {
@@ -2352,7 +2352,7 @@
                 "tags": [
                     "Laporan & Slip Gaji"
                 ],
-                "summary": "Mengunduh laporan resmi RSD Kalisat dalam format PDF terproteksi password",
+                "summary": "Mengunduh laporan resmi RSD Kalisat format A4 Landscape (seluruh 19 kolom UI + Grand Total per kolom)",
                 "operationId": "9669a1797a6032fa1c0d12f83d383ad9",
                 "parameters": [
                     {
@@ -2379,7 +2379,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
-                            "example": "9"
+                            "example": "09"
                         }
                     },
                     {
@@ -2388,7 +2388,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
-                            "example": "3_bulan"
+                            "example": "01-09"
                         }
                     },
                     {
@@ -2421,7 +2421,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "File PDF terproteksi password (header X-PDF-Password)"
+                        "description": "File PDF A4 Landscape terproteksi password (header X-PDF-Password)"
                     }
                 },
                 "security": [
@@ -2700,6 +2700,113 @@
                     },
                     "422": {
                         "description": "Periode sudah memiliki data perhitungan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/user/dashboard/detail-tindakan": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Menampilkan rincian jumlah tindakan riil per kategori untuk Tenaga Medis (RingkasanTindakan)",
+                "operationId": "5980277820891eaafcaa44b846499a95",
+                "parameters": [
+                    {
+                        "name": "id_periode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 3
+                        }
+                    },
+                    {
+                        "name": "id_pegawai",
+                        "in": "query",
+                        "description": "Opsional untuk Super Admin / Ketua Remunerasi",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "PEG-001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail tindakan tenaga medis berhasil dimuat"
+                    },
+                    "404": {
+                        "description": "Data periode atau tenaga medis tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/pegawai/sync-simpeg": {
+            "post": {
+                "tags": [
+                    "Pegawai"
+                ],
+                "summary": "Sinkronisasi data tenaga medis dari SIMPEG & penautan otomatis relasi akun (Khusus Super Admin)",
+                "operationId": "1ddf23309369ef804fb5ea386e22327e",
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "items": {
+                                        "description": "Opsional: daftar data pegawai SIMPEG jika dikirim manual via payload",
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "nik": {
+                                                    "type": "string",
+                                                    "example": "3509211205950001"
+                                                },
+                                                "nip": {
+                                                    "type": "string",
+                                                    "example": "198501152010011001"
+                                                },
+                                                "nama_pegawai": {
+                                                    "type": "string",
+                                                    "example": "dr. Arif Rahman, Sp.A"
+                                                },
+                                                "profesi": {
+                                                    "type": "string",
+                                                    "example": "Dokter Spesialis Anak"
+                                                },
+                                                "jabatan": {
+                                                    "type": "string",
+                                                    "example": "Dokter Madya"
+                                                },
+                                                "unit_kerja": {
+                                                    "type": "string",
+                                                    "example": "Poli Anak"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sinkronisasi SIMPEG berhasil dijalankan"
                     }
                 },
                 "security": [

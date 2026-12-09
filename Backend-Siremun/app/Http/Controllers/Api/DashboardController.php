@@ -14,6 +14,26 @@ use Illuminate\Support\Facades\Schema;
 class DashboardController extends Controller
 {
     /**
+     * Definisi urutan kategori tindakan standar beserta pemetaan ke 5 grup layanan utama rumah sakit
+     */
+    private const KATEGORI_TINDAKAN_MAP = [
+        'RJ Umum' => 'Rawat Jalan',
+        'RJ BPJS' => 'Rawat Jalan',
+        'RI Umum' => 'Rawat Inap',
+        'RI BPJS' => 'Rawat Inap',
+        'Raber' => 'Rawat Inap',
+        'IGD' => 'Pelayanan Khusus',
+        'Anestesi' => 'Anestesi',
+        'ERACS' => 'Anestesi',
+        'Radiologi X-Ray' => 'Pelayanan Khusus',
+        'Radiologi USG' => 'Pelayanan Khusus',
+        'Patologi Klinik' => 'Pelayanan Khusus',
+        'Ekokardiografi' => 'Pelayanan Khusus',
+        'Operasi Mata' => 'Operasi',
+        'Operasi' => 'Operasi',
+    ];
+
+    /**
      * Ambil Daftar Seluruh Periode (Untuk Selector / Navigasi Bulan di Frontend)
      */
     public function listPeriode()
@@ -71,6 +91,334 @@ class DashboardController extends Controller
         }
 
         return $pegawai;
+    }
+
+    /**
+     * Konversi nilai rupiah komponen manual menjadi estimasi jumlah tindakan riil sesuai rumus tarif tetap SIREMUN
+     */
+    private function hitungJumlahDariTarif(float $nominal, float $tarifSatuan): int
+    {
+        if ($nominal <= 0 || $tarifSatuan <= 0) {
+            return 0;
+        }
+
+        return max(1, (int) round($nominal / $tarifSatuan));
+    }
+
+    /**
+     * Klasifikasikan baris tabel legacy `pelayanan` ke dalam salah satu kategori standar RingkasanTindakan
+     */
+    private function mapLegacyPelayananKategori(string $jenisTindakan, string $sumberData): string
+    {
+        $teks = strtolower(trim($jenisTindakan . ' ' . $sumberData));
+
+        if (str_contains($teks, 'eracs')) {
+            return 'ERACS';
+        }
+        if (str_contains($teks, 'anestesi')) {
+            return 'Anestesi';
+        }
+        if (str_contains($teks, 'mata')) {
+            return 'Operasi Mata';
+        }
+        if (str_contains($teks, 'operasi') || str_contains($teks, 'bedah') || str_contains($teks, 'ok')) {
+            return 'Operasi';
+        }
+        if (str_contains($teks, 'igd') || str_contains($teks, 'gawat darurat') || str_contains($teks, 'jaga')) {
+            return 'IGD';
+        }
+        if (str_contains($teks, 'x-ray') || str_contains($teks, 'xray') || str_contains($teks, 'rontgen')) {
+            return 'Radiologi X-Ray';
+        }
+        if (str_contains($teks, 'usg')) {
+            return 'Radiologi USG';
+        }
+        if (str_contains($teks, 'patologi') || str_contains($teks, 'lab')) {
+            return 'Patologi Klinik';
+        }
+        if (str_contains($teks, 'eko') || str_contains($teks, 'echo')) {
+            return 'Ekokardiografi';
+        }
+        if (str_contains($teks, 'raber')) {
+            return 'Raber';
+        }
+        if (str_contains($teks, 'inap') || str_contains($teks, 'ranap') || str_contains($teks, 'visite')) {
+            return str_contains($teks, 'bpjs') ? 'RI BPJS' : 'RI Umum';
+        }
+        if (str_contains($teks, 'bpjs')) {
+            return 'RJ BPJS';
+        }
+
+        return 'RJ Umum';
+    }
+
+    /**
+     * Engine Agregasi Tindakan Riil dari Database (Import Excel + Komponen Manual Perhitungan + Fallback Tabel Pelayanan)
+     * - Jika $idPegawai diisi: menghitung khusus untuk 1 tenaga medis (Dashboard User & Detail Tindakan).
+     * - Jika $idPegawai null: menghitung agregasi seluruh tenaga medis di rumah sakit pada periode tersebut (Dashboard Ketua & Admin).
+     */
+    private function aggregateTindakanByPeriode(?int $idPeriode, ?string $idPegawai = null): array
+    {
+        $counts = [];
+        $pasienCounts = [];
+        foreach (array_keys(self::KATEGORI_TINDAKAN_MAP) as $kat) {
+            $counts[$kat] = 0;
+            $pasienCounts[$kat] = 0;
+        }
+
+        if (!$idPeriode) {
+            $emptyItems = collect(array_keys(self::KATEGORI_TINDAKAN_MAP))
+                ->map(fn($kat) => ['kategori' => $kat, 'jumlah' => 0])
+                ->values()
+                ->all();
+
+            return [
+                'items' => $emptyItems,
+                'detail_stats' => [],
+                'distribusi_grup' => [
+                    ['kategori' => 'Rawat Jalan', 'jumlah_tindakan' => 0],
+                    ['kategori' => 'Rawat Inap', 'jumlah_tindakan' => 0],
+                    ['kategori' => 'Operasi', 'jumlah_tindakan' => 0],
+                    ['kategori' => 'Anestesi', 'jumlah_tindakan' => 0],
+                    ['kategori' => 'Pelayanan Khusus', 'jumlah_tindakan' => 0],
+                ],
+                'total_tindakan' => 0,
+                'total_pasien' => 0,
+            ];
+        }
+
+        // 1. Agregasi Data Excel dari tabel import_remunerasi_details
+        $excelRows = DB::table('import_remunerasi_details')
+            ->where('id_periode', $idPeriode)
+            ->when($idPegawai !== null, fn($q) => $q->where('id_pegawai', $idPegawai))
+            ->select('id_pegawai', 'kategori', DB::raw('SUM(jumlah_pasien) as total_pasien'), DB::raw('SUM(nominal_jasa) as total_jasa'))
+            ->groupBy('id_pegawai', 'kategori')
+            ->get();
+
+        $pegawaiWithExcelOk = [];
+        foreach ($excelRows as $row) {
+            $jml = max(0, (int) $row->total_pasien);
+            if ($jml === 0 && (float) $row->total_jasa > 0) {
+                $jml = 1;
+            }
+
+            switch ($row->kategori) {
+                case 'rj_umum':
+                    $counts['RJ Umum'] += $jml;
+                    $pasienCounts['RJ Umum'] += $jml;
+                    break;
+                case 'rj_bpjs':
+                    $counts['RJ BPJS'] += $jml;
+                    $pasienCounts['RJ BPJS'] += $jml;
+                    break;
+                case 'ri_umum':
+                    $counts['RI Umum'] += $jml;
+                    $pasienCounts['RI Umum'] += $jml;
+                    break;
+                case 'ri_bpjs':
+                    $counts['RI BPJS'] += $jml;
+                    $pasienCounts['RI BPJS'] += $jml;
+                    break;
+                case 'raber':
+                case 'raber_icu':
+                    $counts['Raber'] += $jml;
+                    $pasienCounts['Raber'] += $jml;
+                    break;
+                case 'ok':
+                    $counts['Operasi'] += $jml;
+                    $pasienCounts['Operasi'] += $jml;
+                    if (!empty($row->id_pegawai) && $jml > 0) {
+                        $pegawaiWithExcelOk[$row->id_pegawai] = true;
+                    }
+                    break;
+            }
+        }
+
+        // Cek jumlah tindakan anestesi eksplisit di tabel pelayanan (jika tercatat)
+        $anestesiPelayananMap = Pelayanan::where('id_periode', $idPeriode)
+            ->when($idPegawai !== null, fn($q) => $q->where('id_pegawai', $idPegawai))
+            ->where(function ($q) {
+                $q->where('sumber_data', 'Anestesi')
+                  ->orWhere('jenis_tindakan', 'like', '%Anestesi%');
+            })
+            ->select('id_pegawai', DB::raw('SUM(jumlah_tindakan) as jml'))
+            ->groupBy('id_pegawai')
+            ->pluck('jml', 'id_pegawai');
+
+        // 2. Agregasi Komponen Manual dari tabel perhitungan_remunerasi
+        $remunRows = PerhitunganRemunerasi::where('id_periode', $idPeriode)
+            ->when($idPegawai !== null, fn($q) => $q->where('id_pegawai', $idPegawai))
+            ->get();
+
+        foreach ($remunRows as $remun) {
+            $jasaIgd = (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0);
+            $jmlIgd = $this->hitungJumlahDariTarif($jasaIgd, 350000);
+            $counts['IGD'] += $jmlIgd;
+            $pasienCounts['IGD'] += $jmlIgd;
+
+            $jmlEracs = $this->hitungJumlahDariTarif((float) ($remun->insentif_eracs ?? 0), 100000);
+            $counts['ERACS'] += $jmlEracs;
+            $pasienCounts['ERACS'] += $jmlEracs;
+
+            $jmlXray = $this->hitungJumlahDariTarif((float) ($remun->jasa_radiologi_xray ?? 0), 8000);
+            $counts['Radiologi X-Ray'] += $jmlXray;
+            $pasienCounts['Radiologi X-Ray'] += $jmlXray;
+
+            $jmlUsg = $this->hitungJumlahDariTarif((float) ($remun->jasa_radiologi_usg ?? 0), 50000);
+            $counts['Radiologi USG'] += $jmlUsg;
+            $pasienCounts['Radiologi USG'] += $jmlUsg;
+
+            $jmlPatologi = $this->hitungJumlahDariTarif((float) ($remun->jasa_patologi_klinik ?? 0), 2000);
+            $counts['Patologi Klinik'] += $jmlPatologi;
+            $pasienCounts['Patologi Klinik'] += $jmlPatologi;
+
+            $jmlEko = $this->hitungJumlahDariTarif((float) ($remun->jasa_ekokardiografi ?? 0), 75000);
+            $counts['Ekokardiografi'] += $jmlEko;
+            $pasienCounts['Ekokardiografi'] += $jmlEko;
+
+            $jasaOpMata = (float) ($remun->jasa_operasi_mata ?? 0);
+            $jmlOpMata = $this->hitungJumlahDariTarif($jasaOpMata, 260000);
+            $counts['Operasi Mata'] += $jmlOpMata;
+            $pasienCounts['Operasi Mata'] += $jmlOpMata;
+
+            // Anestesi: gunakan data pelayanan anestesi jika ada, atau turunkan dari jasa_anestesi
+            $jasaAnestesi = (float) ($remun->jasa_anestesi ?? 0);
+            if (isset($anestesiPelayananMap[$remun->id_pegawai]) && (int) $anestesiPelayananMap[$remun->id_pegawai] > 0) {
+                $jmlAnestesi = (int) $anestesiPelayananMap[$remun->id_pegawai];
+            } elseif ($jasaAnestesi > 0) {
+                // Rata-rata jasa anestesi (40% dari 15% tarif OK = 6% tarif OK; misal tarif OK ~Rp 5.000.000 => Rp 300.000/tindakan)
+                $jmlAnestesi = $this->hitungJumlahDariTarif($jasaAnestesi, 300000);
+            } else {
+                $jmlAnestesi = 0;
+            }
+            $counts['Anestesi'] += $jmlAnestesi;
+            $pasienCounts['Anestesi'] += $jmlAnestesi;
+
+            // Fallback Operasi OK jika tidak ada di import_remunerasi_details namun jasa_operasi > jasa_operasi_mata
+            $sisaJasaOk = max(0.0, (float) ($remun->jasa_operasi ?? 0) - $jasaOpMata);
+            if ($sisaJasaOk > 0 && empty($pegawaiWithExcelOk[$remun->id_pegawai])) {
+                $jmlOkFallback = $this->hitungJumlahDariTarif($sisaJasaOk, 1500000);
+                $counts['Operasi'] += $jmlOkFallback;
+                $pasienCounts['Operasi'] += $jmlOkFallback;
+            }
+
+            // Fallback Rajal / Ranap jika periode lama tidak memiliki import_remunerasi_details sama sekali untuk dokter ini
+            $hasDoctorExcel = $excelRows->where('id_pegawai', $remun->id_pegawai)->isNotEmpty();
+            if (!$hasDoctorExcel) {
+                $hasDoctorPelayanan = Pelayanan::where('id_periode', $idPeriode)
+                    ->where('id_pegawai', $remun->id_pegawai)
+                    ->exists();
+
+                if (!$hasDoctorPelayanan) {
+                    if ((float) ($remun->jasa_rajal ?? 0) > 0) {
+                        $estRajal = $this->hitungJumlahDariTarif((float) $remun->jasa_rajal, 85000);
+                        $counts['RJ Umum'] += $estRajal;
+                        $pasienCounts['RJ Umum'] += $estRajal;
+                    }
+                    if ((float) ($remun->jasa_ranap ?? 0) > 0) {
+                        $estRanap = $this->hitungJumlahDariTarif((float) $remun->jasa_ranap, 140000);
+                        $counts['RI Umum'] += $estRanap;
+                        $pasienCounts['RI Umum'] += $estRanap;
+                    }
+                }
+            }
+        }
+
+        // 3. Fallback / Penggabungan Aman dari Tabel Legacy `pelayanan`
+        // Untuk pegawai pada periode ini yang datanya hanya tercatat di tabel `pelayanan` (misal data seeder awal)
+        $handledPegawaiIds = collect($excelRows->pluck('id_pegawai'))
+            ->merge($remunRows->filter(function ($r) {
+                return ((float) ($r->jasa_igd ?? 0) + (float) ($r->insentif_eracs ?? 0)
+                    + (float) ($r->jasa_radiologi_xray ?? 0) + (float) ($r->jasa_radiologi_usg ?? 0)
+                    + (float) ($r->jasa_patologi_klinik ?? 0) + (float) ($r->jasa_ekokardiografi ?? 0)
+                    + (float) ($r->jasa_operasi_mata ?? 0)) > 0;
+            })->pluck('id_pegawai'))
+            ->filter()
+            ->unique()
+            ->all();
+
+        $legacyPelayananRows = Pelayanan::where('id_periode', $idPeriode)
+            ->when($idPegawai !== null, fn($q) => $q->where('id_pegawai', $idPegawai))
+            ->when(!empty($handledPegawaiIds), fn($q) => $q->whereNotIn('id_pegawai', $handledPegawaiIds))
+            ->get();
+
+        $legacyRawStats = [];
+        foreach ($legacyPelayananRows as $pRow) {
+            $katMapped = $this->mapLegacyPelayananKategori((string) $pRow->jenis_tindakan, (string) $pRow->sumber_data);
+            $jmlTindakan = (int) ($pRow->jumlah_tindakan ?? 0);
+            $jmlPasien = (int) ($pRow->jumlah_pasien ?? $jmlTindakan);
+
+            $counts[$katMapped] = ($counts[$katMapped] ?? 0) + $jmlTindakan;
+            $pasienCounts[$katMapped] = ($pasienCounts[$katMapped] ?? 0) + $jmlPasien;
+
+            $rawKey = $pRow->jenis_tindakan . '|' . $pRow->sumber_data;
+            if (!isset($legacyRawStats[$rawKey])) {
+                $legacyRawStats[$rawKey] = [
+                    'jenis_tindakan' => $pRow->jenis_tindakan,
+                    'kategori' => $pRow->sumber_data,
+                    'total_pelayanan' => 0,
+                    'total_pasien' => 0,
+                ];
+            }
+            $legacyRawStats[$rawKey]['total_pelayanan'] += $jmlTindakan;
+            $legacyRawStats[$rawKey]['total_pasien'] += $jmlPasien;
+        }
+
+        // Susun items untuk RingkasanTindakan.tsx
+        $items = [];
+        $detailStats = [];
+        $grupSums = [
+            'Rawat Jalan' => 0,
+            'Rawat Inap' => 0,
+            'Operasi' => 0,
+            'Anestesi' => 0,
+            'Pelayanan Khusus' => 0,
+        ];
+
+        foreach (self::KATEGORI_TINDAKAN_MAP as $namaKategori => $grupUtama) {
+            $jumlah = (int) ($counts[$namaKategori] ?? 0);
+            $pasien = (int) ($pasienCounts[$namaKategori] ?? 0);
+
+            $items[] = [
+                'kategori' => $namaKategori,
+                'jumlah' => $jumlah,
+            ];
+
+            $grupSums[$grupUtama] = ($grupSums[$grupUtama] ?? 0) + $jumlah;
+
+            if ($jumlah > 0) {
+                $detailStats[] = [
+                    'jenis_tindakan' => $namaKategori,
+                    'kategori' => $grupUtama,
+                    'total_pelayanan' => $jumlah,
+                    'total_pasien' => $pasien,
+                ];
+            }
+        }
+
+        // Jika seluruh data berasal murni dari seeder legacy `pelayanan` (tanpa import/manual baru), gunakan label asli `jenis_tindakan` untuk grafik Ketua/Admin bila lebih spesifik
+        if ($excelRows->isEmpty() && $remunRows->isEmpty() && !empty($legacyRawStats)) {
+            $detailStats = array_values(array_filter($legacyRawStats, fn($s) => $s['total_pelayanan'] > 0));
+        }
+
+        $distribusiGrup = [];
+        foreach ($grupSums as $namaGrup => $jmlGrup) {
+            $distribusiGrup[] = [
+                'kategori' => $namaGrup,
+                'jumlah_tindakan' => (int) $jmlGrup,
+            ];
+        }
+
+        $totalTindakan = (int) array_sum($counts);
+        $totalPasien = (int) array_sum($pasienCounts);
+
+        return [
+            'items' => $items,
+            'detail_stats' => $detailStats,
+            'distribusi_grup' => $distribusiGrup,
+            'total_tindakan' => $totalTindakan,
+            'total_pasien' => $totalPasien,
+        ];
     }
 
     /**
@@ -143,7 +491,6 @@ class DashboardController extends Controller
         $totalDiterimaFormat = 'Rp ' . number_format($totalDiterima, 0, ',', '.');
 
         $rincian = [
-            // Field ringkasan top-level untuk kompatibilitas kartu DashboardUser
             'id_periode' => (int) $periode->id_periode,
             'id_perhitungan' => (int) $remun->id_perhitungan,
             'periode' => $namaPeriode,
@@ -152,7 +499,6 @@ class DashboardController extends Controller
             'total_bruto' => $totalBruto,
             'total_pajak' => $totalPajak,
             'status_perhitungan' => 'terverifikasi',
-            // 6 Blok identik dengan detailRiwayatPeriode di RemunerasiController
             'header' => [
                 'id_periode' => (int) $periode->id_periode,
                 'id_perhitungan' => (int) $remun->id_perhitungan,
@@ -240,23 +586,40 @@ class DashboardController extends Controller
             'unit_kerja' => $pegawai?->unit_kerja ?? '-',
         ];
 
-        // 2. Data Pelayanan & Tindakan Berdasarkan Periode Terpilih
-        $queryTindakan = Pelayanan::where('id_pegawai', $idPegawai)
-            ->when($periode, fn($q) => $q->where('id_periode', $periode->id_periode));
+        // 2. Data Pelayanan & Tindakan Riil Berdasarkan Periode Terpilih
+        $agregasiTindakan = $idPegawai
+            ? $this->aggregateTindakanByPeriode($periode?->id_periode, (string) $idPegawai)
+            : $this->aggregateTindakanByPeriode(null);
 
-        $totalTindakan = (int) $queryTindakan->sum('jumlah_tindakan');
-        $totalPasien = (int) $queryTindakan->sum('jumlah_pasien');
-        $daftarTindakan = $queryTindakan->get();
+        $remunPeriode = ($idPegawai && $periode)
+            ? PerhitunganRemunerasi::where('id_pegawai', $idPegawai)->where('id_periode', $periode->id_periode)->first()
+            : null;
+
+        $isVerifiedTindakan = $remunPeriode && $remunPeriode->status_perhitungan === 'terverifikasi';
+        $daftarTindakanLegacy = ($idPegawai && $periode)
+            ? Pelayanan::where('id_pegawai', $idPegawai)->where('id_periode', $periode->id_periode)->get()
+            : collect();
 
         $detailTindakan = [
+            'id_periode' => $periode?->id_periode,
             'periode' => $periode?->nama_periode ?? '-',
-            'total_tindakan' => $totalTindakan,
-            'total_pasien' => $totalPasien,
+            'total_tindakan' => $agregasiTindakan['total_tindakan'],
+            'totalTindakan' => $agregasiTindakan['total_tindakan'],
+            'total_pasien' => $agregasiTindakan['total_pasien'],
+            'is_contoh' => false,
+            'isContoh' => false,
+            'items' => $agregasiTindakan['items'],
             'status_tindakan' => [
-                'tervalidasi' => (int) (clone $queryTindakan)->where('status_validasi', 'valid')->sum('jumlah_tindakan'),
-                'menunggu_validasi' => (int) (clone $queryTindakan)->where('status_validasi', 'pending')->sum('jumlah_tindakan'),
+                'tervalidasi' => $isVerifiedTindakan
+                    ? $agregasiTindakan['total_tindakan']
+                    : (int) $daftarTindakanLegacy->where('status_validasi', 'valid')->sum('jumlah_tindakan'),
+                'menunggu_validasi' => !$isVerifiedTindakan
+                    ? $agregasiTindakan['total_tindakan']
+                    : (int) $daftarTindakanLegacy->where('status_validasi', 'pending')->sum('jumlah_tindakan'),
             ],
-            'rincian_tindakan' => $daftarTindakan
+            'rincian_tindakan' => $daftarTindakanLegacy->isNotEmpty()
+                ? $daftarTindakanLegacy
+                : $agregasiTindakan['items'],
         ];
 
         // 3. Detail Remunerasi Terverifikasi Sesuai Periode Terpilih
@@ -279,6 +642,67 @@ class DashboardController extends Controller
                 'pesan_status' => $remunEvaluated['pesan_status'],
                 'rincian_remunerasi' => $remunEvaluated['rincian_remunerasi'],
             ]
+        ], 200);
+    }
+
+    /**
+     * Endpoint Khusus: Detail Tindakan Tenaga Medis (Data Riil untuk RingkasanTindakan.tsx)
+     * GET /api/user/dashboard/detail-tindakan
+     */
+    public function detailTindakanUser(Request $request)
+    {
+        $user = $request->user();
+        $pegawai = $this->resolvePegawaiFromRequest($request);
+        $idPegawai = $pegawai?->id_pegawai ?? $user?->id_pegawai;
+
+        $idPeriodeParam = $request->query('id_periode');
+        $periode = $idPeriodeParam
+            ? PeriodeRemunerasi::find($idPeriodeParam)
+            : PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
+
+        if (!$periode) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data periode remunerasi belum tersedia.',
+            ], 404);
+        }
+
+        if (!$idPegawai) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akun Anda belum tertaut ke data tenaga medis.',
+            ], 404);
+        }
+
+        $agregasi = $this->aggregateTindakanByPeriode((int) $periode->id_periode, (string) $idPegawai);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Detail tindakan tenaga medis berhasil dimuat.',
+            'data' => [
+                'pegawai' => [
+                    'id_pegawai' => $idPegawai,
+                    'nama_pegawai' => $pegawai?->nama_pegawai ?? $user?->nama ?? '-',
+                    'nik' => $pegawai?->nik ?? $user?->nik ?? '-',
+                    'nip' => $pegawai?->nip ?? $user?->nip ?? '-',
+                    'profesi' => $pegawai?->profesi ?? $user?->profesi ?? '-',
+                ],
+                'periode' => [
+                    'id_periode' => $periode->id_periode,
+                    'nama_periode' => $periode->nama_periode,
+                    'tanggal_mulai' => $periode->tanggal_mulai,
+                    'tanggal_selesai' => $periode->tanggal_selesai,
+                ],
+                'nama_periode' => $periode->nama_periode,
+                'total_tindakan' => $agregasi['total_tindakan'],
+                'totalTindakan' => $agregasi['total_tindakan'],
+                'total_pasien' => $agregasi['total_pasien'],
+                'jumlah_kategori' => count($agregasi['items']),
+                'is_contoh' => false,
+                'isContoh' => false,
+                'items' => $agregasi['items'],
+                'rincian_kategori' => $agregasi['items'],
+            ],
         ], 200);
     }
 
@@ -325,7 +749,6 @@ class DashboardController extends Controller
             'rincian_remunerasi' => $rincian,
         ];
 
-        // Jika sudah terverifikasi, sertakan juga 6 blok di root data agar langsung kompatibel dengan CardProfilDokter & RincianRemunerasi
         if ($remunEvaluated['sudah_terverifikasi'] && is_array($rincian)) {
             $payloadData['header'] = $rincian['header'];
             $payloadData['identitas_dokter'] = $rincian['identitas_dokter'];
@@ -360,11 +783,11 @@ class DashboardController extends Controller
     }
 
     /**
-     * Logika Agregasi Data Pelayanan & Grafik (Ketua Remunerasi & Super Admin)
+     * Logika Agregasi Data Pelayanan & Grafik Riil (Ketua Remunerasi & Super Admin)
+     * Mengagregasi tindakan seluruh pegawai pada id_periode terpilih dari import_remunerasi_details, perhitungan_remunerasi, & pelayanan
      */
     private function getStatistikPelayananDashboard(Request $request, string $roleTitle)
     {
-        // 1. Tentukan Periode Aktif
         $idPeriode = $request->query('id_periode');
         $periodeAktif = $idPeriode
             ? PeriodeRemunerasi::find($idPeriode)
@@ -377,58 +800,43 @@ class DashboardController extends Controller
             ], 404);
         }
 
-        $queryPelayanan = Pelayanan::where('id_periode', $periodeAktif->id_periode);
+        // 1. Agregasi seluruh tindakan rumah sakit pada periode terpilih
+        $agregasiPeriode = $this->aggregateTindakanByPeriode((int) $periodeAktif->id_periode, null);
+        $totalPelayanan = (int) $agregasiPeriode['total_tindakan'];
+        $totalPasien = (int) $agregasiPeriode['total_pasien'];
 
-        // 2. Ringkasan Total Pelayanan & Pasien
-        $totalPelayanan = (int) $queryPelayanan->sum('jumlah_tindakan');
-        $totalPasien = (int) $queryPelayanan->sum('jumlah_pasien');
+        $detailStats = collect($agregasiPeriode['detail_stats']);
 
-        // 3. Ambil Daftar Seluruh Pelayanan Berdasarkan Kuantitas Tindakan (Bentuk Array/List)
-        $queryStatistik = Pelayanan::select(
-            'jenis_tindakan',
-            'sumber_data as kategori',
-            DB::raw('SUM(jumlah_tindakan) as total_pelayanan'),
-            DB::raw('SUM(jumlah_pasien) as total_pasien')
-        )
-            ->where('id_periode', $periodeAktif->id_periode)
-            ->groupBy('jenis_tindakan', 'sumber_data');
+        // Urutkan Tertinggi -> Terendah (digunakan oleh AdminKetuaDB.tsx & GrafikPelayanan.tsx)
+        $pelayananTertinggiList = $detailStats
+            ->sortByDesc('total_pelayanan')
+            ->values();
 
-        // List Array Lengkap (Diurutkan dari Tertinggi ke Terendah)
-        $pelayananTertinggiList = (clone $queryStatistik)
-            ->orderByDesc('total_pelayanan')
-            ->get();
+        // Urutkan Terendah -> Tertinggi
+        $pelayananTerendahList = $detailStats
+            ->sortBy('total_pelayanan')
+            ->values();
 
-        // List Array Lengkap (Diurutkan dari Terendah ke Tertinggi)
-        $pelayananTerendahList = (clone $queryStatistik)
-            ->orderBy('total_pelayanan', 'asc')
-            ->get();
+        // 2. Data Distribusi Grafik Kategori (5 Layanan Utama)
+        $distribusiKategori = $agregasiPeriode['distribusi_grup'];
 
-        // 4. Data Distribusi Grafik Kategori (5 Layanan Utama)
-        $kategoriList = ['Rawat Jalan', 'Rawat Inap', 'Operasi', 'Anestesi', 'Pelayanan Khusus'];
-        $distribusiKategori = [];
-
-        foreach ($kategoriList as $kategori) {
-            $jumlah = (int) Pelayanan::where('id_periode', $periodeAktif->id_periode)
-                ->where('sumber_data', $kategori)
-                ->sum('jumlah_tindakan');
-
-            $distribusiKategori[] = [
-                'kategori' => $kategori,
-                'jumlah_tindakan' => $jumlah
-            ];
-        }
-
-        // 5. Tren Pelayanan Bulanan (Grafik Multi-Periode)
-        $trenBulanan = PeriodeRemunerasi::orderBy('id_periode', 'asc')
+        // 3. Tren Pelayanan Bulanan (Grafik Multi-Periode: 6 periode terakhir terurut kronologis)
+        $trenBulanan = PeriodeRemunerasi::orderBy('id_periode', 'desc')
             ->take(6)
             ->get()
+            ->reverse()
+            ->values()
             ->map(function ($p) {
+                $agg = $this->aggregateTindakanByPeriode((int) $p->id_periode, null);
                 return [
                     'id_periode' => $p->id_periode,
                     'nama_periode' => $p->nama_periode,
-                    'total_pelayanan' => (int) Pelayanan::where('id_periode', $p->id_periode)->sum('jumlah_tindakan'),
+                    'total_pelayanan' => (int) $agg['total_tindakan'],
                 ];
             });
+
+        $topItem = $pelayananTertinggiList->first();
+        $lowItem = $pelayananTerendahList->first();
 
         return response()->json([
             'status' => 'success',
@@ -448,30 +856,28 @@ class DashboardController extends Controller
                     'total_pelayanan' => $totalPelayanan,
                     'total_pelayanan_rumah_sakit' => $totalPelayanan,
                     'total_pasien' => $totalPasien,
-                    'total_kategori_pelayanan' => count($kategoriList),
-                    // Menyediakan objek tunggal peringkat 1
-                    'pelayanan_tertinggi' => $pelayananTertinggiList->first() ? [
-                        'jenis_tindakan' => $pelayananTertinggiList->first()->jenis_tindakan,
-                        'total' => (int) $pelayananTertinggiList->first()->total_pelayanan,
+                    'total_kategori_pelayanan' => count($distribusiKategori),
+                    'pelayanan_tertinggi' => $topItem ? [
+                        'jenis_tindakan' => $topItem['jenis_tindakan'],
+                        'total' => (int) $topItem['total_pelayanan'],
                     ] : null,
-                    'pelayanan_terendah' => $pelayananTerendahList->first() ? [
-                        'jenis_tindakan' => $pelayananTerendahList->first()->jenis_tindakan,
-                        'total' => (int) $pelayananTerendahList->first()->total_pelayanan,
+                    'pelayanan_terendah' => $lowItem ? [
+                        'jenis_tindakan' => $lowItem['jenis_tindakan'],
+                        'total' => (int) $lowItem['total_pelayanan'],
                     ] : null,
                 ],
-                // Kembalikan Array/List Lengkap agar komponen tabel/list frontend kembali terisi semua
                 'statistik_pelayanan_tertinggi' => $pelayananTertinggiList,
                 'statistik_pelayanan_terendah' => $pelayananTerendahList,
                 'grafik' => [
-                    'labels' => $trenBulanan->pluck('nama_periode'),
-                    'series_tren' => $trenBulanan->pluck('total_pelayanan'),
+                    'labels' => $trenBulanan->pluck('nama_periode')->values(),
+                    'series_tren' => $trenBulanan->pluck('total_pelayanan')->values(),
                     'distribusi_kategori' => $distribusiKategori,
-                    'tren_bulanan' => $trenBulanan
+                    'tren_bulanan' => $trenBulanan,
                 ],
                 'grafik_pelayanan' => [
-                    'labels' => $trenBulanan->pluck('nama_periode'),
-                    'series_total_tindakan' => $trenBulanan->pluck('total_pelayanan'),
-                ]
+                    'labels' => $trenBulanan->pluck('nama_periode')->values(),
+                    'series_total_tindakan' => $trenBulanan->pluck('total_pelayanan')->values(),
+                ],
             ]
         ], 200);
     }

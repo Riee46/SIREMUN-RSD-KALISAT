@@ -41,6 +41,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/laporan/slip-gaji/{id_periode}', [LaporanController::class, 'slipGaji']);
 
     Route::get('/user/dashboard/rincian-remunerasi', [DashboardController::class, 'rincianRemunerasiUser']);
+    Route::get('/user/dashboard/detail-tindakan', [DashboardController::class, 'detailTindakanUser']);
 
     Route::middleware('role:user')->prefix('user')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'userDashboard']);
@@ -102,6 +103,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/periode/{id_periode}', [PeriodeController::class, 'update']);
         Route::delete('/periode/{id_periode}', [PeriodeController::class, 'destroy']);
 
+        Route::post('/pegawai/sync-simpeg', [PegawaiController::class, 'syncSimpeg']);
         Route::post('/pegawai', [PegawaiController::class, 'store']);
         Route::put('/pegawai/{id_pegawai}', [PegawaiController::class, 'update']);
         Route::delete('/pegawai/{id_pegawai}', [PegawaiController::class, 'destroy']);

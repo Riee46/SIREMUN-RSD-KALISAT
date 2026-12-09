@@ -1170,14 +1170,14 @@ class OpenApiSpec
 
     #[OA\Get(
         path: "/api/laporan/remunerasi",
-        summary: "Menampilkan ringkasan & rincian laporan remunerasi terverifikasi",
+        summary: "Menampilkan ringkasan & rincian 19 kolom laporan remunerasi terverifikasi",
         security: [["sanctum" => []]],
         tags: ["Laporan & Slip Gaji"],
         parameters: [
             new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
             new OA\Parameter(name: "tahun", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 2026)),
-            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "string", example: "9")),
-            new OA\Parameter(name: "rentang", in: "query", required: false, description: "Contoh: 1_bulan, 3_bulan, 6_bulan, 1_tahun, atau YYYY-MM-DD,YYYY-MM-DD", schema: new OA\Schema(type: "string", example: "3_bulan")),
+            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "string", example: "09")),
+            new OA\Parameter(name: "rentang", in: "query", required: false, description: "Contoh: 01-06 (rentang bulan), 3_bulan, atau YYYY-MM-DD,YYYY-MM-DD", schema: new OA\Schema(type: "string", example: "01-09")),
             new OA\Parameter(name: "profesi", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Dokter Spesialis")),
             new OA\Parameter(name: "search", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Budi"))
         ],
@@ -1189,20 +1189,20 @@ class OpenApiSpec
 
     #[OA\Get(
         path: "/api/laporan/remunerasi/export-pdf",
-        summary: "Mengunduh laporan resmi RSD Kalisat dalam format PDF terproteksi password",
+        summary: "Mengunduh laporan resmi RSD Kalisat format A4 Landscape (seluruh 19 kolom UI + Grand Total per kolom)",
         security: [["sanctum" => []]],
         tags: ["Laporan & Slip Gaji"],
         parameters: [
             new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
             new OA\Parameter(name: "tahun", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 2026)),
-            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "string", example: "9")),
-            new OA\Parameter(name: "rentang", in: "query", required: false, schema: new OA\Schema(type: "string", example: "3_bulan")),
+            new OA\Parameter(name: "bulan", in: "query", required: false, schema: new OA\Schema(type: "string", example: "09")),
+            new OA\Parameter(name: "rentang", in: "query", required: false, schema: new OA\Schema(type: "string", example: "01-09")),
             new OA\Parameter(name: "profesi", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Dokter Spesialis")),
             new OA\Parameter(name: "search", in: "query", required: false, schema: new OA\Schema(type: "string", example: "Budi")),
             new OA\Parameter(name: "password", in: "query", required: false, schema: new OA\Schema(type: "string", example: "SIREMUN2026"))
         ],
         responses: [
-            new OA\Response(response: 200, description: "File PDF terproteksi password (header X-PDF-Password)")
+            new OA\Response(response: 200, description: "File PDF A4 Landscape terproteksi password (header X-PDF-Password)")
         ]
     )]
     public function laporanExportPdf() {}
@@ -1410,4 +1410,53 @@ class OpenApiSpec
         ]
     )]
     public function pegawaiDestroy() {}
+
+    #[OA\Get(
+        path: "/api/user/dashboard/detail-tindakan",
+        summary: "Menampilkan rincian jumlah tindakan riil per kategori untuk Tenaga Medis (RingkasanTindakan)",
+        security: [["sanctum" => []]],
+        tags: ["Dashboard"],
+        parameters: [
+            new OA\Parameter(name: "id_periode", in: "query", required: false, schema: new OA\Schema(type: "integer", example: 3)),
+            new OA\Parameter(name: "id_pegawai", in: "query", required: false, description: "Opsional untuk Super Admin / Ketua Remunerasi", schema: new OA\Schema(type: "string", example: "PEG-001"))
+        ],
+        responses: [
+            new OA\Response(response: 200, description: "Detail tindakan tenaga medis berhasil dimuat"),
+            new OA\Response(response: 404, description: "Data periode atau tenaga medis tidak ditemukan")
+        ]
+    )]
+    public function userDetailTindakan() {}
+
+    #[OA\Post(
+        path: "/api/pegawai/sync-simpeg",
+        summary: "Sinkronisasi data tenaga medis dari SIMPEG & penautan otomatis relasi akun (Khusus Super Admin)",
+        security: [["sanctum" => []]],
+        tags: ["Pegawai"],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(
+                        property: "items",
+                        type: "array",
+                        description: "Opsional: daftar data pegawai SIMPEG jika dikirim manual via payload",
+                        items: new OA\Items(
+                            properties: [
+                                new OA\Property(property: "nik", type: "string", example: "3509211205950001"),
+                                new OA\Property(property: "nip", type: "string", example: "198501152010011001"),
+                                new OA\Property(property: "nama_pegawai", type: "string", example: "dr. Arif Rahman, Sp.A"),
+                                new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Anak"),
+                                new OA\Property(property: "jabatan", type: "string", example: "Dokter Madya"),
+                                new OA\Property(property: "unit_kerja", type: "string", example: "Poli Anak")
+                            ]
+                        )
+                    )
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: "Sinkronisasi SIMPEG berhasil dijalankan")
+        ]
+    )]
+    public function pegawaiSyncSimpeg() {}
 }

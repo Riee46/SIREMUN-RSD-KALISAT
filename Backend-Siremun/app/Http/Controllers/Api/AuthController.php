@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Akun;
+use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -15,6 +16,36 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    protected WhatsAppService $whatsAppService;
+
+    public function __construct(WhatsAppService $whatsAppService)
+    {
+        $this->whatsAppService = $whatsAppService;
+    }
+
+    /**
+     * Cari akun berdasarkan berbagai variasi format nomor WhatsApp (08..., 628..., +628...)
+     */
+    private function findAkunByPhone(?string $phone): ?Akun
+    {
+        $candidates = $this->whatsAppService->phoneCandidates($phone);
+        if (empty($candidates)) {
+            return null;
+        }
+
+        return Akun::with('pegawai')
+            ->where(function ($q) use ($candidates) {
+                $q->whereIn('nomor_whatsapp', $candidates);
+                if (Schema::hasColumn('akun', 'no_wa')) {
+                    $q->orWhereIn('no_wa', $candidates);
+                }
+                if (Schema::hasColumn('akun', 'no_hp')) {
+                    $q->orWhereIn('no_hp', $candidates);
+                }
+            })
+            ->first();
+    }
+
     /**
      * Login User & Menerbitkan Token Sanctum via NIK dan Password
      */
@@ -39,9 +70,9 @@ class AuthController extends Controller
                 'user' => [
                     'id_akun' => $akun->id_akun,
                     'nik' => $akun->nik,
-                    'nip' => $akun->nip,
-                    'nama' => $akun->pegawai?->nama_pegawai ?? 'Pegawai',
-                    'profesi' => $akun->pegawai?->profesi,
+                    'nip' => $akun->nip ?? $akun->pegawai?->nip,
+                    'nama' => $akun->pegawai?->nama_pegawai ?? $akun->nama ?? 'Pegawai',
+                    'profesi' => $akun->pegawai?->profesi ?? $akun->profesi,
                     'jabatan' => $akun->pegawai?->jabatan,
                     'role' => $akun->role,
                     'email' => $akun->email,
@@ -63,7 +94,10 @@ class AuthController extends Controller
             'message' => 'Profil berhasil dimuat',
             'data' => [
                 'id_akun' => $user->id_akun,
-                'nip' => $user->nip,
+                'nik' => $user->nik,
+                'nip' => $user->nip ?? $user->pegawai?->nip,
+                'nama' => $user->pegawai?->nama_pegawai ?? $user->nama,
+                'profesi' => $user->pegawai?->profesi ?? $user->profesi,
                 'role' => $user->role,
                 'email' => $user->email,
                 'nomor_whatsapp' => $user->nomor_whatsapp,
@@ -168,7 +202,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Request OTP Pemulihan Password (Disimpan di Cache 5 Menit, Tanpa Tabel Database)
+     * Request OTP Pemulihan Password via WhatsApp Gateway (Disimpan di Cache 5 Menit)
      */
     public function forgotPassword(Request $request)
     {
@@ -185,8 +219,8 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // Cek apakah nomor WhatsApp terdaftar
-        $akun = Akun::where('nomor_whatsapp', $request->nomor_whatsapp)->first();
+        // Cek apakah nomor WhatsApp terdaftar (mendukung format 08... maupun 628... / +628...)
+        $akun = $this->findAkunByPhone($request->nomor_whatsapp);
 
         if (!$akun) {
             return response()->json([
@@ -198,21 +232,34 @@ class AuthController extends Controller
         // 1. Generate OTP 6 digit acak
         $otp = (string) random_int(100000, 999999);
 
-        // 2. Simpan OTP di Laravel Cache selama 5 Menit (Tidak masuk tabel database)
-        $cacheKey = 'otp_' . $request->nomor_whatsapp;
-        Cache::put($cacheKey, $otp, now()->addMinutes(5));
+        // 2. Simpan OTP di Laravel Cache selama 5 Menit menggunakan key ternormalisasi
+        $targetPhone = $akun->nomor_whatsapp ?: $request->nomor_whatsapp;
+        $normalizedPhone = $this->whatsAppService->normalizePhone($targetPhone) ?: trim($request->nomor_whatsapp);
+        Cache::put('otp_' . $normalizedPhone, $otp, now()->addMinutes(5));
+        if (trim($request->nomor_whatsapp) !== $normalizedPhone) {
+            Cache::put('otp_' . trim($request->nomor_whatsapp), $otp, now()->addMinutes(5));
+        }
 
-        // 3. Log OTP untuk monitoring server
-        Log::info("Kode OTP untuk {$request->nomor_whatsapp}: {$otp} (Berlaku 5 menit)");
+        // 3. Kirim pesan OTP melalui WhatsAppService (Gateway atau Fallback Simulasi)
+        $namaUser = $akun->pegawai?->nama_pegawai ?? $akun->nama ?? null;
+        $waResult = $this->whatsAppService->sendOtpMessage($targetPhone, $otp, $namaUser);
+
+        Log::info("Kode OTP diterbitkan untuk {$normalizedPhone}: {$otp} (WA Terkirim: " . ($waResult['success'] ? 'ya' : 'tidak') . ')');
+
+        $isLiveGatewaySent = !empty($waResult['success']) && empty($waResult['simulated']);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Kode OTP berhasil diterbitkan. Berlaku selama 5 menit.',
+            'message' => $isLiveGatewaySent
+                ? 'Kode OTP berhasil dikirim ke WhatsApp Anda. Berlaku selama 5 menit.'
+                : 'Kode OTP berhasil diterbitkan. Berlaku selama 5 menit.',
             'data' => [
                 'nomor_whatsapp' => $request->nomor_whatsapp,
                 'expired_in' => '5 menit',
-                // Dikembalikan sementara untuk kemudahan testing tim frontend sebelum API WA aktif
-                'otp_testing' => config('app.debug') ? $otp : null,
+                'wa_terkirim' => (bool) ($waResult['success'] ?? false),
+                'wa_simulated' => (bool) ($waResult['simulated'] ?? false),
+                // Disertakan saat mode debug atau simulasi sebelum WA_GATEWAY_URL eksternal aktif
+                'otp_testing' => (config('app.debug') || !empty($waResult['simulated'])) ? $otp : null,
             ]
         ], 200);
     }
@@ -237,11 +284,13 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $cacheKey = 'otp_' . $request->nomor_whatsapp;
-        $cachedOtp = Cache::get($cacheKey);
+        $rawPhone = trim((string) $request->nomor_whatsapp);
+        $normalizedPhone = $this->whatsAppService->normalizePhone($rawPhone) ?: $rawPhone;
+
+        $cachedOtp = Cache::get('otp_' . $normalizedPhone) ?? Cache::get('otp_' . $rawPhone);
 
         // Validasi kecocokan dan status kedaluwarsa
-        if (!$cachedOtp || $cachedOtp !== $request->otp_code) {
+        if (!$cachedOtp || (string) $cachedOtp !== trim((string) $request->otp_code)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Kode OTP salah atau telah kedaluwarsa (masa berlaku 5 menit)',
@@ -249,11 +298,12 @@ class AuthController extends Controller
         }
 
         // Langsung hanguskan OTP setelah verifikasi berhasil (one-time use)
-        Cache::forget($cacheKey);
+        Cache::forget('otp_' . $normalizedPhone);
+        Cache::forget('otp_' . $rawPhone);
 
         // Terbitkan token reset sementara yang juga berlaku selama 5 menit di Cache
         $resetToken = Str::random(60);
-        Cache::put('reset_token_' . $resetToken, $request->nomor_whatsapp, now()->addMinutes(5));
+        Cache::put('reset_token_' . $resetToken, $normalizedPhone, now()->addMinutes(5));
 
         return response()->json([
             'status' => 'success',
@@ -270,6 +320,13 @@ class AuthController extends Controller
      */
     public function resetPassword(Request $request)
     {
+        // Dukung baik password_confirmation maupun konfirmasi_password
+        if (!$request->filled('password_confirmation') && $request->filled('konfirmasi_password')) {
+            $request->merge([
+                'password_confirmation' => $request->input('konfirmasi_password'),
+            ]);
+        }
+
         $validator = Validator::make($request->all(), [
             'reset_token' => 'required|string',
             'password' => 'required|string|min:6|confirmed',
@@ -277,7 +334,7 @@ class AuthController extends Controller
             'reset_token.required' => 'Token reset wajib disertakan.',
             'password.required' => 'Password baru wajib diisi.',
             'password.min' => 'Password minimal harus 6 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'password.confirmed' => 'Konfirmasi Password tidak sesuai.',
         ]);
 
         if ($validator->fails()) {
@@ -298,7 +355,7 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $akun = Akun::where('nomor_whatsapp', $nomorWhatsapp)->first();
+        $akun = $this->findAkunByPhone((string) $nomorWhatsapp);
 
         if (!$akun) {
             return response()->json([
@@ -307,12 +364,10 @@ class AuthController extends Controller
             ], 404);
         }
 
-        // Perbarui password di database
         $akun->update([
             'password' => Hash::make($request->password)
         ]);
 
-        // Hapus token reset dari Cache
         Cache::forget($tokenKey);
 
         return response()->json([

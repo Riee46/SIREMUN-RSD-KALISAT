@@ -62,6 +62,7 @@ class PengirimanRemunerasiController extends Controller
                 'id_pegawai' => $remun->id_pegawai,
                 'nama_pegawai' => $remun->pegawai->nama_pegawai ?? '-',
                 'nip' => $remun->pegawai->nip ?? '-',
+                'nik' => $remun->pegawai->nik ?? '-',
                 'profesi' => $remun->pegawai->profesi ?? '-',
                 'nomor_whatsapp' => $log->nomor_tujuan ?? $nomorWa,
                 'total_diterima' => (float) $remun->total_diterima,
@@ -148,26 +149,33 @@ class PengirimanRemunerasiController extends Controller
         foreach ($targets as $remun) {
             $pegawai = $remun->pegawai;
             $akun = $pegawai?->akun;
-            $nomorWa = $akun?->nomor_whatsapp ?? $akun?->no_wa ?? $akun?->no_hp ?? null;
+            $rawNomorWa = $akun?->nomor_whatsapp ?? $akun?->no_wa ?? $akun?->no_hp ?? null;
+            $normalizedWa = $this->whatsAppService->normalizePhone($rawNomorWa) ?? $rawNomorWa;
             $linkSlip = "{$appUrl}/api/remunerasi/slip-gaji/{$idPeriode}/download?id_pegawai={$remun->id_pegawai}";
 
+            $potonganJasa = (float) ($remun->potongan_pengganti ?? 0);
+            $barisPotongan = $potonganJasa > 0
+                ? "• Pengurangan Jasa: Rp " . number_format($potonganJasa, 0, ',', '.') . "\n"
+                : '';
+
             $pesan = "*SIREMUN RSD KALISAT*\n"
-                . "Yth. {$pegawai->nama_pegawai},\n"
+                . "Yth. " . ($pegawai->nama_pegawai ?? 'Tenaga Medis') . ",\n"
                 . "Hasil remunerasi Anda untuk periode *{$periode->nama_periode}* telah terverifikasi.\n\n"
                 . "• Total Bruto: Rp " . number_format((float) $remun->total_bruto, 0, ',', '.') . "\n"
-                . "• Pajak: Rp " . number_format((float) $remun->total_pajak, 0, ',', '.') . "\n"
+                . $barisPotongan
+                . "• Pajak PPh 21: Rp " . number_format((float) $remun->total_pajak, 0, ',', '.') . "\n"
                 . "• *Total Diterima: Rp " . number_format((float) $remun->total_diterima, 0, ',', '.') . "*\n\n"
                 . "Unduh Slip Gaji PDF: {$linkSlip}\n"
                 . "(Password PDF menggunakan NIK Anda)";
 
-            $sendResult = $this->whatsAppService->sendMessage($nomorWa, $pesan);
-            $status = $sendResult['success'] ? 'terkirim' : 'gagal';
+            $sendResult = $this->whatsAppService->sendMessage($rawNomorWa, $pesan);
+            $status = !empty($sendResult['success']) ? 'terkirim' : 'gagal';
 
             RiwayatPengirimanRemunerasi::create([
                 'id_perhitungan' => $remun->id_perhitungan,
                 'id_pegawai' => $remun->id_pegawai,
                 'id_periode' => $idPeriode,
-                'nomor_tujuan' => $nomorWa,
+                'nomor_tujuan' => $sendResult['normalized_phone'] ?? $normalizedWa,
                 'status_pengiriman' => $status,
                 'pesan_terkirim' => $pesan,
                 'dikirim_oleh' => $pengirim,
@@ -183,8 +191,9 @@ class PengirimanRemunerasiController extends Controller
             $hasil[] = [
                 'id_pegawai' => $remun->id_pegawai,
                 'nama_pegawai' => $pegawai->nama_pegawai ?? '-',
-                'nomor_tujuan' => $nomorWa,
+                'nomor_tujuan' => $sendResult['normalized_phone'] ?? $normalizedWa,
                 'status_pengiriman' => $status,
+                'simulated' => (bool) ($sendResult['simulated'] ?? false),
                 'keterangan' => $sendResult['message'] ?? $sendResult['error'] ?? null,
             ];
         }

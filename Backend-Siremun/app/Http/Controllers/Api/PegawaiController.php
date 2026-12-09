@@ -7,6 +7,8 @@ use App\Models\Akun;
 use App\Models\Pegawai;
 use App\Models\PerhitunganRemunerasi;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -14,20 +16,88 @@ use Illuminate\Validation\Rule;
 class PegawaiController extends Controller
 {
     /**
-     * Menampilkan daftar seluruh data pegawai (Fitur Pencarian & Filter)
-     * Sesuai Dokumen Sprint 2 Poin 2.1.1 & 2.1.2
+     * Tautkan otomatis akun yang belum memiliki id_pegawai berdasarkan kecocokan NIK atau NIP
+     * agar relasi pegawai.akun (email & nomor_whatsapp) selalu tersinkronisasi untuk UI DetailPegawai
+     */
+    private function autoLinkUnlinkedAkun(): int
+    {
+        $unlinkedAkuns = Akun::whereNull('id_pegawai')->get();
+        $linkedCount = 0;
+
+        foreach ($unlinkedAkuns as $akun) {
+            $pegawai = null;
+            if (!empty($akun->nik)) {
+                $pegawai = Pegawai::where('nik', $akun->nik)->first();
+            }
+            if (!$pegawai && !empty($akun->nip)) {
+                $pegawai = Pegawai::where('nip', $akun->nip)->first();
+            }
+
+            if ($pegawai) {
+                $alreadyUsed = Akun::where('id_pegawai', $pegawai->id_pegawai)
+                    ->where('id_akun', '!=', $akun->id_akun)
+                    ->exists();
+
+                if (!$alreadyUsed) {
+                    $akun->id_pegawai = $pegawai->id_pegawai;
+                    $akun->save();
+                    $linkedCount++;
+                }
+            }
+        }
+
+        return $linkedCount;
+    }
+
+    /**
+     * Generate ID Pegawai baru dengan format PEG-XXX
+     */
+    private function generateIdPegawai(): string
+    {
+        $count = Pegawai::count() + 1;
+        do {
+            $idPegawai = 'PEG-' . str_pad((string) $count, 3, '0', STR_PAD_LEFT);
+            $count++;
+        } while (Pegawai::where('id_pegawai', $idPegawai)->exists());
+
+        return $idPegawai;
+    }
+
+    /**
+     * Menampilkan daftar seluruh data tenaga medis SIMPEG (Fitur Pencarian & Filter)
+     * Sesuai Dokumen Sprint 2 Poin 2.1.1 & 2.1.2 serta kontrak PegawaiService.ts
      */
     public function index(Request $request)
     {
+        $this->autoLinkUnlinkedAkun();
+
         $query = Pegawai::with('akun');
 
-        // Fitur Pencarian (Berdasarkan Nama Pegawai, NIP, atau NIK)
+        // Filter bersih tenaga medis: kecualikan baris non-medis struktural murni (role super_admin tanpa profesi medis)
+        // kecuali diminta eksplisit lewat ?include_non_medis=1
+        if (!$request->boolean('include_non_medis', false)) {
+            $query->where(function ($q) {
+                $q->whereDoesntHave('akun', function ($sub) {
+                    $sub->where('role', 'super_admin');
+                })->orWhere(function ($medisCheck) {
+                    $medisCheck->whereNotNull('profesi')
+                        ->whereNotIn('profesi', ['', '-', 'Super Admin', 'Superadmin', 'Administrator', 'Admin']);
+                });
+            });
+        }
+
+        // Fitur Pencarian (Berdasarkan Nama Pegawai, NIP, NIK, Profesi, atau Email/WA Akun)
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('nama_pegawai', 'like', "%{$search}%")
                     ->orWhere('nip', 'like', "%{$search}%")
-                    ->orWhere('nik', 'like', "%{$search}%");
+                    ->orWhere('nik', 'like', "%{$search}%")
+                    ->orWhere('profesi', 'like', "%{$search}%")
+                    ->orWhereHas('akun', function ($sub) use ($search) {
+                        $sub->where('email', 'like', "%{$search}%")
+                            ->orWhere('nomor_whatsapp', 'like', "%{$search}%");
+                    });
             });
         }
 
@@ -37,15 +107,15 @@ class PegawaiController extends Controller
         }
 
         // Filter Profesi
-        if ($request->filled('profesi')) {
+        if ($request->filled('profesi') && !in_array(strtolower((string) $request->profesi), ['semua', 'all', 'semua profesi'], true)) {
             $query->where('profesi', $request->profesi);
         }
 
-        // Dukungan Paginasi: jika per_page = 'all' tampilkan semua, jika tidak gunakan paginate
+        // Dukungan Paginasi sesuai PegawaiService.ts
         if ($request->query('per_page') === 'all') {
             $pegawai = $query->orderBy('nama_pegawai', 'asc')->get();
         } else {
-            $perPage = (int) $request->input('per_page', 10);
+            $perPage = max(1, (int) $request->input('per_page', 10));
             $pegawai = $query->orderBy('nama_pegawai', 'asc')->paginate($perPage);
         }
 
@@ -57,12 +127,137 @@ class PegawaiController extends Controller
     }
 
     /**
+     * POST /api/pegawai/sync-simpeg
+     * Sinkronisasi data tenaga medis dari API SIMPEG (jika SIMPEG_API_URL dikonfigurasi atau dikirim batch)
+     * sekaligus menautkan dan menyelaraskan relasi tabel pegawai <-> akun
+     */
+    public function syncSimpeg(Request $request)
+    {
+        $simpegUrl = config('services.simpeg.url');
+        $simpegToken = config('services.simpeg.token');
+        $timeout = (int) config('services.simpeg.timeout', 20);
+
+        $externalItems = [];
+        $sourceMode = 'local_sync';
+
+        if (is_array($request->input('items')) && !empty($request->input('items'))) {
+            $externalItems = $request->input('items');
+            $sourceMode = 'payload_sync';
+        } elseif (!empty($simpegUrl)) {
+            try {
+                $httpReq = Http::timeout(max(5, $timeout));
+                if (!empty($simpegToken)) {
+                    $httpReq = $httpReq->withToken($simpegToken);
+                }
+                $resp = $httpReq->get($simpegUrl);
+                if ($resp->successful()) {
+                    $json = $resp->json();
+                    $externalItems = $json['data'] ?? (is_array($json) ? $json : []);
+                    $sourceMode = 'simpeg_api';
+                } else {
+                    Log::warning('SIMPEG API mengembalikan status HTTP ' . $resp->status());
+                }
+            } catch (\Throwable $e) {
+                Log::error('Gagal menarik data SIMPEG eksternal: ' . $e->getMessage());
+            }
+        }
+
+        $ditambahkan = 0;
+        $diperbarui = 0;
+
+        foreach ($externalItems as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $nik = trim((string) ($row['nik'] ?? ''));
+            $nama = trim((string) ($row['nama_pegawai'] ?? $row['nama'] ?? ''));
+            $profesi = trim((string) ($row['profesi'] ?? ''));
+
+            if ($nik === '' || $nama === '') {
+                continue;
+            }
+
+            // Filter khusus tenaga medis jika flag kategori/jenis tersedia dari SIMPEG
+            $kategoriPegawai = strtolower(trim((string) ($row['jenis_tenaga'] ?? $row['kategori'] ?? '')));
+            if ($kategoriPegawai !== '' && !str_contains($kategoriPegawai, 'medis') && !str_contains($kategoriPegawai, 'dokter')) {
+                continue;
+            }
+
+            $existing = Pegawai::where('nik', $nik)->first();
+            if ($existing) {
+                $existing->nama_pegawai = $nama;
+                if (!empty($row['nip'])) {
+                    $existing->nip = $row['nip'];
+                }
+                if ($profesi !== '') {
+                    $existing->profesi = $profesi;
+                }
+                if (!empty($row['jabatan'])) {
+                    $existing->jabatan = $row['jabatan'];
+                }
+                if (!empty($row['unit_kerja'])) {
+                    $existing->unit_kerja = $row['unit_kerja'];
+                }
+                $existing->save();
+                $diperbarui++;
+            } else {
+                Pegawai::create([
+                    'id_pegawai' => $row['id_pegawai'] ?? $this->generateIdPegawai(),
+                    'nik' => $nik,
+                    'nip' => !empty($row['nip']) ? $row['nip'] : $nik,
+                    'nama_pegawai' => $nama,
+                    'profesi' => $profesi !== '' ? $profesi : 'Dokter Umum',
+                    'jabatan' => $row['jabatan'] ?? 'Tenaga Medis',
+                    'unit_kerja' => $row['unit_kerja'] ?? 'RSD Kalisat',
+                ]);
+                $ditambahkan++;
+            }
+        }
+
+        $akunTertaut = $this->autoLinkUnlinkedAkun();
+
+        // Sinkronkan nama & profesi dari tabel pegawai ke tabel akun yang tertaut
+        $linkedAkuns = Akun::with('pegawai')->whereNotNull('id_pegawai')->get();
+        foreach ($linkedAkuns as $akun) {
+            if (!$akun->pegawai) {
+                continue;
+            }
+            $dirty = false;
+            if (Schema::hasColumn('akun', 'nama') && empty($akun->nama) && !empty($akun->pegawai->nama_pegawai)) {
+                $akun->nama = $akun->pegawai->nama_pegawai;
+                $dirty = true;
+            }
+            if (Schema::hasColumn('akun', 'profesi') && empty($akun->profesi) && !empty($akun->pegawai->profesi)) {
+                $akun->profesi = $akun->pegawai->profesi;
+                $dirty = true;
+            }
+            if ($dirty) {
+                $akun->save();
+            }
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Sinkronisasi data tenaga medis SIMPEG berhasil dijalankan.',
+            'data' => [
+                'mode_sumber' => $sourceMode,
+                'ditambahkan' => $ditambahkan,
+                'diperbarui' => $diperbarui,
+                'akun_tertaut_baru' => $akunTertaut,
+                'total_pegawai' => Pegawai::count(),
+            ],
+        ], 200);
+    }
+
+    /**
      * Menampilkan detail lengkap data satu pegawai (Data SIMPEG & Akun)
      * Sesuai Dokumen Sprint 2 Poin 2.1.1
      */
     public function show($id_pegawai)
     {
-        // Cari berdasarkan id_pegawai, NIP, atau NIK
+        $this->autoLinkUnlinkedAkun();
+
         $pegawai = Pegawai::with('akun')
             ->where('id_pegawai', $id_pegawai)
             ->orWhere('nip', $id_pegawai)
@@ -89,6 +284,12 @@ class PegawaiController extends Controller
                 'unit_kerja' => $pegawai->unit_kerja,
                 'sumber_data' => $pegawai->sumber_data ?? 'SIMPEG',
                 'terdaftar_sejak' => $pegawai->created_at?->format('d-m-Y H:i'),
+                'akun' => $pegawai->akun ? [
+                    'id_akun' => $pegawai->akun->id_akun,
+                    'role' => $pegawai->akun->role,
+                    'email' => $pegawai->akun->email,
+                    'nomor_whatsapp' => $pegawai->akun->nomor_whatsapp,
+                ] : null,
                 'detail_simpeg' => [
                     'id_pegawai' => $pegawai->id_pegawai,
                     'nik' => $pegawai->nik,
@@ -192,14 +393,7 @@ class PegawaiController extends Controller
             ], 422);
         }
 
-        $idPegawai = $request->input('id_pegawai');
-        if (empty($idPegawai)) {
-            $count = Pegawai::count() + 1;
-            do {
-                $idPegawai = 'PEG-' . str_pad((string) $count, 3, '0', STR_PAD_LEFT);
-                $count++;
-            } while (Pegawai::where('id_pegawai', $idPegawai)->exists());
-        }
+        $idPegawai = $request->input('id_pegawai') ?: $this->generateIdPegawai();
 
         $pegawai = Pegawai::create([
             'id_pegawai' => $idPegawai,
@@ -210,6 +404,9 @@ class PegawaiController extends Controller
             'jabatan' => $request->jabatan,
             'unit_kerja' => $request->unit_kerja,
         ]);
+
+        $this->autoLinkUnlinkedAkun();
+        $pegawai->load('akun');
 
         return response()->json([
             'status' => 'success',
@@ -293,6 +490,12 @@ class PegawaiController extends Controller
             if ($request->exists('profesi') && Schema::hasColumn('akun', 'profesi')) {
                 $akunUpdate['profesi'] = $pegawai->profesi;
             }
+            if ($request->filled('email') && Schema::hasColumn('akun', 'email')) {
+                $akunUpdate['email'] = $request->input('email');
+            }
+            if ($request->filled('nomor_whatsapp') && Schema::hasColumn('akun', 'nomor_whatsapp')) {
+                $akunUpdate['nomor_whatsapp'] = $request->input('nomor_whatsapp');
+            }
             if (!empty($akunUpdate)) {
                 Akun::where('id_pegawai', $pegawai->id_pegawai)->update($akunUpdate);
             }
@@ -325,7 +528,6 @@ class PegawaiController extends Controller
             ], 404);
         }
 
-        // Lepas tautan akun jika ada sebelum menghapus pegawai
         Akun::where('id_pegawai', $pegawai->id_pegawai)->update(['id_pegawai' => null]);
         $pegawai->delete();
 
