@@ -60,18 +60,40 @@ const DetailRiwayatTenagaMedis = () => {
     detailData?.nama_periode ??
     '...';
 
+  const targetPeriodeId =
+    id_periode ||
+    detailData?.header?.id_periode ||
+    detailData?.id_periode ||
+    detailData?.periode?.id_periode;
+
+  const handleLihatSlipGaji = () => {
+    if (!targetPeriodeId) return;
+    navigate(`/Pegawai/Slip-gaji/${targetPeriodeId}`);
+  };
+
   return (
     <div className="mx-4 md:mx-7 font-jakarta">
       <Navbar />
-      <div className="mt-4 md:mt-5">
-        <Label
-          namaLabel="Rincian Remunerasi"
-          classname="font-bold text-[20px] md:text-[24px] text-[#0F172A]"
-        />
-        <Label
-          namaLabel={`Riwayat remunerasi Anda untuk periode ${namaPeriode}.`}
-          classname="font-inter text-[13px] md:text-[14px] text-[#64748B]"
-        />
+      <div className="mt-4 md:mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <Label
+            namaLabel="Rincian Remunerasi"
+            classname="font-bold text-[20px] md:text-[24px] text-[#0F172A]"
+          />
+          <Label
+            namaLabel={`Riwayat remunerasi Anda untuk periode ${namaPeriode}.`}
+            classname="font-inter text-[13px] md:text-[14px] text-[#64748B]"
+          />
+        </div>
+        <div className="w-full sm:w-auto shrink-0">
+          <Button
+            namaBtn="Lihat Slip Gaji"
+            bg="bg-[#14B8A6]"
+            classname="w-full sm:w-auto justify-center"
+            onClick={handleLihatSlipGaji}
+            disabled={!targetPeriodeId}
+          />
+        </div>
       </div>
       <div className="mt-5">
         {isLoading ? (

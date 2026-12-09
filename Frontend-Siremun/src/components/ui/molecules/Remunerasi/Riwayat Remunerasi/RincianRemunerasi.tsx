@@ -1,123 +1,188 @@
 import React from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import Label from '../../../atoms/Label'
-import Button from '../../../atoms/Button';
+import Button from '../../../atoms/Button'
 
 interface RincianRemunerasiProps {
-    data?: any;
-    onBack?: () => void;
+  data?: any;
+  onBack?: () => void;
 }
 
 const formatRp = (val: number | string) => {
   const num = Number(val) || 0;
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num);
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+  }).format(num);
 };
 
 const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
-  const dataExcel = ['RJ Umum', 'RI Umum', 'RI BPJS', 'RJ BPJS', 'Raber ICU', 'Raber', 'Operasi OK']
-  const dataManual = ['IGD', 'Anestesi', 'ERACS', 'Radiologi X-Ray', 'Radiologi USG', 'Patologi Klinik', 'Ekokardiografi', 'Operasi Mata', 'Jasa Kepantasan', 'Pengurangan Jasa Pelayanan']
+  const navigate = useNavigate();
+  const { id_periode } = useParams();
 
-  const dExcel = data?.data_excel || {}
-  const dManual = data?.tambahan_manual || {}
-  const dPengurangan = data?.pengurangan || {}
-  const dHasil = data?.hasil_akhir || {}
-  const dIdentitas = data?.identitas_dokter || {}
+  const targetPeriodeId =
+    id_periode ||
+    data?.header?.id_periode ||
+    data?.id_periode ||
+    data?.periode?.id_periode;
+
+  const handleLihatSlipGaji = () => {
+    if (!targetPeriodeId) return;
+    navigate(`/Pegawai/Slip-gaji/${targetPeriodeId}`);
+  };
+
+  const dExcel = data?.data_excel || {};
+  const dManual = data?.tambahan_manual || {};
+  const dPengurangan = data?.pengurangan || {};
+  const dHasil = data?.hasil_akhir || {};
+  const dIdentitas = data?.identitas_dokter || {};
+
+  const excelColumns = [
+    { label: 'RJ Umum', value: formatRp(dExcel.rj_umum) },
+    { label: 'RI Umum', value: formatRp(dExcel.ri_umum) },
+    { label: 'RI BPJS', value: formatRp(dExcel.ri_bpjs) },
+    { label: 'RJ BPJS', value: formatRp(dExcel.rj_bpjs) },
+    { label: 'Raber ICU', value: formatRp(dExcel.raber_icu) },
+    { label: 'Raber', value: formatRp(dExcel.raber) },
+    { label: 'Operasi OK', value: formatRp(dExcel.operasi_ok) },
+  ];
+
+  const manualColumns = [
+    { label: 'IGD', value: formatRp(dManual.igd), isNegative: false },
+    { label: 'Anestesi', value: formatRp(dManual.anestesi), isNegative: false },
+    { label: 'ERACS', value: formatRp(dManual.eracs), isNegative: false },
+    { label: 'Radiologi X-Ray', value: formatRp(dManual.radiologi_xray), isNegative: false },
+    { label: 'Radiologi USG', value: formatRp(dManual.radiologi_usg), isNegative: false },
+    { label: 'Patologi Klinik', value: formatRp(dManual.patologi_klinik), isNegative: false },
+    { label: 'Ekokardiografi', value: formatRp(dManual.ekokardiografi), isNegative: false },
+    { label: 'Operasi Mata', value: formatRp(dManual.operasi_mata), isNegative: false },
+    { label: 'Jasa Kepantasan', value: formatRp(dManual.jasa_kepantasan), isNegative: false },
+    {
+      label: 'Pengurangan Jasa Pelayanan',
+      value: dPengurangan.pengurangan_jasa_pelayanan
+        ? `- ${formatRp(dPengurangan.pengurangan_jasa_pelayanan)}`
+        : formatRp(0),
+      isNegative: true,
+    },
+  ];
 
   return (
     <div className='font-jakarta bg-white mt-5 py-4 md:py-5 rounded-t-xl border border-[#E2E8F0]'>
-        <div className='mx-4 md:mx-5'>
-            <div>
-                <Label namaLabel={`Rincian Remunerasi -- ${data?.header?.periode || '-'}`} classname='font-bold text-[15px] md:text-[16px] text-[#1E293B]'/>
-                <Label namaLabel='Seluruh komponen remunerasi tercatat untuk Anda. Data hanya baca.' classname='font-inter text-[12px] text-[#64748B]'/>
-            </div>
-        </div>
-
-        <div className='w-full overflow-x-auto bg-white rounded-b-xl border border-[#E2E8F0] mt-5'>
-          <div className='min-w-[2500px] relative'>
-            <div className='flex border-b border-[#E2E8F0]'>
-              <div className='w-[15%] bg-white px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#475569]'>IDENTITAS DOKTER · READ ONLY</span></div>
-              <div className='w-[25%] bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#2563EB]'>DATA EXCEL · READ ONLY</span></div>
-              <div className='w-[50%] bg-[#FDF2F8] px-4 py-2 border-r border-[#E2E8F0] shrink-0'><span className='text-[11px] font-bold text-[#BE185D]'>TAMBAHAN MANUAL · ISI LANGSUNG DI SEL</span></div>
-              <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] px-3 md:px-4 py-2 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'><span className='text-[11px] font-bold text-[#047857]'>PREVIEW HASIL</span></div>
-            </div>
-
-            <div className='flex bg-white h-full items-stretch border-b border-[#E2E8F0]'>
-              <div className='w-[15%] flex border-r border-[#E2E8F0] shrink-0'>
-                <div className='flex-[2] px-4 py-4 border-r border-[#E2E8F0] flex flex-col justify-between'><span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>Nama Dokter</span><span className='text-[11px] text-transparent select-none'>.</span></div>
-                <div className='flex-[1.5] px-4 py-4 border-r border-[#E2E8F0] flex flex-col justify-between'><span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>NIK</span><span className='text-[11px] text-transparent select-none'>.</span></div>
-                <div className='flex-[1] px-4 py-4 flex flex-col justify-between'><span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>Profesi</span><span className='text-[11px] text-transparent select-none'>.</span></div>
-              </div>
-
-              <div className='w-[25%] flex border-r border-[#E2E8F0] shrink-0'>
-                {dataExcel.map((col, i) => (
-                  <div key={i} className={`flex-1 px-4 py-4 flex flex-col justify-start gap-1 ${i !== dataExcel.length - 1 ? 'border-r border-[#E2E8F0]' : ''}`}>
-                    <span className='font-jakarta font-bold text-[13px] text-[#0F172A] leading-tight'>{col}</span>
-                    <span className='font-jakarta text-[11px] text-[#94A3B8]'>Nilai dari Excel</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className='w-[50%] flex border-r border-[#E2E8F0] shrink-0'>
-                {dataManual.map((col, i) => (
-                  <div key={i} className={`flex-1 px-4 py-4 flex flex-col justify-start gap-1 ${i !== dataManual.length - 1 ? 'border-r border-[#E2E8F0]' : ''}`}>
-                    <span className='font-jakarta font-bold text-[12px] text-[#BE185D] leading-tight'>{col}</span>
-                    <span className='font-jakarta text-[10px] text-[#64748B] leading-snug mt-1'>Keterangan</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] flex flex-col justify-start px-3 md:px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
-                <span className='font-jakarta font-bold text-[13px] text-[#047857]'>Total Remunerasi</span>
-                <span className='font-jakarta text-[11px] text-[#64748B]'>Hasil akhir per dokter</span>
-              </div>
-            </div>
-
-            <div className='flex bg-white items-stretch border-b border-[#E2E8F0]'>
-              <div className='w-[15%] flex border-r border-[#E2E8F0] shrink-0'>
-                <div className='flex-[2] px-4 py-4 border-r border-[#E2E8F0] flex items-center'>
-                  <span className='font-bold text-[13px] text-[#0F172A]'>{dIdentitas.nama_dokter || data?.header?.tenaga_medis || '-'}</span>
-                </div>
-                <div className='flex-[1.5] px-4 py-4 border-r border-[#E2E8F0] flex items-center'>
-                  <span className='text-[13px] text-[#475569]'>{dIdentitas.nik || '-'}</span>
-                </div>
-                <div className='flex-[1] px-4 py-4 flex items-center'>
-                  <span className='text-[13px] text-[#475569]'>{dIdentitas.profesi || data?.header?.profesi || '-'}</span>
-                </div>
-              </div>
-
-              <div className='w-[25%] flex border-r border-[#E2E8F0] shrink-0'>
-                <div className='flex-1 px-4 py-4 flex items-center border-r border-[#E2E8F0]'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dExcel.rj_umum)}</span></div>
-                <div className='flex-1 px-4 py-4 flex items-center border-r border-[#E2E8F0]'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dExcel.ri_umum)}</span></div>
-                <div className='flex-1 px-4 py-4 flex items-center border-r border-[#E2E8F0]'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dExcel.ri_bpjs)}</span></div>
-                <div className='flex-1 px-4 py-4 flex items-center border-r border-[#E2E8F0]'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dExcel.rj_bpjs)}</span></div>
-                <div className='flex-1 px-4 py-4 flex items-center border-r border-[#E2E8F0]'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dExcel.raber_icu)}</span></div>
-                <div className='flex-1 px-4 py-4 flex items-center border-r border-[#E2E8F0]'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dExcel.raber)}</span></div>
-                <div className='flex-1 px-4 py-4 flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dExcel.operasi_ok)}</span></div>
-              </div>
-
-              <div className='w-[50%] flex border-r border-[#E2E8F0] shrink-0 bg-[#FFFCFD]'>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.igd)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.anestesi)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.eracs)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.radiologi_xray)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.radiologi_usg)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.patologi_klinik)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.ekokardiografi)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.operasi_mata)}</span></div>
-                <div className='flex-1 px-4 py-4 border-r border-[#E2E8F0] flex items-center'><span className='font-jakarta font-semibold text-[13px] text-[#0F172A]'>{formatRp(dManual.jasa_kepantasan)}</span></div>
-                <div className='flex-1 px-4 py-4 flex items-center'>
-                  <span className='font-jakarta font-semibold text-[13px] text-[#DC2626]'>
-                    {dPengurangan.pengurangan_jasa_pelayanan ? `- ${formatRp(dPengurangan.pengurangan_jasa_pelayanan)}` : formatRp(0)}
-                  </span>
-                </div>
-              </div>
-
-              <div className='w-[140px] md:w-[10%] bg-[#ECFDF5] flex flex-col justify-center px-3 md:px-4 py-4 gap-1 shrink-0 sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
-                <span className='font-jakarta font-bold text-[13px] md:text-[15px] text-[#047857]'>{dHasil.total_diterima_format || formatRp(dHasil.total_diterima)}</span>
-                <span className='font-jakarta text-[10px] text-[#64748B]'>Total Diterima</span>
-              </div>
-            </div>
+      <div className='mx-4 md:mx-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+        <div className='flex flex-wrap items-center gap-3'>
+          <div>
+            <Label
+              namaLabel={`Rincian Remunerasi -- ${data?.header?.periode || '-'}`}
+              classname='font-bold text-[15px] md:text-[16px] text-[#1E293B]'
+            />
+            <Label
+              namaLabel='Seluruh komponen remunerasi tercatat untuk Anda. Data hanya baca.'
+              classname='font-inter text-[12px] text-[#64748B]'
+            />
           </div>
         </div>
+      </div>
+
+      <div className='w-full overflow-x-auto bg-white rounded-b-xl border border-[#E2E8F0] mt-5'>
+        <table className='w-max table-fixed border-collapse text-left'>
+          <colgroup>
+            <col className='w-[200px]' />
+            <col className='w-[150px]' />
+            <col className='w-[130px]' />
+            {excelColumns.map((c) => (
+              <col key={c.label} className='w-[145px]' />
+            ))}
+            {manualColumns.map((c) => (
+              <col key={c.label} className='w-[170px]' />
+            ))}
+            <col className='w-[175px]' />
+          </colgroup>
+
+          <thead>
+            <tr className='border-b border-[#E2E8F0] text-[11px] font-bold'>
+              <th colSpan={3} className='bg-white px-4 py-2 border-r border-[#E2E8F0] text-[#475569]'>
+                IDENTITAS DOKTER · READ ONLY
+              </th>
+              <th colSpan={excelColumns.length} className='bg-[#F8FAFC] px-4 py-2 border-r border-[#E2E8F0] text-[#2563EB]'>
+                DATA EXCEL · READ ONLY
+              </th>
+              <th colSpan={manualColumns.length} className='bg-[#FDF2F8] px-4 py-2 border-r border-[#E2E8F0] text-[#BE185D]'>
+                TAMBAHAN MANUAL · ISI LANGSUNG DI SEL
+              </th>
+              <th className='bg-[#ECFDF5] px-4 py-2 text-[#047857] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
+                PREVIEW HASIL
+              </th>
+            </tr>
+
+            <tr className='border-b border-[#E2E8F0] align-top bg-white'>
+              <th className='px-4 py-3.5 border-r border-[#E2E8F0] bg-white'>
+                <div className='font-jakarta font-bold text-[13px] text-[#0F172A]'>Nama Dokter</div>
+              </th>
+              <th className='px-4 py-3.5 border-r border-[#E2E8F0] bg-white'>
+                <div className='font-jakarta font-bold text-[13px] text-[#0F172A]'>NIK</div>
+              </th>
+              <th className='px-4 py-3.5 border-r border-[#E2E8F0] bg-white'>
+                <div className='font-jakarta font-bold text-[13px] text-[#0F172A]'>Profesi</div>
+              </th>
+
+              {excelColumns.map((col) => (
+                <th key={col.label} className='px-4 py-3.5 border-r border-[#E2E8F0] bg-[#F8FAFC] font-normal'>
+                  <div className='font-jakarta font-bold text-[13px] text-[#0F172A] leading-tight'>{col.label}</div>
+                  <div className='font-jakarta text-[11px] text-[#94A3B8] mt-1'>Nilai dari Excel</div>
+                </th>
+              ))}
+
+              {manualColumns.map((col) => (
+                <th key={col.label} className='px-4 py-3.5 border-r border-[#E2E8F0] bg-[#FDF2F8] font-normal'>
+                  <div className='font-jakarta font-bold text-[12px] text-[#BE185D] leading-tight'>{col.label}</div>
+                  <div className='font-jakarta text-[10px] text-[#64748B] mt-1'>Keterangan</div>
+                </th>
+              ))}
+
+              <th className='px-4 py-3.5 bg-[#ECFDF5] font-normal sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
+                <div className='font-jakarta font-bold text-[13px] text-[#047857]'>Total Remunerasi</div>
+                <div className='font-jakarta text-[11px] text-[#64748B] mt-1'>Hasil akhir per dokter</div>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr className='border-b border-[#E2E8F0] bg-white align-middle'>
+              <td className='px-4 py-4 border-r border-[#E2E8F0] bg-white font-bold text-[13px] text-[#0F172A] break-words'>
+                {dIdentitas.nama_dokter || data?.header?.tenaga_medis || '-'}
+              </td>
+              <td className='px-4 py-4 border-r border-[#E2E8F0] bg-white text-[13px] text-[#475569]'>
+                {dIdentitas.nik || '-'}
+              </td>
+              <td className='px-4 py-4 border-r border-[#E2E8F0] bg-white text-[13px] text-[#475569]'>
+                {dIdentitas.profesi || data?.header?.profesi || '-'}
+              </td>
+
+              {excelColumns.map((col) => (
+                <td key={col.label} className='px-4 py-4 border-r border-[#E2E8F0] bg-white font-jakarta font-semibold text-[13px] text-[#0F172A]'>
+                  {col.value}
+                </td>
+              ))}
+
+              {manualColumns.map((col) => (
+                <td key={col.label} className='px-4 py-4 border-r border-[#E2E8F0] bg-[#FFFCFD] font-jakarta font-semibold text-[13px]'>
+                  <span className={col.isNegative ? 'text-[#DC2626]' : 'text-[#0F172A]'}>
+                    {col.value}
+                  </span>
+                </td>
+              ))}
+
+              <td className='px-4 py-4 bg-[#ECFDF5] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
+                <div className='font-jakarta font-bold text-[14px] md:text-[15px] text-[#047857] break-words'>
+                  {dHasil.total_diterima_format || formatRp(dHasil.total_diterima)}
+                </div>
+                <div className='font-jakarta text-[10px] text-[#64748B] mt-0.5'>Total Diterima</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

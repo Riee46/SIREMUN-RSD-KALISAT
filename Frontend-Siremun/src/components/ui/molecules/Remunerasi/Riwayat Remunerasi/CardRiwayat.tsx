@@ -21,27 +21,6 @@ const CardRiwayat = ({
   const navigate = useNavigate();
   const { id_periode } = useParams();
 
-  const getFirstPeriodeId = () => {
-    for (const tahunItem of daftarTahun) {
-      const list = tahunItem?.daftar_periode ?? tahunItem?.periode ?? [];
-      if (Array.isArray(list) && list.length > 0) {
-        const first = list[0];
-        const id = first?.id_periode ?? first?.id_perhitungan ?? first?.id;
-        if (id !== undefined && id !== null && id !== '') {
-          return id;
-        }
-      }
-    }
-    return undefined;
-  };
-
-  const targetPeriodeId = id_periode || getFirstPeriodeId();
-
-  const handleLihatSlipGaji = () => {
-    if (!targetPeriodeId) return;
-    navigate(`/Pegawai/Slip-gaji/${targetPeriodeId}`);
-  };
-
   const handleLihatRincian = (idPeriode: number | string) => {
     if (!idPeriode) return;
     if (onRincian) {
@@ -70,15 +49,6 @@ const CardRiwayat = ({
           <Label
             namaLabel="Lihat remunerasi yang telah Anda terima berdasarkan bulan dan tahun."
             classname="font-inter text-[13px] md:text-[14px] text-[#64748B]"
-          />
-        </div>
-        <div className="w-full md:w-auto">
-          <Button
-            namaBtn="Lihat Slip Gaji"
-            bg="bg-[#14B8A6]"
-            classname="w-full md:w-auto"
-            onClick={handleLihatSlipGaji}
-            disabled={!targetPeriodeId}
           />
         </div>
       </div>
