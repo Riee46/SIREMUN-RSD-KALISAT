@@ -64,6 +64,9 @@ const Remunerasi = () => {
   const [errorMsg, setErrorMsg] = useState('')
   const [successActionMsg, setSuccessActionMsg] = useState('')
   const [selectedDokterData, setSelectedDokterData] = useState<any>(null)
+  const [returnStep, setReturnStep] = useState<number>(
+    user?.role === 'ketua_remunerasi' ? 8 : 5
+  )
   const [filterStatus, setFilterStatus] = useState(
     user?.role === 'ketua_remunerasi' ? 'menunggu_verifikasi' : 'Semua'
   )
@@ -329,6 +332,7 @@ const Remunerasi = () => {
     if (filterStatus === 'Semua') {
       changeStep(9)
     } else {
+      setReturnStep(8)
       setSelectedDokterId(id)
       setFormManual((prev: any) => ({
         ...prev,
@@ -416,6 +420,7 @@ const Remunerasi = () => {
       (d) => String(d.id_pegawai) === targetId || String(d.id) === targetId
     )
     if (dokterData) {
+      setReturnStep(5)
       setSelectedDokterId(targetId)
       setSelectedDokterData(dokterData)
       changeStep(6)
@@ -655,8 +660,7 @@ const Remunerasi = () => {
               selectedDokterId={selectedDokterId || 0}
               idPeriode={idPeriode}
               onCancel={() => {
-                if (user?.role === 'ketua_remunerasi') changeStep(8)
-                else changeStep(5)
+                changeStep(returnStep)
               }}
               onReset={() => changeStep(7)}
               onVerif={
@@ -737,11 +741,11 @@ const Remunerasi = () => {
               ]}
               onCancel={() => {
                 setSelectedDokterData(null)
-                changeStep(8)
+                changeStep(returnStep)
               }}
               onCalculate={() => {
                 setSelectedDokterData(null)
-                changeStep(8)
+                changeStep(returnStep)
               }}
               isReadOnly={true}
               statusVerifikasi={selectedDokterData?.status_verifikasi}
