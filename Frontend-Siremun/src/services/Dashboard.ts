@@ -106,6 +106,36 @@ export interface RincianRemunerasiUserData {
     rincian_remunerasi?: any;
 }
 
+export interface DetailTindakanKategoriItem {
+    kategori: string;
+    jumlah: number;
+}
+
+export interface DetailTindakanUserData {
+    pegawai?: {
+        id_pegawai: string;
+        nama_pegawai: string;
+        nik: string;
+        nip?: string;
+        profesi: string;
+    };
+    periode?: {
+        id_periode: number;
+        nama_periode: string;
+        tanggal_mulai: string;
+        tanggal_selesai: string;
+    };
+    nama_periode?: string;
+    total_tindakan?: number;
+    totalTindakan?: number;
+    total_pasien?: number;
+    jumlah_kategori?: number;
+    is_contoh?: boolean;
+    isContoh?: boolean;
+    items?: DetailTindakanKategoriItem[];
+    rincian_kategori?: DetailTindakanKategoriItem[];
+}
+
 export interface PelayananItem {
     jenis_tindakan: string;
     total_pelayanan: string;
@@ -181,6 +211,20 @@ export const dashboardService = {
         const token = localStorage.getItem('token');
 
         const response = await axios.get(`${API_URL}/api/user/dashboard/rincian-remunerasi`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/json',
+            },
+            params,
+        });
+
+        return response.data.data ?? response.data;
+    },
+
+    getDetailTindakan: async (params?: { id_periode?: number | string }): Promise<DetailTindakanUserData> => {
+        const token = localStorage.getItem('token');
+
+        const response = await axios.get(`${API_URL}/api/user/dashboard/detail-tindakan`, {
             headers: {
                 Authorization: `Bearer ${token}`,
                 Accept: 'application/json',

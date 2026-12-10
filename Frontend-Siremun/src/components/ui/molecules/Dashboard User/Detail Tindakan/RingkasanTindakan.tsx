@@ -7,8 +7,10 @@ export interface ItemTindakan {
 }
 
 interface RingkasanTindakanProps {
+  data?: any
   items?: ItemTindakan[]
   totalTindakan?: number
+  totalPasien?: number
   isContoh?: boolean
 }
 
@@ -29,12 +31,15 @@ const DEFAULT_ITEMS: ItemTindakan[] = [
 ]
 
 const RingkasanTindakan = ({
-  items = DEFAULT_ITEMS,
+  items,
   totalTindakan,
   isContoh = true,
 }: RingkasanTindakanProps) => {
+  const listItems = items ?? DEFAULT_ITEMS
+
   const total =
-    totalTindakan ?? items.reduce((acc, item) => acc + Number(item.jumlah || 0), 0)
+    totalTindakan ??
+    listItems.reduce((acc, item) => acc + Number(item.jumlah || 0), 0)
 
   return (
     <div className='font-jakarta bg-white mt-5 rounded-xl border border-[#E7EFEE] overflow-hidden'>
@@ -45,7 +50,7 @@ const RingkasanTindakan = ({
             classname='font-semibold text-[16px] sm:text-[18px] text-[#111C2D]'
           />
           <Label
-            namaLabel={`${isContoh ? 'Data contoh · ' : ''}${items.length} kategori`}
+            namaLabel={`${isContoh ? 'Data contoh · ' : ''}${listItems.length} kategori`}
             classname='text-[12px] text-[#5C6F73]'
           />
         </div>
@@ -62,12 +67,12 @@ const RingkasanTindakan = ({
       </div>
 
       <div className='divide-y divide-[#EEF4F3]'>
-        {items.map((item) => (
+        {listItems.map((item, idx) => (
           <div
-            key={item.kategori}
+            key={`${item.kategori}-${idx}`}
             className='py-3 px-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-[#FAFCFB] transition-colors'
           >
-            <span className='text-[13px] font-medium text-[#111C2D]'>
+            <span className='text-[13px] font-medium text-[#111C2D] break-words'>
               {item.kategori}
             </span>
             <span className='px-2.5 py-1 rounded-md bg-[#EAF7F4] text-[#006A62] font-semibold text-[12px] min-w-[28px] text-center shrink-0'>
