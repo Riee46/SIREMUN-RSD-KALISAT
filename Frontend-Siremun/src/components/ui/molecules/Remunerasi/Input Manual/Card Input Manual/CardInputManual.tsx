@@ -33,14 +33,20 @@ const CardInputManual = ({
       style: 'currency',
       currency: 'IDR',
       minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(angka);
 
   const num = (val: string) => Number(val || 0);
 
   const parseRp = (val: string | number) => {
-    if (!val) return 0;
-    if (typeof val === 'number') return val;
-    return Number(val.replace(/[^0-9,-]+/g, '').replace(',', '.')) || 0;
+    if (val === null || val === undefined || val === '') return 0;
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    const cleaned = String(val)
+      .replace(/rp/gi, '')
+      .replace(/\s+/g, '')
+      .replace(/\./g, '')
+      .replace(',', '.');
+    return Number(cleaned) || 0;
   };
 
   const { user } = useAuth();
@@ -58,7 +64,52 @@ const CardInputManual = ({
     'Operasi',
     'Pengurangan Jasa Pelayanan',
   ];
-  const excelKeys = ['rjUmum', 'riUmum', 'riBpjs', 'rjBpjs', 'raber'];
+
+  const kategoriConfig = [
+    { camel: 'rjUmum', snake: 'rj_umum' },
+    { camel: 'riUmum', snake: 'ri_umum' },
+    { camel: 'riBpjs', snake: 'ri_bpjs' },
+    { camel: 'rjBpjs', snake: 'rj_bpjs' },
+    { camel: 'raber', snake: 'raber' },
+  ];
+
+  const getKategoriData = (dokter: any, camel: string, snake: string) => {
+    const src =
+      dokter?.[camel] ??
+      dokter?.kategori?.[snake] ??
+      dokter?.kategori?.[camel] ??
+      dokter?.[snake];
+
+    if (!src) {
+      return { pasien: 0, totalAngka: 0, totalTeks: 'Rp0' };
+    }
+
+    if (typeof src === 'object') {
+      const pasien = Number(src.pasien ?? src.jumlah_pasien ?? 0) || 0;
+      const rawTotal =
+        src.total !== undefined
+          ? parseRp(src.total)
+          : src.total_tarif !== undefined && Number(src.total_tarif) > 0
+            ? Number(src.total_tarif)
+            : Number(src.nominal_jasa ?? src.tarif ?? 0) || 0;
+
+      const totalTeks =
+        typeof src.total === 'string' ? src.total : formatRp(rawTotal);
+
+      return {
+        pasien,
+        totalAngka: rawTotal,
+        totalTeks,
+      };
+    }
+
+    const totalAngka = parseRp(src);
+    return {
+      pasien: 0,
+      totalAngka,
+      totalTeks: typeof src === 'string' ? src : formatRp(totalAngka),
+    };
+  };
 
   const roleNormal = (user?.role || '').toLowerCase().trim();
   const isKetua = roleNormal === 'ketua_remunerasi';
@@ -220,15 +271,15 @@ const CardInputManual = ({
               const dokterId = dokter.id || dokter.id_pegawai || index;
               const currentForm = form[`dokter_${dokterId}`] || {};
 
-              const rjUmumExcel = parseRp(dokter?.rjUmum?.total);
-              const riUmumExcel = parseRp(dokter?.riUmum?.total);
-              const rjBpjsExcel = parseRp(dokter?.rjBpjs?.total);
-              const riBpjsExcel = parseRp(dokter?.riBpjs?.total);
+              const rjUmumData = getKategoriData(dokter, 'rjUmum', 'rj_umum');
+              const riUmumData = getKategoriData(dokter, 'riUmum', 'ri_umum');
+              const riBpjsData = getKategoriData(dokter, 'riBpjs', 'ri_bpjs');
+              const rjBpjsData = getKategoriData(dokter, 'rjBpjs', 'rj_bpjs');
 
-              const jasaRjUmum = rjUmumExcel * 0.17;
-              const jasaRiUmum = riUmumExcel * 0.07;
-              const jasaRjBpjs = rjBpjsExcel * 0.17;
-              const jasaRiBpjs = riBpjsExcel * 0.07;
+              const jasaRjUmum = rjUmumData.totalAngka * 0.17;
+              const jasaRiUmum = riUmumData.totalAngka * 0.07;
+              const jasaRjBpjs = rjBpjsData.totalAngka * 0.17;
+              const jasaRiBpjs = riBpjsData.totalAngka * 0.07;
 
               const nilaiIgd = num(currentForm.shiftIgd) * 350000;
               const nilaiEracs = num(currentForm.eracs) * 100000;
@@ -274,20 +325,20 @@ const CardInputManual = ({
               return (
                 <tr key={dokterId} className='border-b border-[#E2E8F0] bg-white align-top'>
                   <td className='px-4 py-4 border-r border-[#E2E8F0] bg-white font-bold text-[13px] text-[#0F172A] break-words'>
-                    {dokter.nama || dokter.nama_pegawai}
+                    {dokter.nama || dokter.nama_dokter || dokter.nama_pegawai || '-'}
                   </td>
                   <td className='px-4 py-4 border-r border-[#E2E8F0] bg-white text-[13px] text-[#475569] break-words'>
-                    {dokter.nik}
+                    {dokter.nik || '-'}
                   </td>
                   <td className='px-4 py-4 border-r border-[#E2E8F0] bg-white text-[13px] text-[#475569] break-words'>
-                    {dokter.profesi}
+                    {dokter.profesi || '-'}
                   </td>
 
-                  {excelKeys.map((key) => {
-                    const excelData = dokter[key] || { pasien: 0, tarif: 'Rp0', total: 'Rp0' };
+                  {kategoriConfig.map(({ camel, snake }) => {
+                    const excelData = getKategoriData(dokter, camel, snake);
                     return (
                       <td
-                        key={key}
+                        key={camel}
                         className='px-4 py-4 border-r border-[#E2E8F0] bg-white align-top'
                       >
                         <div className='flex flex-col gap-1'>
@@ -296,24 +347,24 @@ const CardInputManual = ({
                             <span className='text-[10px] text-[#64748B] font-normal'>pasien</span>
                           </span>
                           <span className='font-jakarta text-[11px] text-[#475569]'>
-                            Total: {excelData.total}
+                            Total: {excelData.totalTeks}
                           </span>
-                          {key === 'rjUmum' && (
+                          {camel === 'rjUmum' && (
                             <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
                               Hasil (17%): {formatRp(jasaRjUmum)}
                             </span>
                           )}
-                          {key === 'riUmum' && (
+                          {camel === 'riUmum' && (
                             <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
                               Hasil (7%): {formatRp(jasaRiUmum)}
                             </span>
                           )}
-                          {key === 'rjBpjs' && (
+                          {camel === 'rjBpjs' && (
                             <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
                               Hasil (17%): {formatRp(jasaRjBpjs)}
                             </span>
                           )}
-                          {key === 'riBpjs' && (
+                          {camel === 'riBpjs' && (
                             <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
                               Hasil (7%): {formatRp(jasaRiBpjs)}
                             </span>

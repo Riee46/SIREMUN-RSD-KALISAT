@@ -18,7 +18,16 @@ interface DetailVerifikasiProps {
     onVerif?: () => void;
 }
 
-const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, idPeriode, onReset, onSuccess, onVerif }: DetailVerifikasiProps) => {
+const DetailVerifikasi = ({
+  onCancel,
+  formManual,
+  dataDokter,
+  selectedDokterId,
+  idPeriode,
+  onReset,
+  onSuccess,
+  onVerif,
+}: DetailVerifikasiProps) => {
   const [isSuccess, setIsSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
@@ -26,15 +35,23 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
 
   const { user } = useAuth()
   const roleNormal = (user?.role || '').toLowerCase().trim()
-  
-  const dokterTerpilih = dataDokter?.[0] || dataDokter?.find((dokter) => dokter.id === selectedDokterId || dokter.id_pegawai === selectedDokterId)
+
+  const dokterTerpilih =
+    dataDokter?.find(
+      (dokter) =>
+        String(dokter.id) === String(selectedDokterId) ||
+        String(dokter.id_pegawai) === String(selectedDokterId)
+    ) || dataDokter?.[0]
 
   const handleSimpan = async () => {
     if (!dokterTerpilih) return;
     setIsLoading(true)
 
     try {
-      const currentForm = formManual[`dokter_${selectedDokterId}`] || formManual[`dokter_${dokterTerpilih.id}`] || {}
+      const currentForm =
+        formManual[`dokter_${selectedDokterId}`] ||
+        formManual[`dokter_${dokterTerpilih.id}`] ||
+        {}
 
       const payload = {
         id_periode: idPeriode,
@@ -58,8 +75,8 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
 
       await DataRemunerasi.simpanPerhitungan(payload)
       setIsSuccess(true)
-      setIsConfirmOpen(false) 
-      
+      setIsConfirmOpen(false)
+
       if (onSuccess) onSuccess()
     } catch (error) {
       console.error("Gagal menyimpan perhitungan", error)
@@ -82,27 +99,41 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
     }
   }
 
-  const statusDokter = String(dokterTerpilih?.status_verifikasi || dokterTerpilih?.status || '').toLowerCase().trim()
+  const statusDokter = String(
+    dokterTerpilih?.status_verifikasi || dokterTerpilih?.status || ''
+  )
+    .toLowerCase()
+    .trim()
 
   return (
-    <div>
-      <CardProfileDokter dokter={dokterTerpilih}/>
+    <div className='min-w-0'>
+      <CardProfileDokter dokter={dokterTerpilih} />
       {isSuccess && (
-        <div className='bg-[#16B5A8]/5 p-4 mt-5 rounded-xl'>
-          <div className='font-jakarta flex gap-3 md:gap-4 items-center'>
-            <Icon icon={'octicon:verified-24'} className='text-[#16B5A8] shrink-0'/>
-            <Label namaLabel='Proses Berhasil' classname='text-[#16B5A8] font-bold text-[14px]'/>
+        <div className='bg-[#16B5A8]/5 border border-[#16B5A8]/20 p-3.5 sm:p-4 mt-4 sm:mt-5 rounded-xl'>
+          <div className='font-jakarta flex gap-2.5 sm:gap-3 items-center'>
+            <Icon icon={'octicon:verified-24'} className='text-[#16B5A8] text-lg sm:text-xl shrink-0' />
+            <Label
+              namaLabel='Proses Berhasil'
+              classname='text-[#16B5A8] font-bold text-[13px] sm:text-[14px]'
+            />
           </div>
-          <Label namaLabel={roleNormal === 'ketua_remunerasi' ? 'Remunerasi telah diverifikasi.' : 'Menunggu di verifikasi oleh ketua remunerasi'} classname='text-[#0F766E] text-[13px] mx-7 md:mx-8'/>
+          <Label
+            namaLabel={
+              roleNormal === 'ketua_remunerasi'
+                ? 'Remunerasi telah diverifikasi.'
+                : 'Menunggu di verifikasi oleh ketua remunerasi'
+            }
+            classname='text-[#0F766E] text-[12px] sm:text-[13px] mt-1 pl-7 sm:pl-8 break-words'
+          />
         </div>
       )}
 
-      <CardInputManual 
-        form={formManual} 
-        handleChange={dummyHandleChange} 
-        isReadOnly={true} 
-        dataDokter={dokterTerpilih ? [dokterTerpilih] : []} 
-        onCancel={onCancel} 
+      <CardInputManual
+        form={formManual}
+        handleChange={dummyHandleChange}
+        isReadOnly={true}
+        dataDokter={dokterTerpilih ? [dokterTerpilih] : []}
+        onCancel={onCancel}
         onReset={onReset}
         onVerifikasi={handleVerifClick}
         statusVerifikasi={statusDokter}
@@ -111,7 +142,7 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
         showSubmitActions={true}
       />
 
-      <KonfirmasiVerifikasiRemun 
+      <KonfirmasiVerifikasiRemun
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleConfirmAction}
@@ -121,4 +152,5 @@ const DetailVerifikasi = ({onCancel, formManual, dataDokter, selectedDokterId, i
     </div>
   )
 }
+
 export default DetailVerifikasi

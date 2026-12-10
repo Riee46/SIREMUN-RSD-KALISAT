@@ -264,6 +264,7 @@ const Remunerasi = () => {
               nama: item.nama_dokter,
               nik: item.nik,
               profesi: item.profesi,
+              kategori: item.kategori,
               status_verifikasi: 'belum_diajukan',
               rjUmum: {
                 pasien: item.kategori?.rj_umum?.pasien || 0,
@@ -317,7 +318,11 @@ const Remunerasi = () => {
   }
 
   useEffect(() => {
-    if (step === 2) {
+    if (
+      step === 2 ||
+      ((step === 3 || step === 4 || step === 6 || step === 10) &&
+        dataPreview.length === 0)
+    ) {
       fetchPreviewData()
     }
     if (step === 5) {
@@ -325,9 +330,33 @@ const Remunerasi = () => {
     }
   }, [step])
 
+  const attachPreviewKategori = (dokter: any) => {
+    const matchPreview = dataPreview.find(
+      (p) =>
+        (dokter?.id_pegawai &&
+          String(p.id_pegawai) === String(dokter.id_pegawai)) ||
+        (dokter?.id && String(p.id) === String(dokter.id)) ||
+        (dokter?.nik && String(p.nik) === String(dokter.nik))
+    )
+
+    if (!matchPreview) return dokter
+
+    return {
+      ...matchPreview,
+      ...dokter,
+      kategori: dokter?.kategori ?? matchPreview.kategori,
+      rjUmum: dokter?.rjUmum ?? matchPreview.rjUmum,
+      riUmum: dokter?.riUmum ?? matchPreview.riUmum,
+      riBpjs: dokter?.riBpjs ?? matchPreview.riBpjs,
+      rjBpjs: dokter?.rjBpjs ?? matchPreview.rjBpjs,
+      raber: dokter?.raber ?? matchPreview.raber,
+    }
+  }
+
   const handleDetailPerubahan = (dataDokter: any) => {
-    setSelectedDokterData(dataDokter)
-    const id = dataDokter.id_pegawai ?? dataDokter.id
+    const enriched = attachPreviewKategori(dataDokter)
+    setSelectedDokterData(enriched)
+    const id = enriched.id_pegawai ?? enriched.id
 
     if (filterStatus === 'Semua') {
       changeStep(9)
@@ -384,6 +413,10 @@ const Remunerasi = () => {
       }, {} as any)
 
       setFormManual((prev: any) => ({ ...initialForm, ...prev }))
+
+      if (selectedDokterData) {
+        setSelectedDokterData((prev: any) => attachPreviewKategori(prev))
+      }
     }
   }, [dataPreview])
 
@@ -422,7 +455,7 @@ const Remunerasi = () => {
     if (dokterData) {
       setReturnStep(5)
       setSelectedDokterId(targetId)
-      setSelectedDokterData(dokterData)
+      setSelectedDokterData(attachPreviewKategori(dokterData))
       changeStep(6)
     } else {
       alert('Data dokter tidak ditemukan, silakan refresh halaman.')
@@ -695,7 +728,7 @@ const Remunerasi = () => {
                       String(d.id_pegawai) === String(selectedDokterId) ||
                       String(d.id) === String(selectedDokterId)
                   )
-                  if (dokterData) setSelectedDokterData(dokterData)
+                  if (dokterData) setSelectedDokterData(attachPreviewKategori(dokterData))
                   changeStep(9)
                 } else {
                   changeStep(6)

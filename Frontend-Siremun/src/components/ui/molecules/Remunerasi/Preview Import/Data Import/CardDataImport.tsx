@@ -31,15 +31,15 @@ const CardDataImport = ({ onCancel, onCalculate, dataDokter }: RemunerasiProps) 
                 <span className='font-jakarta font-bold text-[13px] text-[#475569] text-center'>Raber</span>
               </div>
               {dataDokter.map((item, index) => (
-                <div key={index} className={`grid ${gridCols} gap-2 items-center p-3 border-b border-[#F1F5F9] hover:bg-gray-50`}>
-                  <span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>{item.nama}</span>
+                <div key={item.id ?? item.id_pegawai ?? index} className={`grid ${gridCols} gap-2 items-center p-3 border-b border-[#F1F5F9] hover:bg-gray-50`}>
+                  <span className='font-jakarta font-bold text-[13px] text-[#0F172A] break-words'>{item.nama}</span>
                   <span className='font-inter text-[12px] text-[#475569] text-center'>{item.nik}</span>
                   <span className='font-inter text-[12px] text-[#475569] text-center'>{item.profesi}</span>
                   {[item.rjUmum, item.riUmum, item.riBpjs, item.rjBpjs, item.raber].map((kategori, i) => (
                     <div key={i} className='flex flex-col items-center text-center'>
-                      <span className='font-inter text-[12px] text-[#475569]'>{kategori.pasien} pasien</span>
-                      <span className='font-inter text-[10px] text-[#64748B]'>{kategori.tarif}/pasien</span>
-                      <span className='font-inter font-bold text-[12px] text-[#0D9488] mt-0.5'>{kategori.total}</span>
+                      <span className='font-inter text-[12px] text-[#475569]'>{kategori?.pasien ?? 0} pasien</span>
+                      <span className='font-inter text-[10px] text-[#64748B]'>{kategori?.tarif ?? 'Rp0'}/pasien</span>
+                      <span className='font-inter font-bold text-[12px] text-[#0D9488] mt-0.5'>{kategori?.total ?? 'Rp0'}</span>
                     </div>
                   ))}
                 </div>
@@ -66,4 +66,5 @@ const CardDataImport = ({ onCancel, onCalculate, dataDokter }: RemunerasiProps) 
     </div>
   )
 }
+
 export default CardDataImport
