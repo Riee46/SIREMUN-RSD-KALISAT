@@ -1429,33 +1429,11 @@ class OpenApiSpec
 
     #[OA\Post(
         path: "/api/pegawai/sync-simpeg",
-        summary: "Sinkronisasi data tenaga medis dari SIMPEG & penautan otomatis relasi akun (Khusus Super Admin)",
+        summary: "Sinkronisasi data Tenaga Medis dari tabel simpeg_pegawai_sumber ke tabel pegawai utama (Khusus Super Admin)",
         security: [["sanctum" => []]],
         tags: ["Pegawai"],
-        requestBody: new OA\RequestBody(
-            required: false,
-            content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(
-                        property: "items",
-                        type: "array",
-                        description: "Opsional: daftar data pegawai SIMPEG jika dikirim manual via payload",
-                        items: new OA\Items(
-                            properties: [
-                                new OA\Property(property: "nik", type: "string", example: "3509211205950001"),
-                                new OA\Property(property: "nip", type: "string", example: "198501152010011001"),
-                                new OA\Property(property: "nama_pegawai", type: "string", example: "dr. Arif Rahman, Sp.A"),
-                                new OA\Property(property: "profesi", type: "string", example: "Dokter Spesialis Anak"),
-                                new OA\Property(property: "jabatan", type: "string", example: "Dokter Madya"),
-                                new OA\Property(property: "unit_kerja", type: "string", example: "Poli Anak")
-                            ]
-                        )
-                    )
-                ]
-            )
-        ),
         responses: [
-            new OA\Response(response: 200, description: "Sinkronisasi SIMPEG berhasil dijalankan")
+            new OA\Response(response: 200, description: "Sinkronisasi Tenaga Medis SIMPEG berhasil dijalankan")
         ]
     )]
     public function pegawaiSyncSimpeg() {}

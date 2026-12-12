@@ -2757,56 +2757,11 @@
                 "tags": [
                     "Pegawai"
                 ],
-                "summary": "Sinkronisasi data tenaga medis dari SIMPEG & penautan otomatis relasi akun (Khusus Super Admin)",
+                "summary": "Sinkronisasi data Tenaga Medis dari tabel simpeg_pegawai_sumber ke tabel pegawai utama (Khusus Super Admin)",
                 "operationId": "1ddf23309369ef804fb5ea386e22327e",
-                "requestBody": {
-                    "required": false,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "items": {
-                                        "description": "Opsional: daftar data pegawai SIMPEG jika dikirim manual via payload",
-                                        "type": "array",
-                                        "items": {
-                                            "properties": {
-                                                "nik": {
-                                                    "type": "string",
-                                                    "example": "3509211205950001"
-                                                },
-                                                "nip": {
-                                                    "type": "string",
-                                                    "example": "198501152010011001"
-                                                },
-                                                "nama_pegawai": {
-                                                    "type": "string",
-                                                    "example": "dr. Arif Rahman, Sp.A"
-                                                },
-                                                "profesi": {
-                                                    "type": "string",
-                                                    "example": "Dokter Spesialis Anak"
-                                                },
-                                                "jabatan": {
-                                                    "type": "string",
-                                                    "example": "Dokter Madya"
-                                                },
-                                                "unit_kerja": {
-                                                    "type": "string",
-                                                    "example": "Poli Anak"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
-                        "description": "Sinkronisasi SIMPEG berhasil dijalankan"
+                        "description": "Sinkronisasi Tenaga Medis SIMPEG berhasil dijalankan"
                     }
                 },
                 "security": [
