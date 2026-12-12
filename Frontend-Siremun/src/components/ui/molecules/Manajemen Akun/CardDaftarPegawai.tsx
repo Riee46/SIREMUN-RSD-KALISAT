@@ -12,101 +12,169 @@ interface CardDaftarPegawaiProps {
   searchQuery: string;
   setSearchQuery: (val: string) => void;
   onSearch: (e: React.FormEvent) => void;
+  onResetSearch?: () => void;
 }
 
-const CardDaftarPegawai = ({ data, isLoading, searchQuery, setSearchQuery, onSearch }: CardDaftarPegawaiProps) => {
-    const navigate = useNavigate();
+const CardDaftarPegawai = ({
+  data,
+  isLoading,
+  searchQuery,
+  setSearchQuery,
+  onSearch,
+  onResetSearch,
+}: CardDaftarPegawaiProps) => {
+  const navigate = useNavigate()
 
-    const formatRole = (role?: string) => {
-      if (role === 'super_admin') return 'Super Admin';
-      if (role === 'ketua_remunerasi') return 'Ketua Remunerasi';
-      return 'Tenaga Medis';
-    };
+  const formatRole = (role?: string) => {
+    if (role === 'super_admin') return 'Super Admin'
+    if (role === 'ketua_remunerasi') return 'Ketua Remunerasi'
+    return 'Tenaga Medis'
+  }
+
+  const handleClear = () => {
+    setSearchQuery('')
+    if (onResetSearch) {
+      onResetSearch()
+    }
+  }
 
   return (
     <div className='font-jakarta'>
-        <div className='bg-white py-4 rounded-xl border border-[#E2E8F0]'>
-            <div className='flex items-center mx-4 md:mx-5 gap-3 border-b pb-4 border-[#E2E8F0]'>
-                <div className='bg-[#F0FDFA] w-10 h-10 shrink-0 items-center flex justify-center border border-[#99F6E4] rounded-lg'>
-                    <Icon icon={'hugeicons:user-group'} className='text-[#0F766E] text-xl' />
-                </div>
-                <div>
-                    <Label namaLabel='Daftar Akun Pegawai' classname='font-bold text-[16px] text-[#1E293B]'/>
-                    <Label namaLabel='Daftar akun pegawai yang terdaftar di sistem' classname='text-[12px] text-[#64748B]'/>
-                </div>
-            </div>
-
-            <form onSubmit={onSearch} className='mx-4 md:mx-5 flex flex-col sm:flex-row gap-2.5 sm:gap-3 mt-4'>
-                <div className='flex-1'>
-                    <Input 
-                      placeholder='Cari berdasarkan nama atau NIK...' 
-                      classname='text-[13px] text-[#94A3B8] h-[42px]' 
-                      icon='ci:search-magnifying-glass'
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-                <Button type="submit" namaBtn='Cari' bg='bg-[#14B8A6]' classname='!h-[42px] px-6 w-full sm:w-auto justify-center'/>
-            </form>
-
-            {/* Header Tabel: Desktop/Tablet */}
-            <div className='hidden md:block mx-5 mt-6 bg-[#F8FAFC] rounded-t-xl border border-gray-200 px-6 py-4'>
-                <div className='grid md:grid-cols-[50px_2fr_1.5fr_1.5fr_1.5fr] gap-4 items-center'>
-                    <span className='font-jakarta font-bold text-[14px] text-[#475569]'>No.</span>
-                    <span className='font-jakarta font-bold text-[14px] text-[#475569]'>Nama Lengkap</span>
-                    <span className='font-jakarta font-bold text-[14px] text-[#475569]'>NIK</span>
-                    <span className='font-jakarta font-bold text-[14px] text-[#475569]'>Role</span>
-                    <span className='font-jakarta font-bold text-[14px] text-[#475569] text-center'>Aksi</span>
-                </div>
-            </div>
-
-            <div className='mx-4 md:mx-5 mt-4 md:mt-0 rounded-b-xl border-gray-200 overflow-hidden mb-4'>
-                {isLoading ? (
-                    <div className='flex justify-center items-center p-10 border md:border-x-0 md:border-t-0 border-gray-200 rounded-xl md:rounded-none'>
-                        <span className='text-[#64748B]'>Memuat data akun...</span>
-                    </div>
-                ) : data.length > 0 ? (
-                    data.map((item, index) => {
-                        const namaPegawai = item.pegawai?.nama_pegawai || item.nama || '-';
-                        const roleLabel = formatRole(item.role);
-
-                        return (
-                            <div 
-                              key={item.id_akun} 
-                              className='border md:border-x md:border-t-0 border-gray-200 rounded-xl md:rounded-none mb-3 md:mb-0 flex flex-col md:grid md:grid-cols-[50px_2fr_1.5fr_1.5fr_1.5fr] gap-2.5 md:gap-4 items-start md:items-center px-4 md:px-6 py-3.5 md:py-3 hover:bg-gray-50 bg-white'
-                            >
-                                {/* Tampilan Mobile (Card) */}
-                                <div className='flex md:hidden w-full items-start justify-between gap-2'>
-                                    <div>
-                                        <span className='text-[11px] font-semibold text-[#64748B]'>#{index + 1} • NIK: {item.nik}</span>
-                                        <h4 className='font-inter text-[#1E293B] font-semibold text-[14px] mt-0.5'>{namaPegawai}</h4>
-                                        <p className='font-inter text-[#475569] text-[12px] mt-0.5 capitalize'>{roleLabel}</p>
-                                    </div>
-                                    <Button type="button" namaBtn='Detail' classname='!w-auto px-3 !h-7 !py-0 text-[11px] shrink-0' bg='bg-[#5C8E9C]' onClick={() => navigate(`/Manajemen-Akun/detail/${item.id_akun}`)}/>
-                                </div>
-
-                                {/* Tampilan Desktop (Grid Row) */}
-                                <span className='hidden md:inline font-inter text-[13px] text-[#64748B]'>{index + 1}</span>
-                                <span className='hidden md:inline font-inter text-[#1E293B] font-semibold text-[13px]'>
-                                    {namaPegawai}
-                                </span>
-                                <span className='hidden md:inline font-inter font-medium text-[#1E293B] text-[13px]'>{item.nik}</span>
-                                <span className='hidden md:inline font-inter text-[#475569] text-[13px] capitalize'>
-                                    {roleLabel}
-                                </span>
-                                <div className='hidden md:flex justify-center gap-2'>
-                                    <Button type="button" namaBtn='Detail' classname='!w-auto px-3 !h-7 !py-0 text-[11px]' bg='bg-[#5C8E9C]' onClick={() => navigate(`/Manajemen-Akun/detail/${item.id_akun}`)}/>
-                                </div>
-                            </div>
-                        )
-                    })
-                ) : (
-                    <div className='flex justify-center items-center p-10 border md:border-x-0 md:border-t-0 border-gray-200 rounded-xl md:rounded-none'>
-                        <span className='text-[#64748B]'>Tidak ada data akun ditemukan.</span>
-                    </div>
-                )}
-            </div>
+      <div className='bg-white py-4 rounded-xl border border-[#E2E8F0]'>
+        <div className='flex items-center mx-4 md:mx-5 gap-3 border-b pb-4 border-[#E2E8F0]'>
+          <div className='bg-[#F0FDFA] w-10 h-10 shrink-0 items-center flex justify-center border border-[#99F6E4] rounded-lg'>
+            <Icon icon={'hugeicons:user-group'} className='text-[#0F766E] text-xl' />
+          </div>
+          <div>
+            <Label
+              namaLabel='Daftar Akun Pegawai'
+              classname='font-bold text-[16px] text-[#1E293B]'
+            />
+            <Label
+              namaLabel='Daftar akun pegawai yang terdaftar di sistem'
+              classname='text-[12px] text-[#64748B]'
+            />
+          </div>
         </div>
+
+        <form
+          onSubmit={onSearch}
+          className='mx-4 md:mx-5 flex flex-col sm:flex-row gap-2.5 sm:gap-3 mt-4'
+        >
+          <div className='relative flex-1'>
+            <Input
+              placeholder='Cari berdasarkan nama atau NIK...'
+              classname='text-[13px] text-[#1E293B] placeholder:text-[#94A3B8] h-[42px] pr-9'
+              icon='ci:search-magnifying-glass'
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type='button'
+                onClick={handleClear}
+                aria-label='Hapus pencarian'
+                className='absolute right-3 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#475569]'
+              >
+                <Icon icon='mdi:close-circle' className='text-base' />
+              </button>
+            )}
+          </div>
+          <Button
+            type='submit'
+            namaBtn='Cari'
+            bg='bg-[#14B8A6]'
+            classname='!h-[42px] px-6 w-full sm:w-auto justify-center'
+          />
+        </form>
+
+        <div className='hidden md:block mx-5 mt-6 bg-[#F8FAFC] rounded-t-xl border border-gray-200 px-6 py-4'>
+          <div className='grid md:grid-cols-[50px_2fr_1.5fr_1.5fr_1.5fr] gap-4 items-center'>
+            <span className='font-jakarta font-bold text-[14px] text-[#475569]'>
+              No.
+            </span>
+            <span className='font-jakarta font-bold text-[14px] text-[#475569]'>
+              Nama Lengkap
+            </span>
+            <span className='font-jakarta font-bold text-[14px] text-[#475569]'>
+              NIK
+            </span>
+            <span className='font-jakarta font-bold text-[14px] text-[#475569]'>
+              Role
+            </span>
+            <span className='font-jakarta font-bold text-[14px] text-[#475569] text-center'>
+              Aksi
+            </span>
+          </div>
+        </div>
+
+        <div className='mx-4 md:mx-5 mt-4 md:mt-0 rounded-b-xl border-gray-200 overflow-hidden mb-4'>
+          {isLoading ? (
+            <div className='flex justify-center items-center p-10 border md:border-x-0 md:border-t-0 border-gray-200 rounded-xl md:rounded-none'>
+              <span className='text-[#64748B]'>Memuat data akun...</span>
+            </div>
+          ) : data.length > 0 ? (
+            data.map((item, index) => {
+              const namaPegawai = item.pegawai?.nama_pegawai || item.nama || '-'
+              const roleLabel = formatRole(item.role)
+
+              return (
+                <div
+                  key={item.id_akun}
+                  className='border md:border-x md:border-t-0 border-gray-200 rounded-xl md:rounded-none mb-3 md:mb-0 flex flex-col md:grid md:grid-cols-[50px_2fr_1.5fr_1.5fr_1.5fr] gap-2.5 md:gap-4 items-start md:items-center px-4 md:px-6 py-3.5 md:py-3 hover:bg-gray-50 bg-white'
+                >
+                  <div className='flex md:hidden w-full items-start justify-between gap-2'>
+                    <div>
+                      <span className='text-[11px] font-semibold text-[#64748B]'>
+                        #{index + 1} • NIK: {item.nik}
+                      </span>
+                      <h4 className='font-inter text-[#1E293B] font-semibold text-[14px] mt-0.5'>
+                        {namaPegawai}
+                      </h4>
+                      <p className='font-inter text-[#475569] text-[12px] mt-0.5 capitalize'>
+                        {roleLabel}
+                      </p>
+                    </div>
+                    <Button
+                      type='button'
+                      namaBtn='Detail'
+                      classname='!w-auto px-3 !h-7 !py-0 text-[11px] shrink-0'
+                      bg='bg-[#5C8E9C]'
+                      onClick={() => navigate(`/Manajemen-Akun/detail/${item.id_akun}`)}
+                    />
+                  </div>
+
+                  <span className='hidden md:inline font-inter text-[13px] text-[#64748B]'>
+                    {index + 1}
+                  </span>
+                  <span className='hidden md:inline font-inter text-[#1E293B] font-semibold text-[13px]'>
+                    {namaPegawai}
+                  </span>
+                  <span className='hidden md:inline font-inter font-medium text-[#1E293B] text-[13px]'>
+                    {item.nik}
+                  </span>
+                  <span className='hidden md:inline font-inter text-[#475569] text-[13px] capitalize'>
+                    {roleLabel}
+                  </span>
+                  <div className='hidden md:flex justify-center gap-2'>
+                    <Button
+                      type='button'
+                      namaBtn='Detail'
+                      classname='!w-auto px-3 !h-7 !py-0 text-[11px]'
+                      bg='bg-[#5C8E9C]'
+                      onClick={() => navigate(`/Manajemen-Akun/detail/${item.id_akun}`)}
+                    />
+                  </div>
+                </div>
+              )
+            })
+          ) : (
+            <div className='flex justify-center items-center p-10 border md:border-x-0 md:border-t-0 border-gray-200 rounded-xl md:rounded-none'>
+              <span className='text-[#64748B]'>Tidak ada data akun ditemukan.</span>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
