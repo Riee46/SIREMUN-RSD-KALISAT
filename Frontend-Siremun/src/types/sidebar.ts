@@ -1,5 +1,3 @@
-import type { Icon } from "@iconify/react";
-
 export interface sideBarMenuItem {
     id: string;
     label: string;

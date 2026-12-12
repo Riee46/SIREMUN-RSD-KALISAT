@@ -40,7 +40,7 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
     
     try {
       for (const file of selectedFiles) {
-        await DataRemunerasi.importExcel(file, idPeriode)
+        await DataRemunerasi.importExcel(file)
       }
       onImportSuccess(selectedFiles) 
     } catch (error: any) {

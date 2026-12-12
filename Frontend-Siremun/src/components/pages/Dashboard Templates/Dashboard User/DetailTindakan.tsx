@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import Navbar from '../../../ui/molecules/Navbar/Navbar'
 import Label from '../../../ui/atoms/Label'
+import Button from '../../../ui/atoms/Button'
 import CardInformasiTenagaMedis from '../../../ui/molecules/Dashboard User/Detail Tindakan/CardInformasiTenagaMedis'
 import { useAuth } from '../../../../contexts/AuthContext'
 import RingkasanTindakan from '../../../ui/molecules/Dashboard User/Detail Tindakan/RingkasanTindakan'
@@ -11,6 +13,7 @@ import {
 } from '../../../../services/Dashboard'
 
 const DetailTindakan = () => {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [detailTindakan, setDetailTindakan] =
     useState<DetailTindakanUserData | null>(null)
@@ -124,6 +127,17 @@ const DetailTindakan = () => {
               }
             />
           )}
+        </div>
+
+        <div className='mt-5'>
+          <Button
+            namaBtn='Kembali'
+            icon='akar-icons:arrow-left'
+            bg='bg-white'
+            classname='border border-[#0F766E] w-full sm:w-auto justify-center'
+            textColor='text-[#0F766E]'
+            onClick={() => navigate('/')}
+          />
         </div>
       </div>
     </div>

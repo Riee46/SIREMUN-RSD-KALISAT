@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Suspense } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import PageLoader from '../components/ui/atoms/PageLoader/PageLoader'

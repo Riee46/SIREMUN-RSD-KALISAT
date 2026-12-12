@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { remunerasiService } from '../../../../services/RemunerasiService';
-import { useAuth } from '../../../../contexts/AuthContext';
+import { dashboardService } from '../../../../services/Dashboard';
 import Navbar from '../../../ui/molecules/Navbar/Navbar';
 import CardProfilDokter from '../../../ui/molecules/Remunerasi/Riwayat Remunerasi/CardProfilDokter';
 import Label from '../../../ui/atoms/Label';
@@ -11,7 +10,6 @@ import Button from '../../../ui/atoms/Button';
 const DetailRiwayatTenagaMedis = () => {
   const { id_periode } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [detailData, setDetailData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -29,12 +27,9 @@ const DetailRiwayatTenagaMedis = () => {
       setDetailData(null);
 
       try {
-        const res = await remunerasiService.getRincianRiwayat(
-          id_periode,
-          user?.id_pegawai ? { id_pegawai: String(user.id_pegawai) } : undefined
-        );
-
-        const payload = res?.data ?? res;
+        const payload = await dashboardService.getRincianRemunerasi({
+          id_periode: Number(id_periode),
+        });
 
         if (payload && typeof payload === 'object' && Object.keys(payload).length > 0) {
           setDetailData(payload);
@@ -44,7 +39,9 @@ const DetailRiwayatTenagaMedis = () => {
       } catch (error: any) {
         console.error('Gagal mengambil detail remunerasi:', error);
         setErrorMsg(
-          error?.response?.data?.message || 'Terjadi kesalahan saat mengambil data.'
+          error?.response?.data?.message ||
+            error?.message ||
+            'Terjadi kesalahan saat mengambil data.'
         );
       } finally {
         setIsLoading(false);
@@ -52,18 +49,17 @@ const DetailRiwayatTenagaMedis = () => {
     };
 
     fetchDetail();
-  }, [id_periode, user]);
+  }, [id_periode]);
 
   const namaPeriode =
     detailData?.header?.periode ??
     detailData?.periode?.nama_periode ??
-    detailData?.nama_periode ??
+    detailData?.rincian_remunerasi?.periode ??
     '...';
 
   const targetPeriodeId =
     id_periode ||
     detailData?.header?.id_periode ||
-    detailData?.id_periode ||
     detailData?.periode?.id_periode;
 
   const handleLihatSlipGaji = () => {

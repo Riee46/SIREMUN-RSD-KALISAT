@@ -1,7 +1,6 @@
-import React, { lazy } from 'react'
+import { lazy } from 'react'
 import type { RouteObject } from 'react-router-dom'
 import { PublicRoute, ProtectedRoute } from './ProtectedRoute'
-import HalFormLogin from '../components/pages/Form Login/HalFormLogin';
 import ResetPass from '../components/pages/Reset Password/FormResetPassword';
 import Homepage from '../components/pages/Homepage/Homepage';
 import DashboardLayout from '../components/layouts/DashboardLayout/DashboardLayout';

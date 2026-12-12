@@ -40,7 +40,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
     return null;
   });
-  const [isLoading, setIsLoading] = useState<boolean>(false); // used in provider value
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const refreshProfile = async () => {
     const currentToken = localStorage.getItem('token');
