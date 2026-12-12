@@ -2561,7 +2561,7 @@
                 "tags": [
                     "Pengiriman Remunerasi"
                 ],
-                "summary": "Mengirimkan rincian remunerasi & tautan slip gaji via WhatsApp",
+                "summary": "Mengirimkan lampiran dokumen Slip Gaji PDF terenkripsi NIK beserta rincian remunerasi via WhatsApp",
                 "operationId": "14d770648d538b13a7bc9f760152d7af",
                 "requestBody": {
                     "required": true,

@@ -1255,7 +1255,7 @@ class OpenApiSpec
 
     #[OA\Post(
         path: "/api/remunerasi/pengiriman/kirim",
-        summary: "Mengirimkan rincian remunerasi & tautan slip gaji via WhatsApp",
+        summary: "Mengirimkan lampiran dokumen Slip Gaji PDF terenkripsi NIK beserta rincian remunerasi via WhatsApp",
         security: [["sanctum" => []]],
         tags: ["Pengiriman Remunerasi"],
         requestBody: new OA\RequestBody(
