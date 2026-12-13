@@ -55,29 +55,54 @@ class DashboardController extends Controller
     }
 
     /**
-     * Tentukan periode target: gunakan id_periode dari request jika ada, atau fallback ke periode aktif / terbaru
+     * Tentukan periode target: gunakan id_periode dari request jika ada, atau fallback ke periode aktif / terbaru.
+     * Jika $idPegawai disertakan dan periode paling baru masih kosong untuk pegawai tersebut sementara periode
+     * sebelumnya sudah memiliki data perhitungan (mis. menunggu_verifikasi / terverifikasi), gunakan periode yang memiliki data.
      */
-    private function resolveTargetPeriode(Request $request): ?PeriodeRemunerasi
+    private function resolveTargetPeriode(Request $request, ?string $idPegawai = null): ?PeriodeRemunerasi
     {
         $idPeriode = $request->query('id_periode') ?? $request->input('id_periode');
         if (!empty($idPeriode)) {
             return PeriodeRemunerasi::find($idPeriode);
         }
 
+        $defaultPeriode = null;
         if (Schema::hasColumn('periode_remunerasi', 'status')) {
-            $aktif = PeriodeRemunerasi::where('status', 'aktif')
+            $defaultPeriode = PeriodeRemunerasi::where('status', 'aktif')
                 ->orderBy('id_periode', 'desc')
                 ->first();
-            if ($aktif) {
-                return $aktif;
+        }
+        if (!$defaultPeriode) {
+            $defaultPeriode = PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
+        }
+
+        if ($idPegawai && $defaultPeriode) {
+            $hasRemunOnDefault = PerhitunganRemunerasi::where('id_pegawai', $idPegawai)
+                ->where('id_periode', $defaultPeriode->id_periode)
+                ->exists();
+            $hasExcelOnDefault = DB::table('import_remunerasi_details')
+                ->where('id_pegawai', $idPegawai)
+                ->where('id_periode', $defaultPeriode->id_periode)
+                ->exists();
+
+            if (!$hasRemunOnDefault && !$hasExcelOnDefault) {
+                $latestPegawaiRemun = PerhitunganRemunerasi::where('id_pegawai', $idPegawai)
+                    ->orderBy('id_periode', 'desc')
+                    ->first();
+                if ($latestPegawaiRemun) {
+                    $fallbackPeriode = PeriodeRemunerasi::find($latestPegawaiRemun->id_periode);
+                    if ($fallbackPeriode) {
+                        return $fallbackPeriode;
+                    }
+                }
             }
         }
 
-        return PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
+        return $defaultPeriode;
     }
 
     /**
-     * Helper deteksi profil Pegawai dari akun yang sedang login (beserta fallback NIK/NIP)
+     * Helper deteksi profil Pegawai dari akun yang sedang login (beserta fallback NIK, NIP, dan Nama)
      */
     private function resolvePegawaiFromRequest(Request $request): ?Pegawai
     {
@@ -97,11 +122,11 @@ class DashboardController extends Controller
         $pegawai = $user->pegawai;
 
         if (!$pegawai && !empty($user->id_pegawai)) {
-            $pegawai = Pegawai::find($user->id_pegawai);
+            $pegawai = Pegawai::find(trim((string) $user->id_pegawai));
         }
 
         if (!$pegawai && !empty($user->nik)) {
-            $pegawai = Pegawai::where('nik', $user->nik)->first();
+            $pegawai = Pegawai::where('nik', trim((string) $user->nik))->first();
             if ($pegawai) {
                 $user->id_pegawai = $pegawai->id_pegawai;
                 $user->save();
@@ -109,7 +134,15 @@ class DashboardController extends Controller
         }
 
         if (!$pegawai && !empty($user->nip)) {
-            $pegawai = Pegawai::where('nip', $user->nip)->first();
+            $pegawai = Pegawai::where('nip', trim((string) $user->nip))->first();
+            if ($pegawai) {
+                $user->id_pegawai = $pegawai->id_pegawai;
+                $user->save();
+            }
+        }
+
+        if (!$pegawai && !empty($user->nama)) {
+            $pegawai = Pegawai::where('nama_pegawai', trim((string) $user->nama))->first();
             if ($pegawai) {
                 $user->id_pegawai = $pegawai->id_pegawai;
                 $user->save();
@@ -758,23 +791,39 @@ class DashboardController extends Controller
         ];
 
         $dataExcelPasien = [
-            'rj_umum' => (int) $excelDetails->where('kategori', 'rj_umum')->sum('jumlah_pasien'),
-            'ri_umum' => (int) $excelDetails->where('kategori', 'ri_umum')->sum('jumlah_pasien'),
-            'ri_bpjs' => (int) $excelDetails->where('kategori', 'ri_bpjs')->sum('jumlah_pasien'),
-            'rj_bpjs' => (int) $excelDetails->where('kategori', 'rj_bpjs')->sum('jumlah_pasien'),
-            'raber' => (int) $excelDetails->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien'),
-            'operasi_ok' => (int) $excelDetails->where('kategori', 'ok')->sum('jumlah_pasien'),
+            'rj_umum' => ((int) ($remun->jumlah_pasien_rj_umum ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_rj_umum
+                : (int) $excelDetails->where('kategori', 'rj_umum')->sum('jumlah_pasien'),
+            'ri_umum' => ((int) ($remun->jumlah_pasien_ri_umum ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_ri_umum
+                : (int) $excelDetails->where('kategori', 'ri_umum')->sum('jumlah_pasien'),
+            'ri_bpjs' => ((int) ($remun->jumlah_pasien_ri_bpjs ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_ri_bpjs
+                : (int) $excelDetails->where('kategori', 'ri_bpjs')->sum('jumlah_pasien'),
+            'rj_bpjs' => ((int) ($remun->jumlah_pasien_rj_bpjs ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_rj_bpjs
+                : (int) $excelDetails->where('kategori', 'rj_bpjs')->sum('jumlah_pasien'),
+            'raber' => ((int) ($remun->jumlah_pasien_raber ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_raber
+                : (int) $excelDetails->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien'),
+            'operasi_ok' => ((int) ($remun->jumlah_pasien_operasi ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_operasi
+                : (int) $excelDetails->where('kategori', 'ok')->sum('jumlah_pasien'),
+            'operasi' => ((int) ($remun->jumlah_pasien_operasi ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_operasi
+                : (int) $excelDetails->where('kategori', 'ok')->sum('jumlah_pasien'),
+            'anestesi' => (int) ($remun->jumlah_pasien_anestesi ?? 0),
         ];
 
-        $rawStatus = $remun?->status_perhitungan ?? ($hasExcel ? 'belum_diajukan' : 'belum_ada');
+        $rawStatus = $remun?->status_perhitungan ?? ($hasExcel ? 'draft' : 'belum_ada');
         $isVerified = in_array($rawStatus, ['terverifikasi', 'final'], true);
 
         if ($isVerified) {
             $pesanStatus = "Data remunerasi periode {$namaPeriode} telah terverifikasi.";
         } elseif ($rawStatus === 'menunggu_verifikasi') {
             $pesanStatus = "Perhitungan remunerasi periode {$namaPeriode} sedang menunggu verifikasi Ketua Remunerasi.";
-        } elseif ($rawStatus === 'belum_diajukan') {
-            $pesanStatus = "Perhitungan remunerasi periode {$namaPeriode} telah dihitung dan menunggu pengajuan verifikasi.";
+        } elseif (in_array($rawStatus, ['belum_diajukan', 'draft'], true)) {
+            $pesanStatus = "Perhitungan remunerasi periode {$namaPeriode} telah tersimpan dan menunggu pengajuan verifikasi.";
         } else {
             $pesanStatus = "Data perhitungan remunerasi untuk periode {$namaPeriode} belum tersedia.";
         }
@@ -877,7 +926,7 @@ class DashboardController extends Controller
         $identitas = $this->buildIdentitasPegawai($pegawai, $user);
         $idPegawai = $pegawai?->id_pegawai ?? $user?->id_pegawai;
 
-        $periode = $this->resolveTargetPeriode($request);
+        $periode = $this->resolveTargetPeriode($request, $idPegawai ? (string) $idPegawai : null);
 
         $agregasiTindakan = $idPegawai
             ? $this->aggregateTindakanByPeriode($periode?->id_periode, (string) $idPegawai, $periode)
@@ -934,7 +983,7 @@ class DashboardController extends Controller
         $identitas = $this->buildIdentitasPegawai($pegawai, $user);
         $idPegawai = $pegawai?->id_pegawai ?? $user?->id_pegawai;
 
-        $periode = $this->resolveTargetPeriode($request);
+        $periode = $this->resolveTargetPeriode($request, $idPegawai ? (string) $idPegawai : null);
 
         if (!$periode) {
             return response()->json([
@@ -986,7 +1035,8 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $pegawai = $this->resolvePegawaiFromRequest($request);
-        $periode = $this->resolveTargetPeriode($request);
+        $idPegawai = $pegawai?->id_pegawai ?? $user?->id_pegawai;
+        $periode = $this->resolveTargetPeriode($request, $idPegawai ? (string) $idPegawai : null);
 
         if (!$periode) {
             return response()->json([

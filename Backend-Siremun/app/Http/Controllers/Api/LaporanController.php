@@ -272,6 +272,27 @@ class LaporanController extends Controller
         $jasaPatologi = (float) ($item->jasa_patologi_klinik ?? 0);
         $jasaEko = (float) ($item->jasa_ekokardiografi ?? 0);
 
+        // 7 Kolom Informasional Jumlah Pasien/Tindakan (murni informasional, tidak mengubah rumus nominal)
+        $jmlPasienRjBpjs = ((int) ($item->jumlah_pasien_rj_bpjs ?? 0)) > 0
+            ? (int) $item->jumlah_pasien_rj_bpjs
+            : (int) $excelGroup->where('kategori', 'rj_bpjs')->sum('jumlah_pasien');
+        $jmlPasienRjUmum = ((int) ($item->jumlah_pasien_rj_umum ?? 0)) > 0
+            ? (int) $item->jumlah_pasien_rj_umum
+            : (int) $excelGroup->where('kategori', 'rj_umum')->sum('jumlah_pasien');
+        $jmlPasienRiBpjs = ((int) ($item->jumlah_pasien_ri_bpjs ?? 0)) > 0
+            ? (int) $item->jumlah_pasien_ri_bpjs
+            : (int) $excelGroup->where('kategori', 'ri_bpjs')->sum('jumlah_pasien');
+        $jmlPasienRiUmum = ((int) ($item->jumlah_pasien_ri_umum ?? 0)) > 0
+            ? (int) $item->jumlah_pasien_ri_umum
+            : (int) $excelGroup->where('kategori', 'ri_umum')->sum('jumlah_pasien');
+        $jmlPasienRaber = ((int) ($item->jumlah_pasien_raber ?? 0)) > 0
+            ? (int) $item->jumlah_pasien_raber
+            : (int) $excelGroup->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien');
+        $jmlPasienOperasi = ((int) ($item->jumlah_pasien_operasi ?? 0)) > 0
+            ? (int) $item->jumlah_pasien_operasi
+            : (int) $excelGroup->where('kategori', 'ok')->sum('jumlah_pasien');
+        $jmlPasienAnestesi = (int) ($item->jumlah_pasien_anestesi ?? 0);
+
         return [
             'id_perhitungan' => $item->id_perhitungan,
             'id_periode' => $item->id_periode,
@@ -283,6 +304,23 @@ class LaporanController extends Controller
             'nik' => $item->pegawai->nik ?? '-',
             'profesi' => $item->pegawai->profesi ?? '-',
             'unit_kerja' => $item->pegawai->unit_kerja ?? '-',
+            // 7 Field Informasional Jumlah Pasien/Tindakan
+            'jumlah_pasien_rj_bpjs' => $jmlPasienRjBpjs,
+            'jumlah_pasien_rj_umum' => $jmlPasienRjUmum,
+            'jumlah_pasien_ri_bpjs' => $jmlPasienRiBpjs,
+            'jumlah_pasien_ri_umum' => $jmlPasienRiUmum,
+            'jumlah_pasien_raber' => $jmlPasienRaber,
+            'jumlah_pasien_operasi' => $jmlPasienOperasi,
+            'jumlah_pasien_anestesi' => $jmlPasienAnestesi,
+            'jumlah_pasien_kategori' => [
+                'rj_bpjs' => $jmlPasienRjBpjs,
+                'rj_umum' => $jmlPasienRjUmum,
+                'ri_bpjs' => $jmlPasienRiBpjs,
+                'ri_umum' => $jmlPasienRiUmum,
+                'raber' => $jmlPasienRaber,
+                'operasi' => $jmlPasienOperasi,
+                'anestesi' => $jmlPasienAnestesi,
+            ],
             // Data Excel (5 kolom sesuai CardDetailLaporan.tsx)
             'rj_umum' => $rjUmum,
             'ri_umum' => $riUmum,
@@ -614,6 +652,16 @@ class LaporanController extends Controller
                 'total_diterima' => $grandTotalRemunerasi,
             ];
 
+            $grandTotalsPasien = [
+                'rj_umum' => (int) $pegawaiList->sum('jumlah_pasien_rj_umum'),
+                'ri_umum' => (int) $pegawaiList->sum('jumlah_pasien_ri_umum'),
+                'ri_bpjs' => (int) $pegawaiList->sum('jumlah_pasien_ri_bpjs'),
+                'rj_bpjs' => (int) $pegawaiList->sum('jumlah_pasien_rj_bpjs'),
+                'raber' => (int) $pegawaiList->sum('jumlah_pasien_raber'),
+                'operasi' => (int) $pegawaiList->sum('jumlah_pasien_operasi'),
+                'anestesi' => (int) $pegawaiList->sum('jumlah_pasien_anestesi'),
+            ];
+
             $pdf = Pdf::loadView('pdf.laporan_remunerasi', [
                 'periode' => $namaPeriode,
                 'jumlah_tenaga_medis' => $jumlahTenagaMedis,
@@ -624,6 +672,7 @@ class LaporanController extends Controller
                 'grand_total_pajak' => $grandTotalPajak,
                 'grand_total_remunerasi' => $grandTotalRemunerasi,
                 'grand_totals' => $grandTotals,
+                'grand_totals_pasien' => $grandTotalsPasien,
                 'pegawai' => $pegawaiList->toArray(),
                 'tanggal_cetak' => $this->formatTanggalIndonesia(now()),
                 'ketua_remunerasi' => 'dr. Koeshar Yudaryarto',
@@ -819,6 +868,14 @@ class LaporanController extends Controller
                     'jabatan' => $pegawai->jabatan,
                     'unit_kerja' => $pegawai->unit_kerja,
                 ],
+                'jumlah_pasien_rj_bpjs' => $rincianFormatted['jumlah_pasien_rj_bpjs'],
+                'jumlah_pasien_rj_umum' => $rincianFormatted['jumlah_pasien_rj_umum'],
+                'jumlah_pasien_ri_bpjs' => $rincianFormatted['jumlah_pasien_ri_bpjs'],
+                'jumlah_pasien_ri_umum' => $rincianFormatted['jumlah_pasien_ri_umum'],
+                'jumlah_pasien_raber' => $rincianFormatted['jumlah_pasien_raber'],
+                'jumlah_pasien_operasi' => $rincianFormatted['jumlah_pasien_operasi'],
+                'jumlah_pasien_anestesi' => $rincianFormatted['jumlah_pasien_anestesi'],
+                'jumlah_pasien_kategori' => $rincianFormatted['jumlah_pasien_kategori'],
                 'data_excel' => [
                     'rj_umum' => $rincianFormatted['rj_umum'],
                     'ri_umum' => $rincianFormatted['ri_umum'],
@@ -827,6 +884,15 @@ class LaporanController extends Controller
                     'raber_icu' => (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa'),
                     'raber' => $rincianFormatted['raber'],
                     'operasi_ok' => $rincianFormatted['operasi_ok'],
+                    'pasien' => [
+                        'rj_umum' => $rincianFormatted['jumlah_pasien_rj_umum'],
+                        'ri_umum' => $rincianFormatted['jumlah_pasien_ri_umum'],
+                        'ri_bpjs' => $rincianFormatted['jumlah_pasien_ri_bpjs'],
+                        'rj_bpjs' => $rincianFormatted['jumlah_pasien_rj_bpjs'],
+                        'raber' => $rincianFormatted['jumlah_pasien_raber'],
+                        'operasi' => $rincianFormatted['jumlah_pasien_operasi'],
+                        'anestesi' => $rincianFormatted['jumlah_pasien_anestesi'],
+                    ],
                 ],
                 'tambahan_manual' => [
                     'igd' => $rincianFormatted['jasa_igd'],

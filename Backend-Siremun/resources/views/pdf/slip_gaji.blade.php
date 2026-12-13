@@ -178,6 +178,23 @@
         $penguranganJasa = $rc['pengurangan_jasa_pelayanan'] ?? (float) ($remun->potongan_pengganti ?? 0);
         $jasaKepantasan = $rc['penyesuaian_kepantasan'] ?? (float) ($remun->penyesuaian_kepantasan ?? 0);
 
+        // Jumlah Pasien / Tindakan Informasional
+        $pasienRjUmum = (int) ($rc['jumlah_pasien_rj_umum'] ?? ($remun->jumlah_pasien_rj_umum ?? $excelCol->where('kategori', 'rj_umum')->sum('jumlah_pasien')));
+        $pasienRiUmum = (int) ($rc['jumlah_pasien_ri_umum'] ?? ($remun->jumlah_pasien_ri_umum ?? $excelCol->where('kategori', 'ri_umum')->sum('jumlah_pasien')));
+        $pasienRiBpjs = (int) ($rc['jumlah_pasien_ri_bpjs'] ?? ($remun->jumlah_pasien_ri_bpjs ?? $excelCol->where('kategori', 'ri_bpjs')->sum('jumlah_pasien')));
+        $pasienRjBpjs = (int) ($rc['jumlah_pasien_rj_bpjs'] ?? ($remun->jumlah_pasien_rj_bpjs ?? $excelCol->where('kategori', 'rj_bpjs')->sum('jumlah_pasien')));
+        $pasienRaber = (int) ($rc['jumlah_pasien_raber'] ?? ($remun->jumlah_pasien_raber ?? $excelCol->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien')));
+        $pasienOperasi = (int) ($rc['jumlah_pasien_operasi'] ?? ($remun->jumlah_pasien_operasi ?? $excelCol->where('kategori', 'ok')->sum('jumlah_pasien')));
+        $pasienAnestesi = (int) ($rc['jumlah_pasien_anestesi'] ?? ($remun->jumlah_pasien_anestesi ?? 0));
+
+        $jmlShiftIgd = $jasaIgd > 0 ? max(1, (int) round($jasaIgd / 350000)) : 0;
+        $jmlEracs = $insentifEracs > 0 ? max(1, (int) round($insentifEracs / 100000)) : 0;
+        $jmlXray = $jasaXray > 0 ? max(1, (int) round($jasaXray / 8000)) : 0;
+        $jmlUsg = $jasaUsg > 0 ? max(1, (int) round($jasaUsg / 50000)) : 0;
+        $jmlPatologi = $jasaPatologi > 0 ? max(1, (int) round($jasaPatologi / 2000)) : 0;
+        $jmlEko = $jasaEko > 0 ? max(1, (int) round($jasaEko / 75000)) : 0;
+        $jmlOpMata = $jasaOperasiMata > 0 ? max(1, (int) round($jasaOperasiMata / 260000)) : 0;
+
         $statusRaw = strtolower((string) ($remun->status_perhitungan ?? 'terverifikasi'));
         $statusLabel = in_array($statusRaw, ['terverifikasi', 'final'], true)
             ? 'Terverifikasi'
@@ -235,17 +252,18 @@
     <table class="comp-table">
         <thead>
             <tr>
-                <th style="width: 10%;">No.</th>
+                <th style="width: 8%;">No.</th>
                 <th>Komponen Data Excel</th>
-                <th class="num" style="width: 30%;">Nominal (Rp)</th>
+                <th style="width: 24%; text-align: center;">Jumlah Pasien / Tindakan</th>
+                <th class="num" style="width: 28%;">Nominal (Rp)</th>
             </tr>
         </thead>
         <tbody>
-            <tr><td>01</td><td>RJ Umum</td><td class="num">{{ $fmtRp($rjUmum) }}</td></tr>
-            <tr><td>02</td><td>RI Umum</td><td class="num">{{ $fmtRp($riUmum) }}</td></tr>
-            <tr><td>03</td><td>RI BPJS</td><td class="num">{{ $fmtRp($riBpjs) }}</td></tr>
-            <tr><td>04</td><td>RJ BPJS</td><td class="num">{{ $fmtRp($rjBpjs) }}</td></tr>
-            <tr><td>05</td><td>Raber</td><td class="num">{{ $fmtRp($raber) }}</td></tr>
+            <tr><td>01</td><td>RJ Umum</td><td style="text-align: center;">{{ $pasienRjUmum }} pasien</td><td class="num">{{ $fmtRp($rjUmum) }}</td></tr>
+            <tr><td>02</td><td>RI Umum</td><td style="text-align: center;">{{ $pasienRiUmum }} pasien</td><td class="num">{{ $fmtRp($riUmum) }}</td></tr>
+            <tr><td>03</td><td>RI BPJS</td><td style="text-align: center;">{{ $pasienRiBpjs }} pasien</td><td class="num">{{ $fmtRp($riBpjs) }}</td></tr>
+            <tr><td>04</td><td>RJ BPJS</td><td style="text-align: center;">{{ $pasienRjBpjs }} pasien</td><td class="num">{{ $fmtRp($rjBpjs) }}</td></tr>
+            <tr><td>05</td><td>Raber</td><td style="text-align: center;">{{ $pasienRaber }} pasien</td><td class="num">{{ $fmtRp($raber) }}</td></tr>
         </tbody>
     </table>
 
@@ -254,26 +272,27 @@
     <table class="comp-table">
         <thead>
             <tr>
-                <th style="width: 10%;">No.</th>
+                <th style="width: 8%;">No.</th>
                 <th>Komponen Tambahan Manual</th>
-                <th class="num" style="width: 30%;">Nominal (Rp)</th>
+                <th style="width: 24%; text-align: center;">Jumlah Pasien / Tindakan</th>
+                <th class="num" style="width: 28%;">Nominal (Rp)</th>
             </tr>
         </thead>
         <tbody>
-            <tr><td>01</td><td>IGD</td><td class="num">{{ $fmtRp($jasaIgd) }}</td></tr>
-            <tr><td>02</td><td>Anestesi</td><td class="num">{{ $fmtRp($jasaAnestesi) }}</td></tr>
-            <tr><td>03</td><td>ERACS</td><td class="num">{{ $fmtRp($insentifEracs) }}</td></tr>
-            <tr><td>04</td><td>Radiologi X-Ray</td><td class="num">{{ $fmtRp($jasaXray) }}</td></tr>
-            <tr><td>05</td><td>Radiologi USG</td><td class="num">{{ $fmtRp($jasaUsg) }}</td></tr>
-            <tr><td>06</td><td>Patologi Klinik</td><td class="num">{{ $fmtRp($jasaPatologi) }}</td></tr>
-            <tr><td>07</td><td>Ekokardiografi</td><td class="num">{{ $fmtRp($jasaEko) }}</td></tr>
-            <tr><td>08</td><td>Operasi Mata</td><td class="num">{{ $fmtRp($jasaOperasiMata) }}</td></tr>
-            <tr><td>09</td><td>Operasi</td><td class="num">{{ $fmtRp($jasaOperasiOk) }}</td></tr>
+            <tr><td>01</td><td>IGD</td><td style="text-align: center;">{{ $jmlShiftIgd }} shift</td><td class="num">{{ $fmtRp($jasaIgd) }}</td></tr>
+            <tr><td>02</td><td>Anestesi</td><td style="text-align: center;">{{ $pasienAnestesi }} tindakan</td><td class="num">{{ $fmtRp($jasaAnestesi) }}</td></tr>
+            <tr><td>03</td><td>ERACS</td><td style="text-align: center;">{{ $jmlEracs }} tindakan</td><td class="num">{{ $fmtRp($insentifEracs) }}</td></tr>
+            <tr><td>04</td><td>Radiologi X-Ray</td><td style="text-align: center;">{{ $jmlXray }} pasien</td><td class="num">{{ $fmtRp($jasaXray) }}</td></tr>
+            <tr><td>05</td><td>Radiologi USG</td><td style="text-align: center;">{{ $jmlUsg }} pasien</td><td class="num">{{ $fmtRp($jasaUsg) }}</td></tr>
+            <tr><td>06</td><td>Patologi Klinik</td><td style="text-align: center;">{{ $jmlPatologi }} tindakan</td><td class="num">{{ $fmtRp($jasaPatologi) }}</td></tr>
+            <tr><td>07</td><td>Ekokardiografi</td><td style="text-align: center;">{{ $jmlEko }} pasien</td><td class="num">{{ $fmtRp($jasaEko) }}</td></tr>
+            <tr><td>08</td><td>Operasi Mata</td><td style="text-align: center;">{{ $jmlOpMata }} tindakan</td><td class="num">{{ $fmtRp($jasaOperasiMata) }}</td></tr>
+            <tr><td>09</td><td>Operasi</td><td style="text-align: center;">{{ $pasienOperasi }} tindakan</td><td class="num">{{ $fmtRp($jasaOperasiOk) }}</td></tr>
             @if ($jasaKepantasan > 0)
-                <tr><td>10</td><td>Jasa Kepantasan</td><td class="num">{{ $fmtRp($jasaKepantasan) }}</td></tr>
-                <tr><td>11</td><td class="text-danger">Pengurangan Jasa Pelayanan</td><td class="num text-danger">{{ $penguranganJasa > 0 ? '- ' . $fmtRp($penguranganJasa) : $fmtRp(0) }}</td></tr>
+                <tr><td>10</td><td>Jasa Kepantasan</td><td style="text-align: center;">-</td><td class="num">{{ $fmtRp($jasaKepantasan) }}</td></tr>
+                <tr><td>11</td><td class="text-danger">Pengurangan Jasa Pelayanan</td><td style="text-align: center;">-</td><td class="num text-danger">{{ $penguranganJasa > 0 ? '- ' . $fmtRp($penguranganJasa) : $fmtRp(0) }}</td></tr>
             @else
-                <tr><td>10</td><td class="text-danger">Pengurangan Jasa Pelayanan</td><td class="num text-danger">{{ $penguranganJasa > 0 ? '- ' . $fmtRp($penguranganJasa) : $fmtRp(0) }}</td></tr>
+                <tr><td>10</td><td class="text-danger">Pengurangan Jasa Pelayanan</td><td style="text-align: center;">-</td><td class="num text-danger">{{ $penguranganJasa > 0 ? '- ' . $fmtRp($penguranganJasa) : $fmtRp(0) }}</td></tr>
             @endif
         </tbody>
     </table>

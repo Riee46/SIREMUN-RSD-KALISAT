@@ -1882,6 +1882,41 @@
                                                 "alasan_penyesuaian": {
                                                     "type": "string",
                                                     "example": ""
+                                                },
+                                                "jumlah_pasien_rj_bpjs": {
+                                                    "type": "integer",
+                                                    "example": 120,
+                                                    "nullable": true
+                                                },
+                                                "jumlah_pasien_rj_umum": {
+                                                    "type": "integer",
+                                                    "example": 45,
+                                                    "nullable": true
+                                                },
+                                                "jumlah_pasien_ri_bpjs": {
+                                                    "type": "integer",
+                                                    "example": 30,
+                                                    "nullable": true
+                                                },
+                                                "jumlah_pasien_ri_umum": {
+                                                    "type": "integer",
+                                                    "example": 15,
+                                                    "nullable": true
+                                                },
+                                                "jumlah_pasien_raber": {
+                                                    "type": "integer",
+                                                    "example": 10,
+                                                    "nullable": true
+                                                },
+                                                "jumlah_pasien_operasi": {
+                                                    "type": "integer",
+                                                    "example": 8,
+                                                    "nullable": true
+                                                },
+                                                "jumlah_pasien_anestesi": {
+                                                    "type": "integer",
+                                                    "example": 6,
+                                                    "nullable": true
                                                 }
                                             },
                                             "type": "object"
@@ -1945,7 +1980,7 @@
                 "tags": [
                     "Remunerasi"
                 ],
-                "summary": "Menampilkan rincian lengkap komponen Excel, input manual, pengurangan, dan total diterima untuk periode terverifikasi",
+                "summary": "Menampilkan rincian lengkap komponen Excel, input manual, pengurangan, jumlah pasien/tindakan, dan total diterima",
                 "description": "Endpoint: Rincian Komponen Riwayat Remunerasi per Periode",
                 "operationId": "6d2a0922cbc8e89b2b410ad629fa0532",
                 "parameters": [

@@ -981,7 +981,14 @@ class OpenApiSpec
                                 new OA\Property(property: "eko_pasien", type: "integer", example: 3),
                                 new OA\Property(property: "operasi_mata_tindakan", type: "integer", example: 0),
                                 new OA\Property(property: "nominal_penyesuaian", type: "number", example: 0),
-                                new OA\Property(property: "alasan_penyesuaian", type: "string", example: "")
+                                new OA\Property(property: "alasan_penyesuaian", type: "string", example: ""),
+                                new OA\Property(property: "jumlah_pasien_rj_bpjs", type: "integer", nullable: true, example: 120),
+                                new OA\Property(property: "jumlah_pasien_rj_umum", type: "integer", nullable: true, example: 45),
+                                new OA\Property(property: "jumlah_pasien_ri_bpjs", type: "integer", nullable: true, example: 30),
+                                new OA\Property(property: "jumlah_pasien_ri_umum", type: "integer", nullable: true, example: 15),
+                                new OA\Property(property: "jumlah_pasien_raber", type: "integer", nullable: true, example: 10),
+                                new OA\Property(property: "jumlah_pasien_operasi", type: "integer", nullable: true, example: 8),
+                                new OA\Property(property: "jumlah_pasien_anestesi", type: "integer", nullable: true, example: 6)
                             ]
                         )
                     )
@@ -1023,7 +1030,7 @@ class OpenApiSpec
      */
     #[OA\Get(
         path: "/api/remunerasi/riwayat-periode/{id_periode}",
-        summary: "Menampilkan rincian lengkap komponen Excel, input manual, pengurangan, dan total diterima untuk periode terverifikasi",
+        summary: "Menampilkan rincian lengkap komponen Excel, input manual, pengurangan, jumlah pasien/tindakan, dan total diterima",
         security: [["sanctum" => []]],
         tags: ["Remunerasi"],
         parameters: [

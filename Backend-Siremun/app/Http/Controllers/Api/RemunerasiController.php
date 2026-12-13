@@ -9,6 +9,7 @@ use App\Models\PerhitunganRemunerasi;
 use App\Models\PeriodeRemunerasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class RemunerasiController extends Controller
@@ -358,9 +359,25 @@ class RemunerasiController extends Controller
             if ($role === 'user') {
                 $idPegawai = $akun->id_pegawai;
                 if (empty($idPegawai) && !empty($akun->nik)) {
-                    $pegawaiByNik = Pegawai::where('nik', $akun->nik)->first();
+                    $pegawaiByNik = Pegawai::where('nik', trim((string) $akun->nik))->first();
                     if ($pegawaiByNik) {
                         $idPegawai = $pegawaiByNik->id_pegawai;
+                        $akun->id_pegawai = $idPegawai;
+                        $akun->save();
+                    }
+                }
+                if (empty($idPegawai) && !empty($akun->nip)) {
+                    $pegawaiByNip = Pegawai::where('nip', trim((string) $akun->nip))->first();
+                    if ($pegawaiByNip) {
+                        $idPegawai = $pegawaiByNip->id_pegawai;
+                        $akun->id_pegawai = $idPegawai;
+                        $akun->save();
+                    }
+                }
+                if (empty($idPegawai) && !empty($akun->nama)) {
+                    $pegawaiByNama = Pegawai::where('nama_pegawai', trim((string) $akun->nama))->first();
+                    if ($pegawaiByNama) {
+                        $idPegawai = $pegawaiByNama->id_pegawai;
                         $akun->id_pegawai = $idPegawai;
                         $akun->save();
                     }
@@ -368,48 +385,46 @@ class RemunerasiController extends Controller
             }
         }
 
-        if (!$idPegawai) {
+        $pegawai = $idPegawai ? Pegawai::find($idPegawai) : null;
+        if (!$pegawai && $role !== 'user') {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Parameter id_pegawai wajib disertakan.'
-            ], 422);
+                'message' => !$idPegawai
+                    ? 'Parameter id_pegawai wajib disertakan.'
+                    : 'Data tenaga medis tidak ditemukan.'
+            ], !$idPegawai ? 422 : 404);
         }
 
-        $pegawai = Pegawai::find($idPegawai);
-        if (!$pegawai) {
+        $targetIdPegawai = $pegawai?->id_pegawai ?? $idPegawai;
+
+        // Utamakan data terverifikasi/final, namun tetap kembalikan data perhitungan jika berstatus menunggu_verifikasi / belum_diajukan / draft
+        $remun = $targetIdPegawai
+            ? PerhitunganRemunerasi::with('periode')
+                ->where('id_pegawai', $targetIdPegawai)
+                ->where(function ($q) use ($id_periode) {
+                    $q->where('id_periode', $id_periode)
+                      ->orWhere('id_perhitungan', $id_periode);
+                })
+                ->orderByRaw("CASE WHEN status_perhitungan IN ('terverifikasi', 'final') THEN 0 ELSE 1 END")
+                ->first()
+            : null;
+
+        $periodeModel = $remun?->periode ?? PeriodeRemunerasi::find($id_periode);
+        if (!$remun && !$periodeModel) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Data tenaga medis tidak ditemukan.'
+                'message' => 'Data periode atau perhitungan remunerasi tidak ditemukan.'
             ], 404);
         }
 
-        $remun = PerhitunganRemunerasi::with('periode')
-            ->where('id_pegawai', $idPegawai)
-            ->where('id_periode', $id_periode)
-            ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
-            ->first();
+        $resolvedIdPeriode = $remun?->id_periode ?? $periodeModel->id_periode;
 
-        if (!$remun) {
-            $remun = PerhitunganRemunerasi::with('periode')
-                ->where('id_pegawai', $idPegawai)
-                ->where('id_perhitungan', $id_periode)
-                ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
-                ->first();
-        }
-
-        if (!$remun) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Rincian riwayat remunerasi tidak ditemukan atau belum diverifikasi.'
-            ], 404);
-        }
-
-        $resolvedIdPeriode = $remun->id_periode;
-
-        $excelDetails = DB::table('import_remunerasi_details')
-            ->where('id_periode', $resolvedIdPeriode)
-            ->where('id_pegawai', $idPegawai)
-            ->get();
+        $excelDetails = $targetIdPegawai
+            ? DB::table('import_remunerasi_details')
+                ->where('id_periode', $resolvedIdPeriode)
+                ->where('id_pegawai', $targetIdPegawai)
+                ->get()
+            : collect();
 
         $hasExcel = $excelDetails->isNotEmpty();
         $riBpjs = (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa');
@@ -438,6 +453,28 @@ class RemunerasiController extends Controller
         $jasaEko = (float) ($remun->jasa_ekokardiografi ?? 0);
         $potonganPengganti = (float) ($remun->potongan_pengganti ?? 0);
 
+        $jumlahPasienKategori = [
+            'rj_bpjs' => ((int) ($remun->jumlah_pasien_rj_bpjs ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_rj_bpjs
+                : (int) $excelDetails->where('kategori', 'rj_bpjs')->sum('jumlah_pasien'),
+            'rj_umum' => ((int) ($remun->jumlah_pasien_rj_umum ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_rj_umum
+                : (int) $excelDetails->where('kategori', 'rj_umum')->sum('jumlah_pasien'),
+            'ri_bpjs' => ((int) ($remun->jumlah_pasien_ri_bpjs ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_ri_bpjs
+                : (int) $excelDetails->where('kategori', 'ri_bpjs')->sum('jumlah_pasien'),
+            'ri_umum' => ((int) ($remun->jumlah_pasien_ri_umum ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_ri_umum
+                : (int) $excelDetails->where('kategori', 'ri_umum')->sum('jumlah_pasien'),
+            'raber' => ((int) ($remun->jumlah_pasien_raber ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_raber
+                : (int) $excelDetails->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien'),
+            'operasi' => ((int) ($remun->jumlah_pasien_operasi ?? 0)) > 0
+                ? (int) $remun->jumlah_pasien_operasi
+                : (int) $excelDetails->where('kategori', 'ok')->sum('jumlah_pasien'),
+            'anestesi' => (int) ($remun->jumlah_pasien_anestesi ?? 0),
+        ];
+
         $inputManual = [
             'shiftIgd' => $jasaIgd > 0 ? max(1, (int) round($jasaIgd / 350000)) : 0,
             'anestesi' => $jasaAnestesi > 0 ? (float) round($jasaAnestesi / 0.06) : 0,
@@ -451,29 +488,51 @@ class RemunerasiController extends Controller
             'pengurangan_jasa_pelayanan' => $potonganPengganti,
         ];
 
-        $namaPeriode = $remun->periode->nama_periode ?? ('Periode #' . $resolvedIdPeriode);
+        $namaPeriode = $periodeModel?->nama_periode ?? ('Periode #' . $resolvedIdPeriode);
+        $namaPegawaiTampil = $pegawai?->nama_pegawai ?? $akun?->nama ?? 'Tenaga Medis';
+        $nikTampil = $pegawai?->nik ?? $akun?->nik ?? '-';
+        $nipTampil = $pegawai?->nip ?? $akun?->nip ?? '-';
+        $profesiTampil = $pegawai?->profesi ?? $akun?->profesi ?? 'Tenaga Medis';
+        $idPegawaiTampil = $pegawai?->id_pegawai ?? $akun?->id_pegawai ?? '-';
+        $totalDiterimaVal = (float) ($remun?->total_diterima ?? 0);
+        $statusPerhitungan = $remun?->status_perhitungan ?? ($hasExcel ? 'draft' : 'belum_ada');
 
         return response()->json([
             'status' => 'success',
+            'sudah_terverifikasi' => in_array($statusPerhitungan, ['terverifikasi', 'final'], true),
+            'status_perhitungan' => $statusPerhitungan,
             'message' => 'Rincian riwayat remunerasi berhasil dimuat.',
             'data' => [
+                'status_perhitungan' => $statusPerhitungan,
+                'sudah_terverifikasi' => in_array($statusPerhitungan, ['terverifikasi', 'final'], true),
+                'pegawai' => [
+                    'id_pegawai' => $idPegawaiTampil,
+                    'nama' => $namaPegawaiTampil,
+                    'nama_pegawai' => $namaPegawaiTampil,
+                    'nama_dokter' => $namaPegawaiTampil,
+                    'nik' => $nikTampil,
+                    'nip' => $nipTampil,
+                    'profesi' => $profesiTampil,
+                ],
                 'header' => [
                     'id_periode' => (int) $resolvedIdPeriode,
-                    'id_perhitungan' => (int) $remun->id_perhitungan,
+                    'id_perhitungan' => (int) ($remun?->id_perhitungan ?? 0),
                     'periode' => $namaPeriode,
-                    'tenaga_medis' => $pegawai->nama_pegawai,
-                    'profesi' => $pegawai->profesi,
-                    'total_diterima' => (float) $remun->total_diterima,
-                    'total_diterima_format' => 'Rp ' . number_format($remun->total_diterima, 0, ',', '.'),
+                    'tenaga_medis' => $namaPegawaiTampil,
+                    'profesi' => $profesiTampil,
+                    'total_diterima' => $totalDiterimaVal,
+                    'total_diterima_format' => 'Rp ' . number_format($totalDiterimaVal, 0, ',', '.'),
                 ],
                 'identitas_dokter' => [
-                    'id_pegawai' => $pegawai->id_pegawai,
-                    'nama' => $pegawai->nama_pegawai,
-                    'nama_dokter' => $pegawai->nama_pegawai,
-                    'nik' => $pegawai->nik,
-                    'nip' => $pegawai->nip,
-                    'profesi' => $pegawai->profesi,
+                    'id_pegawai' => $idPegawaiTampil,
+                    'nama' => $namaPegawaiTampil,
+                    'nama_pegawai' => $namaPegawaiTampil,
+                    'nama_dokter' => $namaPegawaiTampil,
+                    'nik' => $nikTampil,
+                    'nip' => $nipTampil,
+                    'profesi' => $profesiTampil,
                 ],
+                'jumlah_pasien_kategori' => $jumlahPasienKategori,
                 'data_excel' => [
                     'rj_umum' => $rjUmum,
                     'ri_umum' => $riUmum,
@@ -482,6 +541,7 @@ class RemunerasiController extends Controller
                     'raber_icu' => $raberIcu,
                     'raber' => $raber,
                     'operasi_ok' => $operasiOk,
+                    'pasien' => $jumlahPasienKategori,
                 ],
                 'tambahan_manual' => [
                     'igd' => $jasaIgd,
@@ -494,23 +554,23 @@ class RemunerasiController extends Controller
                     'operasi_mata' => $jasaOpMata,
                     'operasi' => $operasiOk,
                     'pengurangan_jasa_pelayanan' => $potonganPengganti,
-                    'jasa_kepantasan' => (float) ($remun->penyesuaian_kepantasan ?? 0),
+                    'jasa_kepantasan' => (float) ($remun?->penyesuaian_kepantasan ?? 0),
                     'input' => $inputManual,
                     'penyesuaian_remunerasi' => [
                         'nominal' => 0,
-                        'alasan' => $remun->catatan_penyesuaian,
+                        'alasan' => $remun?->catatan_penyesuaian,
                     ],
                 ],
                 'input_manual' => $inputManual,
                 'pengurangan' => [
                     'pengurangan_jasa_pelayanan' => $potonganPengganti,
-                    'pajak_pph21' => (float) ($remun->total_pajak ?? 0),
+                    'pajak_pph21' => (float) ($remun?->total_pajak ?? 0),
                 ],
                 'hasil_akhir' => [
-                    'total_bruto' => (float) ($remun->total_bruto ?? 0),
-                    'total_pajak' => (float) ($remun->total_pajak ?? 0),
-                    'total_diterima' => (float) ($remun->total_diterima ?? 0),
-                    'total_diterima_format' => 'Rp ' . number_format($remun->total_diterima, 0, ',', '.'),
+                    'total_bruto' => (float) ($remun?->total_bruto ?? 0),
+                    'total_pajak' => (float) ($remun?->total_pajak ?? 0),
+                    'total_diterima' => $totalDiterimaVal,
+                    'total_diterima_format' => 'Rp ' . number_format($totalDiterimaVal, 0, ',', '.'),
                 ]
             ]
         ], 200);
@@ -719,9 +779,20 @@ class RemunerasiController extends Controller
             ],
             'identitas_dokter' => [
                 'id_pegawai' => $pegawai->id_pegawai,
+                'nama' => $pegawai->nama_pegawai,
+                'nama_pegawai' => $pegawai->nama_pegawai,
                 'nama_dokter' => $pegawai->nama_pegawai,
                 'nik' => $pegawai->nik,
                 'profesi' => $pegawai->profesi,
+            ],
+            'jumlah_pasien_kategori' => [
+                'rj_bpjs' => ((int) ($remunerasi->jumlah_pasien_rj_bpjs ?? 0)) ?: (int) $excelDetails->where('kategori', 'rj_bpjs')->sum('jumlah_pasien'),
+                'rj_umum' => ((int) ($remunerasi->jumlah_pasien_rj_umum ?? 0)) ?: (int) $excelDetails->where('kategori', 'rj_umum')->sum('jumlah_pasien'),
+                'ri_bpjs' => ((int) ($remunerasi->jumlah_pasien_ri_bpjs ?? 0)) ?: (int) $excelDetails->where('kategori', 'ri_bpjs')->sum('jumlah_pasien'),
+                'ri_umum' => ((int) ($remunerasi->jumlah_pasien_ri_umum ?? 0)) ?: (int) $excelDetails->where('kategori', 'ri_umum')->sum('jumlah_pasien'),
+                'raber' => ((int) ($remunerasi->jumlah_pasien_raber ?? 0)) ?: (int) $excelDetails->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien'),
+                'operasi' => ((int) ($remunerasi->jumlah_pasien_operasi ?? 0)) ?: (int) $excelDetails->where('kategori', 'ok')->sum('jumlah_pasien'),
+                'anestesi' => (int) ($remunerasi->jumlah_pasien_anestesi ?? 0),
             ],
             'data_excel' => [
                 'rj_umum' => $rjUmum,
@@ -799,6 +870,13 @@ class RemunerasiController extends Controller
             'nominal_penyesuaian' => 'sometimes|nullable|numeric',
             'pengurangan_jasa_pelayanan' => 'sometimes|nullable|numeric|min:0',
             'potongan_pengganti' => 'sometimes|nullable|numeric|min:0',
+            'jumlah_pasien_rj_bpjs' => 'sometimes|nullable|integer|min:0',
+            'jumlah_pasien_rj_umum' => 'sometimes|nullable|integer|min:0',
+            'jumlah_pasien_ri_bpjs' => 'sometimes|nullable|integer|min:0',
+            'jumlah_pasien_ri_umum' => 'sometimes|nullable|integer|min:0',
+            'jumlah_pasien_raber' => 'sometimes|nullable|integer|min:0',
+            'jumlah_pasien_operasi' => 'sometimes|nullable|integer|min:0',
+            'jumlah_pasien_anestesi' => 'sometimes|nullable|integer|min:0',
             'catatan_perubahan' => 'sometimes|nullable|string|max:500',
             'catatan_penyesuaian' => 'sometimes|nullable|string|max:500',
             'alasan_penyesuaian' => 'sometimes|nullable|string|max:500',
@@ -1024,7 +1102,7 @@ class RemunerasiController extends Controller
                 $statusPerhitungan = $defaultStatus;
             }
 
-            $remun->update([
+            $updatePayload = [
                 'total_pasien' => $totalPasienExcel > 0 ? $totalPasienExcel : max(1, (int) ($remun->total_pasien ?? 1)),
                 'total_pelayanan' => max(1, (int) ($remun->total_pelayanan ?? 1)),
                 'jasa_rajal' => $jasaRajal,
@@ -1048,7 +1126,30 @@ class RemunerasiController extends Controller
                 'status_perhitungan' => $statusPerhitungan,
                 'catatan_penyesuaian' => $catatanBaru !== null ? $catatanBaru : $remun->catatan_penyesuaian,
                 'tanggal_perhitungan' => now()->toDateString(),
-            ]);
+            ];
+
+            // Simpan 7 kolom informasional jumlah pasien/tindakan (TIDAK mempengaruhi rumus nominal remunerasi)
+            if (Schema::hasColumn('perhitungan_remunerasi', 'jumlah_pasien_rj_bpjs')) {
+                $pasienColumns = [
+                    'jumlah_pasien_rj_bpjs' => fn () => (int) $excelDetails->where('kategori', 'rj_bpjs')->sum('jumlah_pasien'),
+                    'jumlah_pasien_rj_umum' => fn () => (int) $excelDetails->where('kategori', 'rj_umum')->sum('jumlah_pasien'),
+                    'jumlah_pasien_ri_bpjs' => fn () => (int) $excelDetails->where('kategori', 'ri_bpjs')->sum('jumlah_pasien'),
+                    'jumlah_pasien_ri_umum' => fn () => (int) $excelDetails->where('kategori', 'ri_umum')->sum('jumlah_pasien'),
+                    'jumlah_pasien_raber' => fn () => (int) $excelDetails->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien'),
+                    'jumlah_pasien_operasi' => fn () => (int) $excelDetails->where('kategori', 'ok')->sum('jumlah_pasien'),
+                    'jumlah_pasien_anestesi' => fn () => 0,
+                ];
+
+                foreach ($pasienColumns as $colName => $fallbackResolver) {
+                    if ($request->exists($colName)) {
+                        $updatePayload[$colName] = $request->input($colName) !== null ? (int) $request->input($colName) : 0;
+                    } elseif ($wasRecentlyCreated) {
+                        $updatePayload[$colName] = $fallbackResolver();
+                    }
+                }
+            }
+
+            $remun->update($updatePayload);
 
             // 4. Catat ke tabel riwayat_perubahan_remunerasi jika terjadi perubahan nominal total
             if (!$wasRecentlyCreated && abs($totalDiterima - $nilaiSebelum) > 0.01) {

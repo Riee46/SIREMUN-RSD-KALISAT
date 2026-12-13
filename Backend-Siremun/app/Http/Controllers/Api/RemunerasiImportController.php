@@ -8,6 +8,7 @@ use App\Models\PerhitunganRemunerasi;
 use App\Models\PeriodeRemunerasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -246,6 +247,13 @@ class RemunerasiImportController extends Controller
             'id_periode' => 'required|exists:periode_remunerasi,id_periode',
             'items' => 'required|array|min:1',
             'items.*.id_pegawai' => 'required|exists:pegawai,id_pegawai',
+            'items.*.jumlah_pasien_rj_bpjs' => 'nullable|integer|min:0',
+            'items.*.jumlah_pasien_rj_umum' => 'nullable|integer|min:0',
+            'items.*.jumlah_pasien_ri_bpjs' => 'nullable|integer|min:0',
+            'items.*.jumlah_pasien_ri_umum' => 'nullable|integer|min:0',
+            'items.*.jumlah_pasien_raber' => 'nullable|integer|min:0',
+            'items.*.jumlah_pasien_operasi' => 'nullable|integer|min:0',
+            'items.*.jumlah_pasien_anestesi' => 'nullable|integer|min:0',
             'ajukan_langsung' => 'nullable|boolean',
         ]);
 
@@ -343,37 +351,82 @@ class RemunerasiImportController extends Controller
                                 + $pasienXray + $pasienUsg + $tindakanPatologi
                                 + $pasienEko + $tindakanOpMata;
 
-                // F. Simpan ke tabel perhitungan_remunerasi
+                // F. Data Informasional Jumlah Pasien/Tindakan (TIDAK MEMPENGARUHI RUMUS NOMINAL REMUNERASI)
+                $existingRec = PerhitunganRemunerasi::where('id_pegawai', $idPegawai)
+                    ->where('id_periode', $idPeriode)
+                    ->first();
+
+                $jmlPasienRjBpjs = array_key_exists('jumlah_pasien_rj_bpjs', $item) && $item['jumlah_pasien_rj_bpjs'] !== null
+                    ? (int) $item['jumlah_pasien_rj_bpjs']
+                    : ((int) ($existingRec->jumlah_pasien_rj_bpjs ?? 0) ?: (int) $excelDetails->where('kategori', 'rj_bpjs')->sum('jumlah_pasien'));
+
+                $jmlPasienRjUmum = array_key_exists('jumlah_pasien_rj_umum', $item) && $item['jumlah_pasien_rj_umum'] !== null
+                    ? (int) $item['jumlah_pasien_rj_umum']
+                    : ((int) ($existingRec->jumlah_pasien_rj_umum ?? 0) ?: (int) $excelDetails->where('kategori', 'rj_umum')->sum('jumlah_pasien'));
+
+                $jmlPasienRiBpjs = array_key_exists('jumlah_pasien_ri_bpjs', $item) && $item['jumlah_pasien_ri_bpjs'] !== null
+                    ? (int) $item['jumlah_pasien_ri_bpjs']
+                    : ((int) ($existingRec->jumlah_pasien_ri_bpjs ?? 0) ?: (int) $excelDetails->where('kategori', 'ri_bpjs')->sum('jumlah_pasien'));
+
+                $jmlPasienRiUmum = array_key_exists('jumlah_pasien_ri_umum', $item) && $item['jumlah_pasien_ri_umum'] !== null
+                    ? (int) $item['jumlah_pasien_ri_umum']
+                    : ((int) ($existingRec->jumlah_pasien_ri_umum ?? 0) ?: (int) $excelDetails->where('kategori', 'ri_umum')->sum('jumlah_pasien'));
+
+                $jmlPasienRaber = array_key_exists('jumlah_pasien_raber', $item) && $item['jumlah_pasien_raber'] !== null
+                    ? (int) $item['jumlah_pasien_raber']
+                    : ((int) ($existingRec->jumlah_pasien_raber ?? 0) ?: (int) $excelDetails->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien'));
+
+                $jmlPasienOperasi = array_key_exists('jumlah_pasien_operasi', $item) && $item['jumlah_pasien_operasi'] !== null
+                    ? (int) $item['jumlah_pasien_operasi']
+                    : ((int) ($existingRec->jumlah_pasien_operasi ?? 0) ?: (int) $excelDetails->where('kategori', 'ok')->sum('jumlah_pasien'));
+
+                $jmlPasienAnestesi = array_key_exists('jumlah_pasien_anestesi', $item) && $item['jumlah_pasien_anestesi'] !== null
+                    ? (int) $item['jumlah_pasien_anestesi']
+                    : (int) ($existingRec->jumlah_pasien_anestesi ?? 0);
+
+                $payloadSimpan = [
+                    'total_pelayanan' => max(1, $totalPelayanan),
+                    'total_pasien' => max(1, $totalPasienExcel),
+                    'jasa_rajal' => $jasaRajal,
+                    'jasa_ranap' => $jasaRanap,
+                    'jasa_operasi' => $jasaOperasi + $jasaOpMata,
+                    'jasa_anestesi' => $jasaAnestesi,
+                    'insentif_eracs' => $insentifEracs,
+                    'jasa_penunjang' => $jasaPenunjang,
+                    'jasa_jaga_visite' => $jasaIgd,
+                    'jasa_igd' => $jasaIgd,
+                    'jasa_radiologi_xray' => $jasaXray,
+                    'jasa_radiologi_usg' => $jasaUsg,
+                    'jasa_patologi_klinik' => $jasaPatologi,
+                    'jasa_ekokardiografi' => $jasaEko,
+                    'jasa_operasi_mata' => $jasaOpMata,
+                    'penyesuaian_kepantasan' => $penyesuaianKepantasan,
+                    'total_bruto' => $totalBruto,
+                    'total_pajak' => $totalPajak,
+                    'total_diterima' => $totalDiterima,
+                    'jenis_perhitungan' => 'reguler',
+                    'status_perhitungan' => $statusTarget,
+                    'catatan_penyesuaian' => $alasanPenyesuaian,
+                    'tanggal_perhitungan' => now()->toDateString(),
+                ];
+
+                if (Schema::hasColumn('perhitungan_remunerasi', 'jumlah_pasien_rj_bpjs')) {
+                    $payloadSimpan['jumlah_pasien_rj_bpjs'] = $jmlPasienRjBpjs;
+                    $payloadSimpan['jumlah_pasien_rj_umum'] = $jmlPasienRjUmum;
+                    $payloadSimpan['jumlah_pasien_ri_bpjs'] = $jmlPasienRiBpjs;
+                    $payloadSimpan['jumlah_pasien_ri_umum'] = $jmlPasienRiUmum;
+                    $payloadSimpan['jumlah_pasien_raber'] = $jmlPasienRaber;
+                    $payloadSimpan['jumlah_pasien_operasi'] = $jmlPasienOperasi;
+                    $payloadSimpan['jumlah_pasien_anestesi'] = $jmlPasienAnestesi;
+                }
+
+                // G. Simpan ke tabel perhitungan_remunerasi
                 $record = PerhitunganRemunerasi::updateOrCreate(
                     [
                         'id_pegawai' => $idPegawai,
                         'id_periode' => $idPeriode,
                     ],
-                    [
-                        'total_pelayanan' => max(1, $totalPelayanan),
-                        'total_pasien' => max(1, $totalPasienExcel),
-                        'jasa_rajal' => $jasaRajal,
-                        'jasa_ranap' => $jasaRanap,
-                        'jasa_operasi' => $jasaOperasi + $jasaOpMata,
-                        'jasa_anestesi' => $jasaAnestesi,
-                        'insentif_eracs' => $insentifEracs,
-                        'jasa_penunjang' => $jasaPenunjang,
-                        'jasa_jaga_visite' => $jasaIgd,
-                        'jasa_igd' => $jasaIgd,
-                        'jasa_radiologi_xray' => $jasaXray,
-                        'jasa_radiologi_usg' => $jasaUsg,
-                        'jasa_patologi_klinik' => $jasaPatologi,
-                        'jasa_ekokardiografi' => $jasaEko,
-                        'jasa_operasi_mata' => $jasaOpMata,
-                        'penyesuaian_kepantasan' => $penyesuaianKepantasan,
-                        'total_bruto' => $totalBruto,
-                        'total_pajak' => $totalPajak,
-                        'total_diterima' => $totalDiterima,
-                        'jenis_perhitungan' => 'reguler',
-                        'status_perhitungan' => $statusTarget,
-                        'catatan_penyesuaian' => $alasanPenyesuaian,
-                        'tanggal_perhitungan' => now()->toDateString(),
-                    ]
+                    $payloadSimpan
                 );
 
                 $hasilSimpan[] = [
