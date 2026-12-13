@@ -6,9 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Akun;
 use App\Models\Pegawai;
 use App\Models\PerhitunganRemunerasi;
+use App\Models\SimpegPegawaiSumber;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -128,124 +127,113 @@ class PegawaiController extends Controller
 
     /**
      * POST /api/pegawai/sync-simpeg
-     * Sinkronisasi data tenaga medis dari API SIMPEG (jika SIMPEG_API_URL dikonfigurasi atau dikirim batch)
-     * sekaligus menautkan dan menyelaraskan relasi tabel pegawai <-> akun
+     * Membaca dari tabel `simpeg_pegawai_sumber` di database utama SIREMUN (tanpa koneksi database terpisah),
+     * memfilter hanya kategori Tenaga Medis, lalu melakukan updateOrCreate ke tabel `pegawai` berdasarkan nip atau nik.
      */
     public function syncSimpeg(Request $request)
     {
-        $simpegUrl = config('services.simpeg.url');
-        $simpegToken = config('services.simpeg.token');
-        $timeout = (int) config('services.simpeg.timeout', 20);
-
-        $externalItems = [];
-        $sourceMode = 'local_sync';
-
-        if (is_array($request->input('items')) && !empty($request->input('items'))) {
-            $externalItems = $request->input('items');
-            $sourceMode = 'payload_sync';
-        } elseif (!empty($simpegUrl)) {
-            try {
-                $httpReq = Http::timeout(max(5, $timeout));
-                if (!empty($simpegToken)) {
-                    $httpReq = $httpReq->withToken($simpegToken);
-                }
-                $resp = $httpReq->get($simpegUrl);
-                if ($resp->successful()) {
-                    $json = $resp->json();
-                    $externalItems = $json['data'] ?? (is_array($json) ? $json : []);
-                    $sourceMode = 'simpeg_api';
-                } else {
-                    Log::warning('SIMPEG API mengembalikan status HTTP ' . $resp->status());
-                }
-            } catch (\Throwable $e) {
-                Log::error('Gagal menarik data SIMPEG eksternal: ' . $e->getMessage());
-            }
+        if (!Schema::hasTable('simpeg_pegawai_sumber')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Tabel sumber SIMPEG (simpeg_pegawai_sumber) belum tersedia. Silakan jalankan migrasi terlebih dahulu.',
+            ], 500);
         }
 
-        $ditambahkan = 0;
-        $diperbarui = 0;
+        $sumberList = SimpegPegawaiSumber::orderBy('id', 'asc')->get();
+        $totalSumber = $sumberList->count();
 
-        foreach ($externalItems as $row) {
-            if (!is_array($row)) {
+        $tenagaMedisList = $sumberList->filter(fn(SimpegPegawaiSumber $item) => $item->isTenagaMedis())->values();
+        $totalNonMedisDilewati = $totalSumber - $tenagaMedisList->count();
+
+        $jumlahDataBaru = 0;
+        $jumlahDataDiperbarui = 0;
+
+        foreach ($tenagaMedisList as $src) {
+            $nik = trim((string) $src->nik);
+            $nip = trim((string) ($src->nip ?? ''));
+            if ($nik === '') {
                 continue;
             }
 
-            $nik = trim((string) ($row['nik'] ?? ''));
-            $nama = trim((string) ($row['nama_pegawai'] ?? $row['nama'] ?? ''));
-            $profesi = trim((string) ($row['profesi'] ?? ''));
-
-            if ($nik === '' || $nama === '') {
-                continue;
+            // Cari pegawai eksisting berdasarkan NIP (jika ada) atau NIK
+            $existing = null;
+            if ($nip !== '') {
+                $existing = Pegawai::where('nip', $nip)->first();
+            }
+            if (!$existing) {
+                $existing = Pegawai::where('nik', $nik)->first();
             }
 
-            // Filter khusus tenaga medis jika flag kategori/jenis tersedia dari SIMPEG
-            $kategoriPegawai = strtolower(trim((string) ($row['jenis_tenaga'] ?? $row['kategori'] ?? '')));
-            if ($kategoriPegawai !== '' && !str_contains($kategoriPegawai, 'medis') && !str_contains($kategoriPegawai, 'dokter')) {
-                continue;
-            }
+            $payloadUpdate = [
+                'nik' => $nik,
+                'nip' => $nip !== '' ? $nip : $nik,
+                'nama_pegawai' => $src->nama,
+                'profesi' => $src->kategori_profesi,
+                'jabatan' => $src->jabatan ?: 'Tenaga Medis',
+                'unit_kerja' => $src->unit_kerja ?: 'RSD Kalisat',
+            ];
 
-            $existing = Pegawai::where('nik', $nik)->first();
             if ($existing) {
-                $existing->nama_pegawai = $nama;
-                if (!empty($row['nip'])) {
-                    $existing->nip = $row['nip'];
-                }
-                if ($profesi !== '') {
-                    $existing->profesi = $profesi;
-                }
-                if (!empty($row['jabatan'])) {
-                    $existing->jabatan = $row['jabatan'];
-                }
-                if (!empty($row['unit_kerja'])) {
-                    $existing->unit_kerja = $row['unit_kerja'];
-                }
-                $existing->save();
-                $diperbarui++;
+                $existing->update($payloadUpdate);
+                $targetPegawai = $existing;
+                $jumlahDataDiperbarui++;
             } else {
-                Pegawai::create([
-                    'id_pegawai' => $row['id_pegawai'] ?? $this->generateIdPegawai(),
-                    'nik' => $nik,
-                    'nip' => !empty($row['nip']) ? $row['nip'] : $nik,
-                    'nama_pegawai' => $nama,
-                    'profesi' => $profesi !== '' ? $profesi : 'Dokter Umum',
-                    'jabatan' => $row['jabatan'] ?? 'Tenaga Medis',
-                    'unit_kerja' => $row['unit_kerja'] ?? 'RSD Kalisat',
-                ]);
-                $ditambahkan++;
+                $targetPegawai = Pegawai::updateOrCreate(
+                    ['nik' => $nik],
+                    array_merge(['id_pegawai' => $this->generateIdPegawai()], $payloadUpdate)
+                );
+                $jumlahDataBaru++;
+            }
+
+            // Sinkronkan data akun yang tertaut (nama, profesi, nip, nomor_whatsapp jika kosong)
+            $akun = Akun::where('id_pegawai', $targetPegawai->id_pegawai)
+                ->orWhere('nik', $nik)
+                ->when($nip !== '', fn($q) => $q->orWhere('nip', $nip))
+                ->first();
+
+            if ($akun) {
+                $dirty = false;
+                if (empty($akun->id_pegawai)) {
+                    $akun->id_pegawai = $targetPegawai->id_pegawai;
+                    $dirty = true;
+                }
+                if (Schema::hasColumn('akun', 'nama') && !empty($src->nama)) {
+                    $akun->nama = $src->nama;
+                    $dirty = true;
+                }
+                if (Schema::hasColumn('akun', 'profesi') && !empty($src->kategori_profesi)) {
+                    $akun->profesi = $src->kategori_profesi;
+                    $dirty = true;
+                }
+                if (Schema::hasColumn('akun', 'nip') && $nip !== '') {
+                    $akun->nip = $nip;
+                    $dirty = true;
+                }
+                if (Schema::hasColumn('akun', 'nomor_whatsapp') && empty($akun->nomor_whatsapp) && !empty($src->nomor_whatsapp)) {
+                    $akun->nomor_whatsapp = $src->nomor_whatsapp;
+                    $dirty = true;
+                }
+                if ($dirty) {
+                    $akun->save();
+                }
             }
         }
 
         $akunTertaut = $this->autoLinkUnlinkedAkun();
 
-        // Sinkronkan nama & profesi dari tabel pegawai ke tabel akun yang tertaut
-        $linkedAkuns = Akun::with('pegawai')->whereNotNull('id_pegawai')->get();
-        foreach ($linkedAkuns as $akun) {
-            if (!$akun->pegawai) {
-                continue;
-            }
-            $dirty = false;
-            if (Schema::hasColumn('akun', 'nama') && empty($akun->nama) && !empty($akun->pegawai->nama_pegawai)) {
-                $akun->nama = $akun->pegawai->nama_pegawai;
-                $dirty = true;
-            }
-            if (Schema::hasColumn('akun', 'profesi') && empty($akun->profesi) && !empty($akun->pegawai->profesi)) {
-                $akun->profesi = $akun->pegawai->profesi;
-                $dirty = true;
-            }
-            if ($dirty) {
-                $akun->save();
-            }
-        }
-
         return response()->json([
             'status' => 'success',
-            'message' => 'Sinkronisasi data tenaga medis SIMPEG berhasil dijalankan.',
+            'message' => "Sinkronisasi SIMPEG berhasil: {$tenagaMedisList->count()} Tenaga Medis diproses ({$jumlahDataBaru} baru, {$jumlahDataDiperbarui} diperbarui).",
             'data' => [
-                'mode_sumber' => $sourceMode,
-                'ditambahkan' => $ditambahkan,
-                'diperbarui' => $diperbarui,
+                'total_sumber_simpeg' => $totalSumber,
+                'total_tenaga_medis_diproses' => $tenagaMedisList->count(),
+                'total_non_medis_dilewati' => $totalNonMedisDilewati,
+                'jumlah_data_baru' => $jumlahDataBaru,
+                'jumlah_data_diperbarui' => $jumlahDataDiperbarui,
+                'ditambahkan' => $jumlahDataBaru,
+                'diperbarui' => $jumlahDataDiperbarui,
                 'akun_tertaut_baru' => $akunTertaut,
-                'total_pegawai' => Pegawai::count(),
+                'total_pegawai_aktif' => Pegawai::count(),
             ],
         ], 200);
     }

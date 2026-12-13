@@ -76,10 +76,71 @@ class WhatsAppService
     }
 
     /**
-     * Mengirim pesan WhatsApp melalui WA Gateway (dengan fallback simulasi jika endpoint eksternal belum diisi di .env)
+     * Mengirim pesan teks WhatsApp melalui WA Gateway
      */
     public function sendMessage(?string $nomorTujuan, string $pesan): array
     {
+        return $this->dispatchGatewayPayload(
+            $nomorTujuan,
+            [
+                'message' => $pesan,
+            ],
+            $pesan,
+            15
+        );
+    }
+
+    /**
+     * Mengirim dokumen lampiran PDF (contoh: Slip Gaji PDF terenkripsi NIK) beserta caption via WA Gateway
+     */
+    public function sendDocument(?string $nomorTujuan, string $pdfBinary, string $filename, string $caption = ''): array
+    {
+        $normalizedTarget = $this->normalizePhone($nomorTujuan);
+
+        if (empty($normalizedTarget)) {
+            return [
+                'success' => false,
+                'simulated' => false,
+                'normalized_phone' => null,
+                'error' => 'Nomor WhatsApp tujuan tidak tersedia atau tidak valid.',
+            ];
+        }
+
+        if ($pdfBinary === '') {
+            return [
+                'success' => false,
+                'simulated' => false,
+                'normalized_phone' => $normalizedTarget,
+                'error' => 'Konten dokumen PDF kosong.',
+            ];
+        }
+
+        $sizeBytes = strlen($pdfBinary);
+        $logPreview = "[LAMPIRAN PDF: {$filename} ({$sizeBytes} bytes)]\n{$caption}";
+
+        return $this->dispatchGatewayPayload(
+            $nomorTujuan,
+            [
+                'message' => $caption,
+                'caption' => $caption,
+                'document_base64' => base64_encode($pdfBinary),
+                'filename' => $filename,
+                'mimetype' => 'application/pdf',
+            ],
+            $logPreview,
+            30
+        );
+    }
+
+    /**
+     * Helper internal pengirim payload JSON ke WA Gateway (berbagi validasi nomor, konfigurasi auth, dan penanganan respons HTTP)
+     */
+    private function dispatchGatewayPayload(
+        ?string $nomorTujuan,
+        array $extraPayload,
+        string $logPreview,
+        int $minTimeoutSeconds = 15
+    ): array {
         $normalizedTarget = $this->normalizePhone($nomorTujuan);
 
         if (empty($normalizedTarget)) {
@@ -94,11 +155,12 @@ class WhatsAppService
         $gatewayUrl = config('services.whatsapp.url') ?: env('WA_GATEWAY_URL');
         $gatewayToken = config('services.whatsapp.token') ?: env('WA_GATEWAY_TOKEN');
         $authPrefix = (string) config('services.whatsapp.auth_prefix', 'auto');
-        $timeout = (int) config('services.whatsapp.timeout', 15);
+        $configuredTimeout = (int) config('services.whatsapp.timeout', 15);
+        $timeout = max(5, $minTimeoutSeconds, $configuredTimeout);
 
         // Fallback simulasi sukses jika endpoint WA gateway eksternal belum dikonfigurasi
         if (empty($gatewayUrl)) {
-            Log::info("[WA SIMULASI] Mengirim pesan ke {$normalizedTarget}:\n{$pesan}");
+            Log::info("[WA SIMULASI] Mengirim ke {$normalizedTarget}:\n{$logPreview}");
 
             return [
                 'success' => true,
@@ -109,7 +171,7 @@ class WhatsAppService
         }
 
         try {
-            $request = Http::timeout(max(5, $timeout));
+            $request = Http::timeout($timeout);
 
             if (!empty($gatewayToken)) {
                 $urlLower = strtolower((string) $gatewayUrl);
@@ -128,13 +190,14 @@ class WhatsAppService
                 }
             }
 
-            $response = $request->post($gatewayUrl, [
+            $payload = array_merge([
                 'target' => $normalizedTarget,
                 'phone' => $normalizedTarget,
                 'number' => $normalizedTarget,
                 'countryCode' => '62',
-                'message' => $pesan,
-            ]);
+            ], $extraPayload);
+
+            $response = $request->post($gatewayUrl, $payload);
 
             if ($response->successful()) {
                 $body = $response->json();
@@ -154,7 +217,9 @@ class WhatsAppService
                     'success' => true,
                     'simulated' => false,
                     'normalized_phone' => $normalizedTarget,
-                    'message' => 'Pesan WhatsApp berhasil dikirim via gateway.',
+                    'message' => isset($extraPayload['document_base64'])
+                        ? 'Dokumen PDF Slip Gaji berhasil dikirim via WhatsApp Gateway.'
+                        : 'Pesan WhatsApp berhasil dikirim via gateway.',
                 ];
             }
 

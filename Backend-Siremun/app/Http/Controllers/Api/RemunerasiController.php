@@ -253,7 +253,7 @@ class RemunerasiController extends Controller
 
         $verifiedList = PerhitunganRemunerasi::with('periode')
             ->where('id_pegawai', $idPegawai)
-            ->where('status_perhitungan', 'terverifikasi')
+            ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
             ->orderBy('id_periode', 'desc')
             ->get();
 
@@ -386,14 +386,14 @@ class RemunerasiController extends Controller
         $remun = PerhitunganRemunerasi::with('periode')
             ->where('id_pegawai', $idPegawai)
             ->where('id_periode', $id_periode)
-            ->where('status_perhitungan', 'terverifikasi')
+            ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
             ->first();
 
         if (!$remun) {
             $remun = PerhitunganRemunerasi::with('periode')
                 ->where('id_pegawai', $idPegawai)
                 ->where('id_perhitungan', $id_periode)
-                ->where('status_perhitungan', 'terverifikasi')
+                ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
                 ->first();
         }
 
@@ -411,12 +411,45 @@ class RemunerasiController extends Controller
             ->where('id_pegawai', $idPegawai)
             ->get();
 
-        $rjUmum = (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa');
-        $riUmum = (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa');
+        $hasExcel = $excelDetails->isNotEmpty();
         $riBpjs = (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa');
         $rjBpjs = (float) $excelDetails->where('kategori', 'rj_bpjs')->sum('nominal_jasa');
         $raberIcu = (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa');
-        $raber = (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa');
+        $raberRaw = (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa');
+        $raber = $raberRaw + $raberIcu;
+        $rjUmum = $hasExcel
+            ? (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa')
+            : max(0.0, (float) ($remun->jasa_rajal ?? 0) - $rjBpjs);
+        $riUmum = $hasExcel
+            ? (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa')
+            : max(0.0, (float) ($remun->jasa_ranap ?? 0) - $riBpjs - $raber);
+        $okExcel = (float) $excelDetails->where('kategori', 'ok')->sum('nominal_jasa');
+        $okTarif = (float) $excelDetails->where('kategori', 'ok')->sum('total_tarif');
+        $jasaOpMata = (float) ($remun->jasa_operasi_mata ?? 0);
+        $operasiOk = ($hasExcel && $okExcel > 0)
+            ? $okExcel
+            : (float) max(0, ($remun->jasa_operasi ?? 0) - $jasaOpMata);
+        $jasaIgd = (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0);
+        $jasaAnestesi = (float) ($remun->jasa_anestesi ?? 0);
+        $insentifEracs = (float) ($remun->insentif_eracs ?? 0);
+        $jasaXray = (float) ($remun->jasa_radiologi_xray ?? 0);
+        $jasaUsg = (float) ($remun->jasa_radiologi_usg ?? 0);
+        $jasaPatologi = (float) ($remun->jasa_patologi_klinik ?? 0);
+        $jasaEko = (float) ($remun->jasa_ekokardiografi ?? 0);
+        $potonganPengganti = (float) ($remun->potongan_pengganti ?? 0);
+
+        $inputManual = [
+            'shiftIgd' => $jasaIgd > 0 ? max(1, (int) round($jasaIgd / 350000)) : 0,
+            'anestesi' => $jasaAnestesi > 0 ? (float) round($jasaAnestesi / 0.06) : 0,
+            'eracs' => $insentifEracs > 0 ? max(1, (int) round($insentifEracs / 100000)) : 0,
+            'xray' => $jasaXray > 0 ? max(1, (int) round($jasaXray / 8000)) : 0,
+            'usg' => $jasaUsg > 0 ? max(1, (int) round($jasaUsg / 50000)) : 0,
+            'patologi' => $jasaPatologi > 0 ? max(1, (int) round($jasaPatologi / 2000)) : 0,
+            'ekokardiografi' => $jasaEko > 0 ? max(1, (int) round($jasaEko / 75000)) : 0,
+            'operasiMata' => $jasaOpMata > 0 ? max(1, (int) round($jasaOpMata / 260000)) : 0,
+            'operasi' => $okTarif > 0 ? $okTarif : ($operasiOk > 0 ? (float) round($operasiOk / 0.15) : 0),
+            'pengurangan_jasa_pelayanan' => $potonganPengganti,
+        ];
 
         $namaPeriode = $remun->periode->nama_periode ?? ('Periode #' . $resolvedIdPeriode);
 
@@ -435,8 +468,10 @@ class RemunerasiController extends Controller
                 ],
                 'identitas_dokter' => [
                     'id_pegawai' => $pegawai->id_pegawai,
+                    'nama' => $pegawai->nama_pegawai,
                     'nama_dokter' => $pegawai->nama_pegawai,
                     'nik' => $pegawai->nik,
+                    'nip' => $pegawai->nip,
                     'profesi' => $pegawai->profesi,
                 ],
                 'data_excel' => [
@@ -446,25 +481,29 @@ class RemunerasiController extends Controller
                     'rj_bpjs' => $rjBpjs,
                     'raber_icu' => $raberIcu,
                     'raber' => $raber,
-                    'operasi_ok' => (float) max(0, ($remun->jasa_operasi ?? 0) - ($remun->jasa_operasi_mata ?? 0)),
+                    'operasi_ok' => $operasiOk,
                 ],
                 'tambahan_manual' => [
-                    'igd' => (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0),
-                    'anestesi' => (float) ($remun->jasa_anestesi ?? 0),
-                    'eracs' => (float) ($remun->insentif_eracs ?? 0),
-                    'radiologi_xray' => (float) ($remun->jasa_radiologi_xray ?? 0),
-                    'radiologi_usg' => (float) ($remun->jasa_radiologi_usg ?? 0),
-                    'patologi_klinik' => (float) ($remun->jasa_patologi_klinik ?? 0),
-                    'ekokardiografi' => (float) ($remun->jasa_ekokardiografi ?? 0),
-                    'operasi_mata' => (float) ($remun->jasa_operasi_mata ?? 0),
+                    'igd' => $jasaIgd,
+                    'anestesi' => $jasaAnestesi,
+                    'eracs' => $insentifEracs,
+                    'radiologi_xray' => $jasaXray,
+                    'radiologi_usg' => $jasaUsg,
+                    'patologi_klinik' => $jasaPatologi,
+                    'ekokardiografi' => $jasaEko,
+                    'operasi_mata' => $jasaOpMata,
+                    'operasi' => $operasiOk,
+                    'pengurangan_jasa_pelayanan' => $potonganPengganti,
                     'jasa_kepantasan' => (float) ($remun->penyesuaian_kepantasan ?? 0),
+                    'input' => $inputManual,
                     'penyesuaian_remunerasi' => [
                         'nominal' => 0,
                         'alasan' => $remun->catatan_penyesuaian,
                     ],
                 ],
+                'input_manual' => $inputManual,
                 'pengurangan' => [
-                    'pengurangan_jasa_pelayanan' => (float) ($remun->potongan_pengganti ?? 0),
+                    'pengurangan_jasa_pelayanan' => $potonganPengganti,
                     'pajak_pph21' => (float) ($remun->total_pajak ?? 0),
                 ],
                 'hasil_akhir' => [

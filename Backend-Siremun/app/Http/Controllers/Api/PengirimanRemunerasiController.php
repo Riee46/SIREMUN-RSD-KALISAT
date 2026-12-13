@@ -8,6 +8,7 @@ use App\Models\PeriodeRemunerasi;
 use App\Models\RiwayatPengirimanRemunerasi;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class PengirimanRemunerasiController extends Controller
@@ -41,7 +42,7 @@ class PengirimanRemunerasiController extends Controller
 
         $verifiedList = PerhitunganRemunerasi::with(['pegawai.akun'])
             ->where('id_periode', $periode->id_periode)
-            ->where('status_perhitungan', 'terverifikasi')
+            ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
             ->get();
 
         // Ambil log pengiriman terakhir per id_perhitungan
@@ -100,7 +101,7 @@ class PengirimanRemunerasiController extends Controller
 
     /**
      * Endpoint 2: POST /api/remunerasi/pengiriman/kirim
-     * Mengirimkan rincian remunerasi & tautan slip gaji via WhatsApp dan mencatat ke log pengiriman
+     * Merender file Slip Gaji PDF terenkripsi NIK dan mengirimkannya langsung sebagai lampiran dokumen via WhatsApp
      */
     public function kirim(Request $request)
     {
@@ -124,7 +125,7 @@ class PengirimanRemunerasiController extends Controller
 
         $query = PerhitunganRemunerasi::with(['pegawai.akun'])
             ->where('id_periode', $idPeriode)
-            ->where('status_perhitungan', 'terverifikasi');
+            ->whereIn('status_perhitungan', ['terverifikasi', 'final']);
 
         if (!$kirimSemua && !empty($idPegawaiList)) {
             $query->whereIn('id_pegawai', $idPegawaiList);
@@ -139,8 +140,9 @@ class PengirimanRemunerasiController extends Controller
             ], 404);
         }
 
-        $pengirim = $request->user()->nama ?? ($request->user()->pegawai->nama_pegawai ?? $request->user()->nik);
-        $appUrl = rtrim(config('app.url', 'http://localhost:8000'), '/');
+        $currentUser = $request->user();
+        $pengirim = $currentUser?->nama ?? ($currentUser?->pegawai?->nama_pegawai ?? $currentUser?->nik ?? 'Sistem');
+        $laporanController = app(LaporanController::class);
 
         $jumlahTerkirim = 0;
         $jumlahGagal = 0;
@@ -151,31 +153,71 @@ class PengirimanRemunerasiController extends Controller
             $akun = $pegawai?->akun;
             $rawNomorWa = $akun?->nomor_whatsapp ?? $akun?->no_wa ?? $akun?->no_hp ?? null;
             $normalizedWa = $this->whatsAppService->normalizePhone($rawNomorWa) ?? $rawNomorWa;
-            $linkSlip = "{$appUrl}/api/remunerasi/slip-gaji/{$idPeriode}/download?id_pegawai={$remun->id_pegawai}";
+
+            $safeName = trim((string) preg_replace('/[^A-Za-z0-9_\-]/', '_', $pegawai?->nama_pegawai ?? $remun->id_pegawai), '_');
+            if ($safeName === '') {
+                $safeName = (string) $remun->id_pegawai;
+            }
+            $filename = "Slip_Gaji_{$safeName}_Periode_{$idPeriode}.pdf";
 
             $potonganJasa = (float) ($remun->potongan_pengganti ?? 0);
             $barisPotongan = $potonganJasa > 0
-                ? "• Pengurangan Jasa: Rp " . number_format($potonganJasa, 0, ',', '.') . "\n"
+                ? "• Pengurangan Jasa Pelayanan: Rp " . number_format($potonganJasa, 0, ',', '.') . "\n"
                 : '';
 
             $pesan = "*SIREMUN RSD KALISAT*\n"
-                . "Yth. " . ($pegawai->nama_pegawai ?? 'Tenaga Medis') . ",\n"
+                . "Yth. " . ($pegawai?->nama_pegawai ?? 'Tenaga Medis') . ",\n"
                 . "Hasil remunerasi Anda untuk periode *{$periode->nama_periode}* telah terverifikasi.\n\n"
-                . "• Total Bruto: Rp " . number_format((float) $remun->total_bruto, 0, ',', '.') . "\n"
                 . $barisPotongan
-                . "• Pajak PPh 21: Rp " . number_format((float) $remun->total_pajak, 0, ',', '.') . "\n"
-                . "• *Total Diterima: Rp " . number_format((float) $remun->total_diterima, 0, ',', '.') . "*\n\n"
-                . "Unduh Slip Gaji PDF: {$linkSlip}\n"
-                . "(Password PDF menggunakan NIK Anda)";
+                . "• *Total Remunerasi Diterima: Rp " . number_format((float) $remun->total_diterima, 0, ',', '.') . "*\n\n"
+                . "Dokumen PDF Slip Gaji Anda terlampir langsung pada pesan ini.\n"
+                . "(File PDF terproteksi password menggunakan NIK Anda)";
 
-            $sendResult = $this->whatsAppService->sendMessage($rawNomorWa, $pesan);
-            $status = !empty($sendResult['success']) ? 'terkirim' : 'gagal';
+            $status = 'gagal';
+            $simulated = false;
+            $keterangan = null;
+            $nomorTercatat = $normalizedWa;
+
+            try {
+                $pdfRequest = Request::create(
+                    "/api/remunerasi/slip-gaji/{$idPeriode}/download",
+                    'GET',
+                    ['id_pegawai' => $remun->id_pegawai]
+                );
+                $pdfRequest->setUserResolver(fn () => $currentUser);
+
+                $pdfResponse = $laporanController->downloadSlipGaji($pdfRequest, $idPeriode);
+
+                if ($pdfResponse->getStatusCode() === 200) {
+                    $pdfBinary = (string) $pdfResponse->getContent();
+
+                    if ($pdfBinary !== '') {
+                        $sendResult = $this->whatsAppService->sendDocument($rawNomorWa, $pdfBinary, $filename, $pesan);
+                        $status = !empty($sendResult['success']) ? 'terkirim' : 'gagal';
+                        $simulated = (bool) ($sendResult['simulated'] ?? false);
+                        $keterangan = $sendResult['message'] ?? $sendResult['error'] ?? null;
+                        $nomorTercatat = $sendResult['normalized_phone'] ?? $normalizedWa;
+                    } else {
+                        $keterangan = 'Gagal membuat PDF slip gaji: konten dokumen kosong.';
+                    }
+                } else {
+                    $errPayload = json_decode((string) $pdfResponse->getContent(), true);
+                    $errMsg = is_array($errPayload) && !empty($errPayload['message'])
+                        ? $errPayload['message']
+                        : ('HTTP ' . $pdfResponse->getStatusCode());
+                    $keterangan = "Gagal membuat PDF slip gaji ({$errMsg}).";
+                }
+            } catch (\Throwable $e) {
+                Log::error("Gagal memproses lampiran PDF Slip Gaji untuk {$remun->id_pegawai}: " . $e->getMessage());
+                $status = 'gagal';
+                $keterangan = 'Gagal membuat PDF slip gaji: ' . $e->getMessage();
+            }
 
             RiwayatPengirimanRemunerasi::create([
                 'id_perhitungan' => $remun->id_perhitungan,
                 'id_pegawai' => $remun->id_pegawai,
                 'id_periode' => $idPeriode,
-                'nomor_tujuan' => $sendResult['normalized_phone'] ?? $normalizedWa,
+                'nomor_tujuan' => $nomorTercatat,
                 'status_pengiriman' => $status,
                 'pesan_terkirim' => $pesan,
                 'dikirim_oleh' => $pengirim,
@@ -190,11 +232,12 @@ class PengirimanRemunerasiController extends Controller
 
             $hasil[] = [
                 'id_pegawai' => $remun->id_pegawai,
-                'nama_pegawai' => $pegawai->nama_pegawai ?? '-',
-                'nomor_tujuan' => $sendResult['normalized_phone'] ?? $normalizedWa,
+                'nama_pegawai' => $pegawai?->nama_pegawai ?? '-',
+                'nomor_tujuan' => $nomorTercatat,
+                'filename' => $filename,
                 'status_pengiriman' => $status,
-                'simulated' => (bool) ($sendResult['simulated'] ?? false),
-                'keterangan' => $sendResult['message'] ?? $sendResult['error'] ?? null,
+                'simulated' => $simulated,
+                'keterangan' => $keterangan,
             ];
         }
 

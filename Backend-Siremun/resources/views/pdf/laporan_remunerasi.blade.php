@@ -2,11 +2,11 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Laporan Remunerasi - {{ $periode ?? 'RSD Kalisat' }}</title>
+    <title>Detail Laporan Remunerasi - {{ $periode ?? 'RSD Kalisat Jember' }}</title>
     <style>
         @page {
             size: A4 landscape;
-            margin: 10mm 7mm 10mm 7mm;
+            margin: 10mm 8mm 10mm 8mm;
         }
         body {
             font-family: DejaVu Sans, Arial, sans-serif;
@@ -14,267 +14,270 @@
             color: #0f172a;
             margin: 0;
             padding: 0;
-            line-height: 1.25;
+            line-height: 1.3;
         }
 
-        /* Kop Surat Resmi */
-        .kop-table {
+        /* Header Kop SIREMUN - RSD Kalisat Jember */
+        .header-bar {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 3px;
+            border-bottom: 2px solid #007f75;
+            margin-bottom: 10px;
         }
-        .kop-logo-cell {
-            width: 64px;
+        .header-bar td {
+            padding-bottom: 7px;
             vertical-align: middle;
-            text-align: center;
         }
-        .kop-logo {
-            width: 48px;
+        .brand-logo-cell {
+            width: 44px;
+        }
+        .brand-logo {
+            width: 36px;
             height: auto;
         }
-        .kop-text-cell {
-            vertical-align: middle;
-            text-align: center;
-            padding: 0 6px;
-        }
-        .kop-spacer-cell {
-            width: 64px;
-        }
-        .kop-gov {
-            font-size: 11px;
+        .brand-title {
+            font-size: 13px;
             font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
             color: #0f172a;
             margin: 0;
+            letter-spacing: 0.4px;
         }
-        .kop-hospital {
+        .brand-sub {
+            font-size: 8.5px;
+            color: #64748b;
+            margin: 1px 0 0;
+        }
+        .header-right {
+            text-align: right;
+        }
+        .page-title {
             font-size: 14px;
             font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: #0f766e;
-            margin: 1px 0;
-        }
-        .kop-address {
-            font-size: 8px;
-            color: #475569;
-            margin: 0;
-        }
-        .kop-divider-thick {
-            border-top: 2px solid #0f172a;
-            margin-top: 4px;
-        }
-        .kop-divider-thin {
-            border-top: 0.8px solid #0f172a;
-            margin-top: 1.2px;
-            margin-bottom: 8px;
-        }
-
-        /* Judul Laporan */
-        .doc-title {
-            text-align: center;
-            margin-bottom: 8px;
-        }
-        .doc-title h3 {
-            margin: 0;
-            font-size: 11px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
             color: #0f172a;
+            margin: 0;
         }
-        .doc-title p {
-            margin: 1px 0 0;
-            font-size: 8px;
-            color: #475569;
+        .page-subtitle {
+            font-size: 8.5px;
+            color: #64748b;
+            margin: 2px 0 0;
         }
 
-        /* Kotak Metadata Laporan */
-        .meta-box {
+        /* 3 Kotak Ringkasan Identik Halaman /Laporan/Detail */
+        .summary-cards {
             width: 100%;
-            border: 1px solid #cbd5e1;
-            background-color: #f8fafc;
-            border-collapse: collapse;
-            margin-bottom: 8px;
+            border-collapse: separate;
+            border-spacing: 8px 0;
+            margin: 0 -8px 10px -8px;
         }
-        .meta-box td {
-            padding: 3px 6px;
+        .summary-card {
+            width: 33.33%;
+            border: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            border-radius: 6px;
+            padding: 8px 10px;
+            vertical-align: top;
+        }
+        .summary-card-highlight {
+            width: 33.33%;
+            border: 1px solid #b9e7e1;
+            background-color: #e7f7f5;
+            border-radius: 6px;
+            padding: 8px 10px;
+            vertical-align: top;
+        }
+        .card-label {
             font-size: 7.5px;
-            vertical-align: middle;
+            color: #64748b;
+            margin: 0 0 3px 0;
         }
-        .meta-label {
-            color: #475569;
-            width: 14%;
+        .card-label-highlight {
+            font-size: 7.5px;
+            color: #007f75;
+            margin: 0 0 3px 0;
         }
-        .meta-colon {
-            width: 1%;
-            text-align: center;
-            color: #475569;
-        }
-        .meta-val {
+        .card-value {
+            font-size: 12px;
             font-weight: bold;
             color: #0f172a;
-            width: 18%;
+            margin: 0;
         }
-        .meta-val-highlight {
+        .card-value-highlight {
+            font-size: 12.5px;
             font-weight: bold;
-            color: #047857;
-            width: 18%;
+            color: #007f75;
+            margin: 0;
         }
 
-        /* Tabel Landscape Seluruh Kolom UI */
+        /* Sub-header Tabel Rincian */
+        .section-head {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 5px;
+        }
+        .section-head-title {
+            font-size: 9.5px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .section-head-sub {
+            font-size: 7.5px;
+            color: #64748b;
+        }
+
+        /* Tabel 4 Grup Header (19 Kolom Persis /Laporan/Detail) */
         table.data-table {
             width: 100%;
             table-layout: fixed;
             border-collapse: collapse;
             margin-bottom: 10px;
         }
-        table.data-table thead th {
-            font-weight: bold;
-            font-size: 6px;
-            line-height: 1.15;
-            border: 0.6px solid #cbd5e1;
-            padding: 3.5px 2px;
+        table.data-table th,
+        table.data-table td {
+            border: 0.6px solid #e2e8f0;
             vertical-align: middle;
-            text-align: center;
             word-wrap: break-word;
         }
-        .th-group-identitas {
-            background-color: #f1f5f9;
-            color: #334155;
+        .th-group {
+            font-size: 6px;
+            font-weight: bold;
             text-transform: uppercase;
+            padding: 4px 3px;
+            text-align: left;
+            letter-spacing: 0.3px;
         }
-        .th-group-excel {
-            background-color: #eff6ff;
-            color: #1e3a8a;
-            text-transform: uppercase;
+        .grp-identitas {
+            background-color: #f8fafc;
+            color: #475569;
         }
-        .th-group-manual {
+        .grp-excel {
+            background-color: #f8fafc;
+            color: #475569;
+        }
+        .grp-manual {
             background-color: #fdf2f8;
-            color: #9d174d;
-            text-transform: uppercase;
+            color: #be185d;
         }
-        .th-group-hasil {
-            background-color: #ecfdf5;
-            color: #047857;
-            text-transform: uppercase;
-        }
-        .th-sub-identitas {
-            background-color: #f8fafc;
-            color: #0f172a;
-        }
-        .th-sub-excel {
-            background-color: #f8fafc;
-            color: #0f172a;
-        }
-        .th-sub-manual {
-            background-color: #fffcfd;
-            color: #9d174d;
-        }
-        .th-sub-hasil {
+        .grp-hasil {
             background-color: #ecfdf5;
             color: #047857;
         }
 
+        .th-col {
+            font-size: 6.1px;
+            font-weight: bold;
+            padding: 4px 2.5px;
+            text-align: left;
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+        .th-col-manual {
+            font-size: 5.9px;
+            font-weight: bold;
+            padding: 4px 2px;
+            text-align: left;
+            background-color: #fffcfd;
+            color: #be185d;
+        }
+        .th-col-hasil {
+            font-size: 6.2px;
+            font-weight: bold;
+            padding: 4px 3px;
+            text-align: right;
+            background-color: #ecfdf5;
+            color: #047857;
+        }
+        .th-subnote {
+            display: block;
+            font-size: 5px;
+            font-weight: normal;
+            color: #64748b;
+            margin-top: 1px;
+        }
+
         table.data-table tbody td {
-            border: 0.6px solid #e2e8f0;
-            padding: 3px 2px;
+            padding: 3.5px 2.5px;
             font-size: 6px;
             color: #1e293b;
-            vertical-align: middle;
-            word-wrap: break-word;
         }
         table.data-table tbody tr:nth-child(even) td {
             background-color: #fcfdfe;
         }
-        .cell-no {
-            text-align: center;
-            color: #64748b;
-        }
-        .cell-nama {
-            text-align: left;
+        .td-nama {
             font-weight: bold;
             font-size: 6.3px;
             color: #0f172a;
         }
-        .cell-nik {
-            text-align: left;
+        .td-nik {
             font-size: 5.8px;
             color: #475569;
         }
-        .cell-profesi {
-            text-align: left;
+        .td-profesi {
             font-size: 5.9px;
-            color: #334155;
+            color: #475569;
         }
-        .cell-money {
+        .td-num {
             text-align: right;
-            font-size: 5.9px;
             white-space: nowrap;
-        }
-        .cell-manual {
-            text-align: right;
             font-size: 5.9px;
-            background-color: #fffefe;
-            white-space: nowrap;
         }
-        .cell-remun {
+        .td-manual {
             text-align: right;
+            white-space: nowrap;
+            font-size: 5.9px;
+            background-color: #fffcfd;
+        }
+        .td-hasil {
+            text-align: right;
+            white-space: nowrap;
             font-weight: bold;
-            font-size: 6.2px;
-            background-color: #f0fdf4 !important;
-            color: #047857;
-            white-space: nowrap;
-        }
-
-        /* Baris GRAND TOTAL per Kolom */
-        table.data-table tr.total-row td {
-            background-color: #e6f7f4 !important;
-            border-top: 1.2px solid #0f766e;
-            border-bottom: 1.2px solid #0f766e;
-            font-weight: bold;
-            font-size: 5.9px;
-            color: #0f766e;
-            padding: 4px 2px;
-        }
-        table.data-table tr.total-row td.total-final {
-            background-color: #d1fae5 !important;
-            color: #065f46;
             font-size: 6.3px;
+            background-color: #ecfdf5 !important;
+            color: #047857;
         }
 
-        .currency-note {
-            font-size: 6.8px;
-            color: #64748b;
-            margin-bottom: 3px;
+        /* Footer Row: Total • N tenaga medis */
+        table.data-table tr.footer-total td {
+            background-color: #f8fafc !important;
+            border-top: 1.2px solid #cbd5e1;
+            border-bottom: 1.2px solid #cbd5e1;
+            font-weight: bold;
+            font-size: 6px;
+            color: #0f172a;
+            padding: 4.5px 2.5px;
+        }
+        table.data-table tr.footer-total td.footer-hasil {
+            background-color: #ecfdf5 !important;
+            border-top: 1.2px solid #047857;
+            border-bottom: 1.2px solid #047857;
+            color: #047857;
+            font-size: 6.5px;
             text-align: right;
+            white-space: nowrap;
         }
 
-        /* Blok Tanda Tangan Kanan Bawah */
-        .signature-wrapper {
+        /* Tanda Tangan */
+        .signature-table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 8px;
             page-break-inside: avoid;
         }
-        .signature-left {
+        .sig-left {
             width: 72%;
-            vertical-align: top;
-            font-size: 7px;
+            vertical-align: bottom;
+            font-size: 6.8px;
             color: #64748b;
         }
-        .signature-right {
+        .sig-right {
             width: 28%;
             text-align: center;
-            vertical-align: top;
             font-size: 8px;
             color: #0f172a;
         }
-        .signature-space {
-            height: 44px;
+        .sig-space {
+            height: 42px;
         }
-        .signature-name {
+        .sig-name {
             font-weight: bold;
             text-decoration: underline;
         }
@@ -287,203 +290,187 @@
             return 'Rp ' . number_format($num, 0, ',', '.');
         };
         $gt = $grand_totals ?? [];
+        $jmlMedis = (int) ($jumlah_tenaga_medis ?? count($pegawai ?? []));
+        $labelProfesi = ($filter_profesi ?? 'Semua Profesi');
     @endphp
 
-    <!-- KOP SURAT RESMI -->
-    <table class="kop-table">
+    <!-- HEADER KOP SIREMUN - RSD KALISAT JEMBER -->
+    <table class="header-bar">
         <tr>
-            <td class="kop-logo-cell">
-                @if (!empty($logo_base64))
-                    <img src="{{ $logo_base64 }}" alt="Logo RSD Kalisat" class="kop-logo">
-                @endif
+            @if (!empty($logo_base64))
+                <td class="brand-logo-cell">
+                    <img src="{{ $logo_base64 }}" alt="Logo RSD Kalisat" class="brand-logo">
+                </td>
+            @endif
+            <td>
+                <p class="brand-title">SIREMUN - RSD Kalisat Jember</p>
+                <p class="brand-sub">Sistem Informasi Remunerasi Tenaga Medis &bull; Pemerintah Kabupaten Jember</p>
             </td>
-            <td class="kop-text-cell">
-                <p class="kop-gov">PEMERINTAH KABUPATEN JEMBER</p>
-                <p class="kop-hospital">RUMAH SAKIT DAERAH KALISAT</p>
-                <p class="kop-address">
-                    Jl. MH. Thamrin No. 31, Kalisat, Kabupaten Jember, Jawa Timur 68193 &bull; Telp. (0331) 591038 &bull; Sistem Informasi Remunerasi (SIREMUN)
-                </p>
+            <td class="header-right">
+                <p class="page-title">Detail Laporan Remunerasi</p>
+                <p class="page-subtitle">{{ $periode ?? '-' }} &middot; Filter: {{ $labelProfesi }}</p>
             </td>
-            <td class="kop-spacer-cell"></td>
-        </tr>
-    </table>
-    <div class="kop-divider-thick"></div>
-    <div class="kop-divider-thin"></div>
-
-    <!-- JUDUL LAPORAN -->
-    <div class="doc-title">
-        <h3>LAPORAN RINCIAN REMUNERASI TENAGA MEDIS</h3>
-        <p>{{ ($filter_profesi ?? 'Semua Profesi') === 'Semua Profesi' ? 'Rekapitulasi Seluruh Komponen Remunerasi Tenaga Medis Terverifikasi' : 'Filter Profesi: ' . $filter_profesi }}</p>
-    </div>
-
-    <!-- METADATA LAPORAN -->
-    <table class="meta-box">
-        <tr>
-            <td class="meta-label">Periode Remunerasi</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $periode ?? '-' }}</td>
-            <td class="meta-label">Total Jasa Pelayanan</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $fmtRp($grand_total_jasa ?? 0) }}</td>
-            <td class="meta-label">Total Pajak (PPh 21)</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $fmtRp($grand_total_pajak ?? ($gt['total_pajak'] ?? 0)) }}</td>
-        </tr>
-        <tr>
-            <td class="meta-label">Jumlah Tenaga Medis</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $jumlah_tenaga_medis ?? 0 }} Orang</td>
-            <td class="meta-label">Total Potongan</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $fmtRp($grand_total_potongan ?? 0) }}</td>
-            <td class="meta-label">Total Remunerasi Bersih</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val-highlight">{{ $fmtRp($grand_total_remunerasi ?? 0) }}</td>
-        </tr>
-        <tr>
-            <td class="meta-label">Filter Profesi</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $filter_profesi ?? 'Semua Profesi' }}</td>
-            <td class="meta-label">Total Bruto</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $fmtRp($grand_total_bruto ?? ($gt['total_bruto'] ?? 0)) }}</td>
-            <td class="meta-label">Tanggal Cetak</td>
-            <td class="meta-colon">:</td>
-            <td class="meta-val">{{ $tanggal_cetak ?? '-' }}</td>
         </tr>
     </table>
 
-    <!-- TABEL RINCIAN SELURUH KOLOM (LANDSCAPE) -->
+    <!-- 3 KOTAK RINGKASAN (PERIODE REMUNERASI, TENAGA MEDIS, TOTAL REMUNERASI) -->
+    <table class="summary-cards">
+        <tr>
+            <td class="summary-card">
+                <p class="card-label">Periode Remunerasi</p>
+                <p class="card-value">{{ $periode ?? '-' }}</p>
+            </td>
+            <td class="summary-card">
+                <p class="card-label">Tenaga Medis</p>
+                <p class="card-value">{{ $jmlMedis }} Orang</p>
+            </td>
+            <td class="summary-card-highlight">
+                <p class="card-label-highlight">Total Remunerasi</p>
+                <p class="card-value-highlight">{{ $fmtRp($grand_total_remunerasi ?? ($gt['total_diterima'] ?? 0)) }}</p>
+            </td>
+        </tr>
+    </table>
+
+    <!-- SUB-HEADER TABEL -->
+    <table class="section-head">
+        <tr>
+            <td>
+                <div class="section-head-title">Rincian remunerasi per kategori</div>
+                <div class="section-head-sub">Seluruh komponen remunerasi per pegawai &bull; {{ $periode ?? '-' }} &bull; {{ $labelProfesi }}</div>
+            </td>
+            <td style="text-align: right;" class="section-head-sub">
+                Tanggal Cetak: {{ $tanggal_cetak ?? '-' }}
+            </td>
+        </tr>
+    </table>
+
+    <!-- TABEL 4 GRUP HEADER (19 KOLOM PERSIS /Laporan/Detail) -->
     <table class="data-table">
         <colgroup>
-            <col style="width: 2.0%;">  <!-- No -->
-            <col style="width: 8.6%;">  <!-- Nama Dokter -->
-            <col style="width: 5.8%;">  <!-- NIK -->
-            <col style="width: 6.4%;">  <!-- Profesi -->
-            <col style="width: 4.8%;">  <!-- RJ Umum -->
-            <col style="width: 4.8%;">  <!-- RI Umum -->
-            <col style="width: 4.8%;">  <!-- RI BPJS -->
-            <col style="width: 4.8%;">  <!-- RJ BPJS -->
-            <col style="width: 4.8%;">  <!-- Raber -->
+            <!-- 1. IDENTITAS DOKTER (3 kolom = 22.0%) -->
+            <col style="width: 9.2%;">  <!-- Nama Dokter -->
+            <col style="width: 6.2%;">  <!-- NIK -->
+            <col style="width: 6.6%;">  <!-- Profesi -->
+            <!-- 2. DATA EXCEL (5 kolom = 24.5%) -->
+            <col style="width: 4.9%;">  <!-- RJ Umum -->
+            <col style="width: 4.9%;">  <!-- RI Umum -->
+            <col style="width: 4.9%;">  <!-- RI BPJS -->
+            <col style="width: 4.9%;">  <!-- RJ BPJS -->
+            <col style="width: 4.9%;">  <!-- Raber -->
+            <!-- 3. TAMBAHAN MANUAL (10 kolom = 47.0%) -->
             <col style="width: 4.7%;">  <!-- IGD -->
             <col style="width: 4.7%;">  <!-- Anestesi -->
             <col style="width: 4.5%;">  <!-- ERACS -->
-            <col style="width: 4.6%;">  <!-- Radiologi X-Ray -->
-            <col style="width: 4.6%;">  <!-- Radiologi USG -->
-            <col style="width: 4.6%;">  <!-- Patologi Klinik -->
-            <col style="width: 4.6%;">  <!-- Ekokardiografi -->
+            <col style="width: 4.7%;">  <!-- Radiologi X-Ray -->
+            <col style="width: 4.7%;">  <!-- Radiologi USG -->
+            <col style="width: 4.7%;">  <!-- Patologi Klinik -->
+            <col style="width: 4.7%;">  <!-- Ekokardiografi -->
             <col style="width: 4.7%;">  <!-- Operasi Mata -->
             <col style="width: 4.8%;">  <!-- Operasi -->
-            <col style="width: 4.9%;">  <!-- Pengurangan Jasa Pelayanan -->
+            <col style="width: 4.8%;">  <!-- Pengurangan Jasa Pelayanan -->
+            <!-- 4. PREVIEW HASIL (1 kolom = 6.5%) -->
             <col style="width: 6.5%;">  <!-- Total Remunerasi -->
         </colgroup>
         <thead>
             <tr>
-                <th rowspan="2" class="th-group-identitas">NO</th>
-                <th colspan="3" class="th-group-identitas">IDENTITAS DOKTER</th>
-                <th colspan="5" class="th-group-excel">DATA EXCEL</th>
-                <th colspan="10" class="th-group-manual">TAMBAHAN MANUAL</th>
-                <th colspan="1" class="th-group-hasil">HASIL</th>
+                <th colspan="3" class="th-group grp-identitas">IDENTITAS DOKTER</th>
+                <th colspan="5" class="th-group grp-excel">DATA EXCEL</th>
+                <th colspan="10" class="th-group grp-manual">TAMBAHAN MANUAL</th>
+                <th colspan="1" class="th-group grp-hasil" style="text-align: right;">PREVIEW HASIL</th>
             </tr>
             <tr>
-                <th class="th-sub-identitas">Nama Dokter</th>
-                <th class="th-sub-identitas">NIK</th>
-                <th class="th-sub-identitas">Profesi</th>
+                <th class="th-col">Nama Dokter</th>
+                <th class="th-col">NIK</th>
+                <th class="th-col">Profesi</th>
 
-                <th class="th-sub-excel">RJ Umum</th>
-                <th class="th-sub-excel">RI Umum</th>
-                <th class="th-sub-excel">RI BPJS</th>
-                <th class="th-sub-excel">RJ BPJS</th>
-                <th class="th-sub-excel">Raber</th>
+                <th class="th-col" style="text-align: right;">RJ Umum<span class="th-subnote">Nilai dari Excel</span></th>
+                <th class="th-col" style="text-align: right;">RI Umum<span class="th-subnote">Nilai dari Excel</span></th>
+                <th class="th-col" style="text-align: right;">RI BPJS<span class="th-subnote">Nilai dari Excel</span></th>
+                <th class="th-col" style="text-align: right;">RJ BPJS<span class="th-subnote">Nilai dari Excel</span></th>
+                <th class="th-col" style="text-align: right;">Raber<span class="th-subnote">Nilai dari Excel</span></th>
 
-                <th class="th-sub-manual">IGD</th>
-                <th class="th-sub-manual">Anestesi</th>
-                <th class="th-sub-manual">ERACS</th>
-                <th class="th-sub-manual">Radiologi X-Ray</th>
-                <th class="th-sub-manual">Radiologi USG</th>
-                <th class="th-sub-manual">Patologi Klinik</th>
-                <th class="th-sub-manual">Ekokardiografi</th>
-                <th class="th-sub-manual">Operasi Mata</th>
-                <th class="th-sub-manual">Operasi</th>
-                <th class="th-sub-manual">Pengurangan Jasa</th>
+                <th class="th-col-manual" style="text-align: right;">IGD</th>
+                <th class="th-col-manual" style="text-align: right;">Anestesi</th>
+                <th class="th-col-manual" style="text-align: right;">ERACS</th>
+                <th class="th-col-manual" style="text-align: right;">Radiologi X-Ray</th>
+                <th class="th-col-manual" style="text-align: right;">Radiologi USG</th>
+                <th class="th-col-manual" style="text-align: right;">Patologi Klinik</th>
+                <th class="th-col-manual" style="text-align: right;">Ekokardiografi</th>
+                <th class="th-col-manual" style="text-align: right;">Operasi Mata</th>
+                <th class="th-col-manual" style="text-align: right;">Operasi</th>
+                <th class="th-col-manual" style="text-align: right;">Pengurangan Jasa Pelayanan</th>
 
-                <th class="th-sub-hasil">Total Remunerasi</th>
+                <th class="th-col-hasil">Total Remunerasi</th>
             </tr>
         </thead>
         <tbody>
-            @forelse ($pegawai ?? [] as $index => $row)
+            @forelse ($pegawai ?? [] as $row)
                 <tr>
-                    <td class="cell-no">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</td>
-                    <td class="cell-nama">{{ $row['nama_pegawai'] ?? $row['nama_tenaga_medis'] ?? '-' }}</td>
-                    <td class="cell-nik">{{ $row['nik'] ?? '-' }}</td>
-                    <td class="cell-profesi">{{ $row['profesi'] ?? '-' }}</td>
+                    <td class="td-nama">{{ $row['nama_pegawai'] ?? $row['nama_tenaga_medis'] ?? '-' }}</td>
+                    <td class="td-nik">{{ $row['nik'] ?? '-' }}</td>
+                    <td class="td-profesi">{{ $row['profesi'] ?? '-' }}</td>
 
-                    <!-- Data Excel -->
-                    <td class="cell-money">{{ $fmtRp($row['jasa_rajal'] ?? $row['rj_umum'] ?? 0) }}</td>
-                    <td class="cell-money">{{ $fmtRp($row['jasa_ranap'] ?? $row['ri_umum'] ?? 0) }}</td>
-                    <td class="cell-money">{{ $fmtRp($row['ri_bpjs'] ?? 0) }}</td>
-                    <td class="cell-money">{{ $fmtRp($row['rj_bpjs'] ?? 0) }}</td>
-                    <td class="cell-money">{{ $fmtRp($row['raber'] ?? 0) }}</td>
+                    <td class="td-num">{{ $fmtRp($row['jasa_rajal'] ?? $row['rj_umum'] ?? 0) }}</td>
+                    <td class="td-num">{{ $fmtRp($row['jasa_ranap'] ?? $row['ri_umum'] ?? 0) }}</td>
+                    <td class="td-num">{{ $fmtRp($row['ri_bpjs'] ?? 0) }}</td>
+                    <td class="td-num">{{ $fmtRp($row['rj_bpjs'] ?? 0) }}</td>
+                    <td class="td-num">{{ $fmtRp($row['raber'] ?? 0) }}</td>
 
-                    <!-- Tambahan Manual & Pengurangan -->
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_igd'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_anestesi'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['insentif_eracs'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_radiologi_xray'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_radiologi_usg'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_patologi_klinik'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_ekokardiografi'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_operasi_mata'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['jasa_operasi'] ?? 0) }}</td>
-                    <td class="cell-manual">{{ $fmtRp($row['pengurangan_jasa_pelayanan'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_igd'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_anestesi'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['insentif_eracs'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_radiologi_xray'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_radiologi_usg'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_patologi_klinik'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_ekokardiografi'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_operasi_mata'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['jasa_operasi'] ?? 0) }}</td>
+                    <td class="td-manual">{{ $fmtRp($row['pengurangan_jasa_pelayanan'] ?? 0) }}</td>
 
-                    <!-- Hasil -->
-                    <td class="cell-remun">{{ $fmtRp($row['total_diterima'] ?? $row['remunerasi'] ?? 0) }}</td>
+                    <td class="td-hasil">{{ $fmtRp($row['total_diterima'] ?? $row['remunerasi'] ?? 0) }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="20" style="text-align: center; padding: 14px; color: #64748b; font-size: 8px;">
+                    <td colspan="19" style="text-align: center; padding: 14px; color: #64748b; font-size: 8px;">
                         Data Remunerasi Tidak Ditemukan!
                     </td>
                 </tr>
             @endforelse
-            <tr class="total-row">
-                <td colspan="4" style="text-align: left; padding-left: 6px;">
-                    GRAND TOTAL &bull; {{ $jumlah_tenaga_medis ?? 0 }} Tenaga Medis
-                </td>
-                <td class="cell-money">{{ $fmtRp($gt['rj_umum'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['ri_umum'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['ri_bpjs'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['rj_bpjs'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['raber'] ?? 0) }}</td>
+            <tr class="footer-total">
+                <td colspan="3">Total &bull; {{ $jmlMedis }} tenaga medis</td>
+                <td class="td-num">{{ $fmtRp($gt['rj_umum'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['ri_umum'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['ri_bpjs'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['rj_bpjs'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['raber'] ?? 0) }}</td>
 
-                <td class="cell-money">{{ $fmtRp($gt['jasa_igd'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['jasa_anestesi'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['insentif_eracs'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['jasa_radiologi_xray'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['jasa_radiologi_usg'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['jasa_patologi_klinik'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['jasa_ekokardiografi'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['jasa_operasi_mata'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['jasa_operasi'] ?? 0) }}</td>
-                <td class="cell-money">{{ $fmtRp($gt['pengurangan_jasa_pelayanan'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_igd'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_anestesi'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['insentif_eracs'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_radiologi_xray'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_radiologi_usg'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_patologi_klinik'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_ekokardiografi'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_operasi_mata'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['jasa_operasi'] ?? 0) }}</td>
+                <td class="td-num">{{ $fmtRp($gt['pengurangan_jasa_pelayanan'] ?? 0) }}</td>
 
-                <td class="cell-money total-final">{{ $fmtRp($gt['total_diterima'] ?? $grand_total_remunerasi ?? 0) }}</td>
+                <td class="footer-hasil">{{ $fmtRp($gt['total_diterima'] ?? $grand_total_remunerasi ?? 0) }}</td>
             </tr>
         </tbody>
     </table>
 
-    <!-- TANDA TANGAN KANAN BAWAH -->
-    <table class="signature-wrapper">
+    <!-- TANDA TANGAN -->
+    <table class="signature-table">
         <tr>
-            <td class="signature-left">
-                Catatan: Total Remunerasi merupakan nilai bersih diterima setelah memperhitungkan Jasa Kepantasan (jika berlaku), Pengurangan Jasa Pelayanan, dan Pajak PPh 21 (5%).
+            <td class="sig-left">
+                Menampilkan {{ $jmlMedis }} dari {{ $jmlMedis }} tenaga medis &bull; {{ $labelProfesi }} &bull; SIREMUN RSD Kalisat Jember
             </td>
-            <td class="signature-right">
+            <td class="sig-right">
                 <div>Jember, {{ $tanggal_cetak ?? '-' }}</div>
                 <div style="margin-top: 2px;">Ketua Remunerasi,</div>
-                <div class="signature-space"></div>
-                <div class="signature-name">{{ $ketua_remunerasi ?? 'dr. Koeshar Yudaryarto' }}</div>
+                <div class="sig-space"></div>
+                <div class="sig-name">{{ $ketua_remunerasi ?? 'dr. Koeshar Yudaryarto' }}</div>
             </td>
         </tr>
     </table>

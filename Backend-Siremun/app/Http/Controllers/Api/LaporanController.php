@@ -89,7 +89,7 @@ class LaporanController extends Controller
         $search = $request->query('search') ?? $request->input('search');
 
         $query = PerhitunganRemunerasi::with(['pegawai', 'periode'])
-            ->where('status_perhitungan', 'terverifikasi');
+            ->whereIn('status_perhitungan', ['terverifikasi', 'final']);
 
         if (!empty($idPeriode) && !in_array(strtolower((string) $idPeriode), ['semua', 'all'], true)) {
             $query->where('id_periode', $idPeriode);
@@ -374,7 +374,7 @@ class LaporanController extends Controller
             ->pluck('profesi')
             ->values();
 
-        $verifiedPeriodeIds = PerhitunganRemunerasi::where('status_perhitungan', 'terverifikasi')
+        $verifiedPeriodeIds = PerhitunganRemunerasi::whereIn('status_perhitungan', ['terverifikasi', 'final'])
             ->distinct()
             ->pluck('id_periode')
             ->map(fn($id) => (int) $id)
@@ -532,7 +532,7 @@ class LaporanController extends Controller
 
             // Jika id_periode tidak dikirim sama sekali dan tidak ada filter tanggal lain, gunakan periode terbaru yang memiliki data terverifikasi
             if (!$request->filled('id_periode') && !$request->filled('tahun') && !$request->filled('bulan') && !$request->filled('rentang')) {
-                $latestVerifiedPeriodeId = PerhitunganRemunerasi::where('status_perhitungan', 'terverifikasi')
+                $latestVerifiedPeriodeId = PerhitunganRemunerasi::whereIn('status_perhitungan', ['terverifikasi', 'final'])
                     ->orderBy('id_periode', 'desc')
                     ->value('id_periode');
                 if ($latestVerifiedPeriodeId) {
@@ -700,9 +700,7 @@ class LaporanController extends Controller
             }
 
             if (empty($idPegawai)) {
-                $byPerhitungan = PerhitunganRemunerasi::where('id_perhitungan', $id_periode)
-                    ->where('status_perhitungan', 'terverifikasi')
-                    ->first();
+                $byPerhitungan = PerhitunganRemunerasi::where('id_perhitungan', $id_periode)->first();
                 if ($byPerhitungan) {
                     $idPegawai = $byPerhitungan->id_pegawai;
                 }
@@ -742,14 +740,25 @@ class LaporanController extends Controller
         $remun = PerhitunganRemunerasi::with('periode')
             ->where('id_pegawai', $pegawai->id_pegawai)
             ->where('id_periode', $id_periode)
-            ->where('status_perhitungan', 'terverifikasi')
+            ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
             ->first();
 
         if (!$remun) {
             $remun = PerhitunganRemunerasi::with('periode')
                 ->where('id_pegawai', $pegawai->id_pegawai)
                 ->where('id_perhitungan', $id_periode)
-                ->where('status_perhitungan', 'terverifikasi')
+                ->whereIn('status_perhitungan', ['terverifikasi', 'final'])
+                ->first();
+        }
+
+        // Fallback ke perhitungan periode berjalan jika sudah tercatat di database
+        if (!$remun) {
+            $remun = PerhitunganRemunerasi::with('periode')
+                ->where('id_pegawai', $pegawai->id_pegawai)
+                ->where(function ($q) use ($id_periode) {
+                    $q->where('id_periode', $id_periode)
+                      ->orWhere('id_perhitungan', $id_periode);
+                })
                 ->first();
         }
 
@@ -757,7 +766,7 @@ class LaporanController extends Controller
             return [
                 'error' => response()->json([
                     'status' => 'error',
-                    'message' => 'Slip gaji tidak ditemukan atau remunerasi pada periode ini belum terverifikasi.'
+                    'message' => 'Slip gaji tidak ditemukan untuk periode ini.'
                 ], 404)
             ];
         }
@@ -788,6 +797,7 @@ class LaporanController extends Controller
         $pegawai = $resolved['pegawai'];
         $remun = $resolved['remun'];
         $excelDetails = $resolved['excelDetails'];
+        $rincianFormatted = $this->formatRincianItem($remun, $excelDetails);
 
         return response()->json([
             'status' => 'success',
@@ -810,41 +820,55 @@ class LaporanController extends Controller
                     'unit_kerja' => $pegawai->unit_kerja,
                 ],
                 'data_excel' => [
-                    'rj_umum' => (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa'),
-                    'ri_umum' => (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa'),
-                    'ri_bpjs' => (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa'),
-                    'rj_bpjs' => (float) $excelDetails->where('kategori', 'rj_bpjs')->sum('nominal_jasa'),
+                    'rj_umum' => $rincianFormatted['rj_umum'],
+                    'ri_umum' => $rincianFormatted['ri_umum'],
+                    'ri_bpjs' => $rincianFormatted['ri_bpjs'],
+                    'rj_bpjs' => $rincianFormatted['rj_bpjs'],
                     'raber_icu' => (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa'),
-                    'raber' => (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa'),
-                    'operasi_ok' => (float) max(0, ($remun->jasa_operasi ?? 0) - ($remun->jasa_operasi_mata ?? 0)),
+                    'raber' => $rincianFormatted['raber'],
+                    'operasi_ok' => $rincianFormatted['operasi_ok'],
+                ],
+                'tambahan_manual' => [
+                    'igd' => $rincianFormatted['jasa_igd'],
+                    'anestesi' => $rincianFormatted['jasa_anestesi'],
+                    'eracs' => $rincianFormatted['insentif_eracs'],
+                    'radiologi_xray' => $rincianFormatted['jasa_radiologi_xray'],
+                    'radiologi_usg' => $rincianFormatted['jasa_radiologi_usg'],
+                    'patologi_klinik' => $rincianFormatted['jasa_patologi_klinik'],
+                    'ekokardiografi' => $rincianFormatted['jasa_ekokardiografi'],
+                    'operasi_mata' => $rincianFormatted['jasa_operasi_mata'],
+                    'operasi' => $rincianFormatted['jasa_operasi'],
+                    'pengurangan_jasa_pelayanan' => $rincianFormatted['pengurangan_jasa_pelayanan'],
+                    'jasa_kepantasan' => $rincianFormatted['penyesuaian_kepantasan'],
                 ],
                 'komponen_pendapatan' => [
-                    'jasa_rajal' => (float) ($remun->jasa_rajal ?? 0),
-                    'jasa_ranap' => (float) ($remun->jasa_ranap ?? 0),
-                    'jasa_operasi' => (float) ($remun->jasa_operasi ?? 0),
-                    'jasa_anestesi' => (float) ($remun->jasa_anestesi ?? 0),
-                    'insentif_eracs' => (float) ($remun->insentif_eracs ?? 0),
-                    'jasa_igd' => (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0),
-                    'jasa_radiologi_xray' => (float) ($remun->jasa_radiologi_xray ?? 0),
-                    'jasa_radiologi_usg' => (float) ($remun->jasa_radiologi_usg ?? 0),
-                    'jasa_patologi_klinik' => (float) ($remun->jasa_patologi_klinik ?? 0),
-                    'jasa_ekokardiografi' => (float) ($remun->jasa_ekokardiografi ?? 0),
-                    'jasa_operasi_mata' => (float) ($remun->jasa_operasi_mata ?? 0),
+                    'rj_umum' => $rincianFormatted['rj_umum'],
+                    'ri_umum' => $rincianFormatted['ri_umum'],
+                    'ri_bpjs' => $rincianFormatted['ri_bpjs'],
+                    'rj_bpjs' => $rincianFormatted['rj_bpjs'],
+                    'raber' => $rincianFormatted['raber'],
+                    'jasa_rajal' => $rincianFormatted['rj_umum'],
+                    'jasa_ranap' => $rincianFormatted['ri_umum'],
+                    'jasa_operasi' => $rincianFormatted['jasa_operasi'],
+                    'jasa_anestesi' => $rincianFormatted['jasa_anestesi'],
+                    'insentif_eracs' => $rincianFormatted['insentif_eracs'],
+                    'jasa_igd' => $rincianFormatted['jasa_igd'],
+                    'jasa_radiologi_xray' => $rincianFormatted['jasa_radiologi_xray'],
+                    'jasa_radiologi_usg' => $rincianFormatted['jasa_radiologi_usg'],
+                    'jasa_patologi_klinik' => $rincianFormatted['jasa_patologi_klinik'],
+                    'jasa_ekokardiografi' => $rincianFormatted['jasa_ekokardiografi'],
+                    'jasa_operasi_mata' => $rincianFormatted['jasa_operasi_mata'],
                     'jasa_penunjang' => (float) ($remun->jasa_penunjang ?? 0),
-                    'potongan_pengganti' => (float) ($remun->potongan_pengganti ?? 0),
-                    'pengurangan_jasa_pelayanan' => (float) ($remun->potongan_pengganti ?? 0),
-                    'penyesuaian_kepantasan' => (float) ($remun->penyesuaian_kepantasan ?? 0),
+                    'potongan_pengganti' => $rincianFormatted['pengurangan_jasa_pelayanan'],
+                    'pengurangan_jasa_pelayanan' => $rincianFormatted['pengurangan_jasa_pelayanan'],
+                    'penyesuaian_kepantasan' => $rincianFormatted['penyesuaian_kepantasan'],
                 ],
                 'ringkasan' => [
                     'total_pelayanan' => (int) ($remun->total_pelayanan ?? 0),
                     'total_pasien' => (int) ($remun->total_pasien ?? 0),
-                    'total_bruto' => (float) $remun->total_bruto,
-                    'total_bruto_format' => 'Rp ' . number_format((float) $remun->total_bruto, 0, ',', '.'),
-                    'total_pajak' => (float) $remun->total_pajak,
-                    'total_pajak_format' => 'Rp ' . number_format((float) $remun->total_pajak, 0, ',', '.'),
                     'total_diterima' => (float) $remun->total_diterima,
                     'total_diterima_format' => 'Rp ' . number_format((float) $remun->total_diterima, 0, ',', '.'),
-                    'status_perhitungan' => $remun->status_perhitungan,
+                    'status_perhitungan' => in_array($remun->status_perhitungan, ['terverifikasi', 'final'], true) ? 'terverifikasi' : $remun->status_perhitungan,
                     'catatan_penyesuaian' => $remun->catatan_penyesuaian,
                     'tanggal_perhitungan' => $remun->tanggal_perhitungan,
                 ],
@@ -874,12 +898,16 @@ class LaporanController extends Controller
             $password = (string) ($request->query('password')
                 ?: ($pegawai->nik ?: ($akunPegawai?->nik ?: 'SIREMUN2026')));
 
+            $rincianFormatted = $this->formatRincianItem($remun, $excelDetails);
+
             $pdf = Pdf::loadView('pdf.slip_gaji', [
                 'pegawai' => $pegawai,
                 'remun' => $remun,
+                'rincian' => $rincianFormatted,
                 'excelDetails' => $excelDetails,
                 'namaPeriode' => $remun->periode->nama_periode ?? ('Periode #' . $remun->id_periode),
-                'tanggalCetak' => now()->format('d-m-Y H:i'),
+                'tanggalCetak' => $this->formatTanggalIndonesia(now()),
+                'logo_base64' => $this->getLogoBase64(),
             ])->setPaper('a4', 'portrait');
 
             if ($password !== '') {
