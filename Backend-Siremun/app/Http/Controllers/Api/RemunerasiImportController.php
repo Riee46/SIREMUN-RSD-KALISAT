@@ -15,26 +15,56 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class RemunerasiImportController extends Controller
 {
     /**
+     * Helper resolusi periode aktif / terbaru secara konsisten untuk upload, preview, dan simpan perhitungan
+     */
+    private function resolvePeriodeImport(?string $idPeriodeInput = null): ?PeriodeRemunerasi
+    {
+        if ($idPeriodeInput !== null && $idPeriodeInput !== '' && (string) $idPeriodeInput !== '0') {
+            return PeriodeRemunerasi::find($idPeriodeInput);
+        }
+
+        if (Schema::hasColumn('periode_remunerasi', 'status')) {
+            $aktif = PeriodeRemunerasi::where('status', 'aktif')
+                ->orderBy('id_periode', 'desc')
+                ->first();
+            if ($aktif) {
+                return $aktif;
+            }
+        }
+
+        return PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
+    }
+
+    /**
      * 1. Upload & Parse File Excel
+     * - Mendukung field 'file' (tunggal dari Frontend) maupun 'files' / 'files[]' (multi-file)
+     * - Mendukung format .xlsx, .xls, dan .csv dengan pesan error validasi 422 yang jelas
+     * - Fallback otomatis ke id_periode aktif jika id_periode tidak dikirim Frontend
      * - BPJS & UMUM: RJ x 17%, RI x 7%
      * - OPERASI (OK): Tarif x 15%
      * - RABER (Inap & ICU): Satu file/kategori, langsung ambil nominal hasil akhir dari Excel
      */
     public function uploadExcel(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'id_periode' => 'required|exists:periode_remunerasi,id_periode',
-            'files' => 'required',
-            'files.*' => 'file|mimes:xlsx,xls,csv|max:10240',
-        ], [
-            'files.required' => 'Minimal 1 file Excel wajib diunggah.',
-            'files.*.mimes' => 'Format file harus berupa .xlsx, .xls, atau .csv.',
-        ]);
+        $rawIdPeriode = $request->input('id_periode') ?? $request->query('id_periode');
+        $hasExplicitPeriode = ($rawIdPeriode !== null && $rawIdPeriode !== '' && (string) $rawIdPeriode !== '0');
 
-        if ($validator->fails()) {
-            return response()->json(['status' => 'error', 'message' => $validator->errors()->first()], 422);
+        $periodeTarget = $this->resolvePeriodeImport($hasExplicitPeriode ? (string) $rawIdPeriode : null);
+        if (!$periodeTarget) {
+            $msgPeriode = $hasExplicitPeriode
+                ? 'Periode remunerasi yang dipilih (ID: ' . $rawIdPeriode . ') tidak ditemukan.'
+                : 'Periode remunerasi aktif belum tersedia. Silakan buat periode remunerasi terlebih dahulu.';
+
+            return response()->json([
+                'status' => 'error',
+                'message' => $msgPeriode,
+                'errors' => [
+                    'id_periode' => [$msgPeriode],
+                ],
+            ], 422);
         }
 
+<<<<<<< HEAD
         $idPeriode = $request->id_periode;
         $sudahUploadPeriode = DB::table('import_remunerasi_logs')
             ->where('id_periode', $idPeriode)
@@ -48,6 +78,81 @@ class RemunerasiImportController extends Controller
         }
 
         $files = is_array($request->file('files')) ? $request->file('files') : [$request->file('files')];
+=======
+        // Kumpulkan file dari field 'files', 'file' (digunakan RemunerasiService.ts), 'excel_file', atau 'excel'
+        $collectedFiles = [];
+        foreach (['files', 'file', 'excel_file', 'excel'] as $fieldKey) {
+            if ($request->hasFile($fieldKey)) {
+                $incoming = $request->file($fieldKey);
+                if (is_array($incoming)) {
+                    foreach ($incoming as $f) {
+                        if ($f !== null) {
+                            $collectedFiles[] = $f;
+                        }
+                    }
+                } elseif ($incoming !== null) {
+                    $collectedFiles[] = $incoming;
+                }
+            }
+        }
+
+        if (empty($collectedFiles)) {
+            $msgFileRequired = 'Minimal 1 file Excel (.xlsx, .xls, atau .csv) wajib diunggah.';
+            return response()->json([
+                'status' => 'error',
+                'message' => $msgFileRequired,
+                'errors' => [
+                    'file' => [$msgFileRequired],
+                    'files' => [$msgFileRequired],
+                ],
+            ], 422);
+        }
+
+        $allowedExtensions = ['xlsx', 'xls', 'csv'];
+        $maxBytes = 20 * 1024 * 1024; // 20 MB
+
+        foreach ($collectedFiles as $idx => $uploadedFile) {
+            if (!($uploadedFile instanceof \Illuminate\Http\UploadedFile) || !$uploadedFile->isValid()) {
+                $errDetail = ($uploadedFile instanceof \Illuminate\Http\UploadedFile)
+                    ? $uploadedFile->getErrorMessage()
+                    : 'File unggahan rusak atau melebihi batas upload server.';
+                $msgInvalid = 'Gagal mengunggah file ke-' . ($idx + 1) . ': ' . $errDetail;
+
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $msgInvalid,
+                    'errors' => ['file' => [$msgInvalid]],
+                ], 422);
+            }
+
+            $originalName = $uploadedFile->getClientOriginalName();
+            $ext = strtolower((string) $uploadedFile->getClientOriginalExtension());
+            if ($ext === '' && str_contains($originalName, '.')) {
+                $ext = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
+            }
+
+            if (!in_array($ext, $allowedExtensions, true)) {
+                $msgExt = "Format file \"{$originalName}\" tidak didukung. Format file harus berupa .xlsx, .xls, atau .csv.";
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $msgExt,
+                    'errors' => ['file' => [$msgExt]],
+                ], 422);
+            }
+
+            if ((int) $uploadedFile->getSize() > $maxBytes) {
+                $msgSize = "Ukuran file \"{$originalName}\" melebihi batas maksimal 20 MB.";
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $msgSize,
+                    'errors' => ['file' => [$msgSize]],
+                ], 422);
+            }
+        }
+
+        $idPeriode = $periodeTarget->id_periode;
+        $files = $collectedFiles;
+>>>>>>> 4cdccbcc3873c8ef4695f7650510c65b3254d776
         $allPegawai = Pegawai::all();
 
         DB::beginTransaction();
@@ -161,6 +266,8 @@ class RemunerasiImportController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => count($files) . ' file Excel berhasil diimport dan diproses.',
+                'id_periode' => $idPeriode,
+                'nama_periode' => $periodeTarget->nama_periode,
                 'data' => $uploadedSummary
             ], 200);
 
@@ -178,10 +285,8 @@ class RemunerasiImportController extends Controller
      */
     public function previewImport(Request $request)
     {
-        $idPeriode = $request->query('id_periode');
-        $periodeAktif = $idPeriode
-            ? PeriodeRemunerasi::find($idPeriode)
-            : PeriodeRemunerasi::latest('id_periode')->first();
+        $idPeriode = $request->query('id_periode') ?? $request->input('id_periode');
+        $periodeAktif = $this->resolvePeriodeImport($idPeriode !== null ? (string) $idPeriode : null);
 
         if (!$periodeAktif) {
             return response()->json(['status' => 'error', 'message' => 'Periode tidak ditemukan.'], 404);
@@ -254,6 +359,13 @@ class RemunerasiImportController extends Controller
      */
     public function simpanPerhitunganLengkap(Request $request)
     {
+        if (!$request->filled('id_periode') || (string) $request->input('id_periode') === '0') {
+            $fallbackPeriode = $this->resolvePeriodeImport(null);
+            if ($fallbackPeriode) {
+                $request->merge(['id_periode' => $fallbackPeriode->id_periode]);
+            }
+        }
+
         $validator = Validator::make($request->all(), [
             'id_periode' => 'required|exists:periode_remunerasi,id_periode',
             'items' => 'required|array|min:1',
@@ -620,8 +732,9 @@ class RemunerasiImportController extends Controller
 
     private function deteksiKategoriSheet(string $sheetName, string $fileName): ?string
     {
-        $s = strtolower(trim($sheetName));
-        $f = strtolower(trim($fileName));
+        $s = trim((string) preg_replace('/[\s_\-]+/', ' ', strtolower(trim($sheetName))));
+        $fileBase = pathinfo($fileName, PATHINFO_FILENAME);
+        $f = trim((string) preg_replace('/[\s_\-]+/', ' ', strtolower(trim($fileBase))));
 
         // Raber Inap & Raber ICU dijadikan satu kategori 'raber'
         if (str_contains($s, 'raber')) return 'raber';
@@ -632,11 +745,11 @@ class RemunerasiImportController extends Controller
         if ($s === 'ok' || str_contains($s, 'operasi')) return 'ok';
 
         if (str_contains($f, 'raber')) return 'raber';
-        if (str_contains($f, 'rj umum')) return 'rj_umum';
-        if (str_contains($f, 'ri umum')) return 'ri_umum';
+        if (str_contains($f, 'rj umum') || str_contains($f, 'rawat jalan umum')) return 'rj_umum';
+        if (str_contains($f, 'ri umum') || str_contains($f, 'rawat inap umum')) return 'ri_umum';
         if (str_contains($f, 'rj bpjs') || str_contains($f, 'rawat jalan')) return 'rj_bpjs';
         if (str_contains($f, 'ri bpjs') || str_contains($f, 'rawat inap')) return 'ri_bpjs';
-        if (str_contains($f, 'ok') || str_contains($f, 'operasi')) return 'ok';
+        if ($f === 'ok' || preg_match('/\bok\b/', $f) || str_contains($f, 'operasi')) return 'ok';
 
         return null;
     }

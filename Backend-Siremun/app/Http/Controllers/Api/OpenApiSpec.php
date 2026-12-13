@@ -915,12 +915,13 @@ class OpenApiSpec
             content: new OA\MediaType(
                 mediaType: "multipart/form-data",
                 schema: new OA\Schema(
-                    required: ["id_periode", "files[]"],
                     properties: [
-                        new OA\Property(property: "id_periode", type: "integer", example: 3),
+                        new OA\Property(property: "id_periode", type: "integer", nullable: true, description: "Opsional; otomatis menggunakan periode aktif jika tidak dikirim", example: 3),
+                        new OA\Property(property: "file", type: "string", format: "binary", description: "File tunggal (.xlsx, .xls, atau .csv)"),
                         new OA\Property(
                             property: "files[]",
                             type: "array",
+                            description: "Multi-file (.xlsx, .xls, atau .csv)",
                             items: new OA\Items(type: "string", format: "binary")
                         )
                     ]

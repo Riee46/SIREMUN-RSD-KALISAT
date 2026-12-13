@@ -383,8 +383,9 @@
             <tr>
                 <th colspan="3" class="th-group grp-identitas">IDENTITAS DOKTER</th>
                 <th colspan="5" class="th-group grp-excel">DATA EXCEL</th>
-                <th colspan="10" class="th-group grp-manual">TAMBAHAN MANUAL</th>
-                <th colspan="1" class="th-group grp-hasil" style="text-align: right;">PREVIEW HASIL</th>
+                <th colspan="9" class="th-group grp-manual">TAMBAHAN MANUAL</th>
+                <th colspan="1" class="th-group grp-identitas" style="text-align: right;">PENGURANGAN</th>
+                <th colspan="1" class="th-group grp-hasil" style="text-align: right;">REKAP REMUNERASI</th>
             </tr>
             <tr>
                 <th class="th-col">Nama Dokter</th>
@@ -414,45 +415,66 @@
         <tbody>
             @forelse ($pegawai ?? [] as $row)
                 <tr>
-                    <td class="td-nama">{{ $row['nama_pegawai'] ?? $row['nama_tenaga_medis'] ?? '-' }}</td>
+                    <td class="td-nama">{{ $row['nama_pegawai'] ?? $row['nama_dokter'] ?? $row['nama_tenaga_medis'] ?? '-' }}</td>
                     <td class="td-nik">{{ $row['nik'] ?? '-' }}</td>
                     <td class="td-profesi">{{ $row['profesi'] ?? '-' }}</td>
 
                     <td class="td-num">
-                        {{ $fmtRp($row['jasa_rajal'] ?? $row['rj_umum'] ?? 0) }}
-                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_rj_umum'] ?? 0) }} pasien</span>
+                        {{ $fmtRp($row['subtotal_rj_umum'] ?? $row['jasa_rajal'] ?? $row['rj_umum'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_rj_umum'] ?? $row['jumlah_rj_umum'] ?? 0) }} pasien</span>
                     </td>
                     <td class="td-num">
-                        {{ $fmtRp($row['jasa_ranap'] ?? $row['ri_umum'] ?? 0) }}
-                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_ri_umum'] ?? 0) }} pasien</span>
+                        {{ $fmtRp($row['subtotal_ri_umum'] ?? $row['jasa_ranap'] ?? $row['ri_umum'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_ri_umum'] ?? $row['jumlah_ri_umum'] ?? 0) }} pasien</span>
                     </td>
                     <td class="td-num">
-                        {{ $fmtRp($row['ri_bpjs'] ?? 0) }}
-                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_ri_bpjs'] ?? 0) }} pasien</span>
+                        {{ $fmtRp($row['subtotal_ri_bpjs'] ?? $row['ri_bpjs'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_ri_bpjs'] ?? $row['jumlah_ri_bpjs'] ?? 0) }} pasien</span>
                     </td>
                     <td class="td-num">
-                        {{ $fmtRp($row['rj_bpjs'] ?? 0) }}
-                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_rj_bpjs'] ?? 0) }} pasien</span>
+                        {{ $fmtRp($row['subtotal_rj_bpjs'] ?? $row['rj_bpjs'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_rj_bpjs'] ?? $row['jumlah_rj_bpjs'] ?? 0) }} pasien</span>
                     </td>
                     <td class="td-num">
-                        {{ $fmtRp($row['raber'] ?? 0) }}
-                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_raber'] ?? 0) }} pasien</span>
+                        {{ $fmtRp($row['subtotal_raber'] ?? $row['raber'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_raber'] ?? $row['jumlah_raber'] ?? 0) }} pasien</span>
                     </td>
 
-                    <td class="td-manual">{{ $fmtRp($row['jasa_igd'] ?? 0) }}</td>
+                    <td class="td-manual">
+                        {{ $fmtRp($row['jasa_igd'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_shift_igd'] ?? 0) }} shift</span>
+                    </td>
                     <td class="td-manual">
                         {{ $fmtRp($row['jasa_anestesi'] ?? 0) }}
-                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_anestesi'] ?? 0) }} tindakan</span>
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_anestesi'] ?? $row['jumlah_anestesi'] ?? 0) }} tindakan</span>
                     </td>
-                    <td class="td-manual">{{ $fmtRp($row['insentif_eracs'] ?? 0) }}</td>
-                    <td class="td-manual">{{ $fmtRp($row['jasa_radiologi_xray'] ?? 0) }}</td>
-                    <td class="td-manual">{{ $fmtRp($row['jasa_radiologi_usg'] ?? 0) }}</td>
-                    <td class="td-manual">{{ $fmtRp($row['jasa_patologi_klinik'] ?? 0) }}</td>
-                    <td class="td-manual">{{ $fmtRp($row['jasa_ekokardiografi'] ?? 0) }}</td>
-                    <td class="td-manual">{{ $fmtRp($row['jasa_operasi_mata'] ?? 0) }}</td>
+                    <td class="td-manual">
+                        {{ $fmtRp($row['insentif_eracs'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_eracs'] ?? 0) }} tindakan</span>
+                    </td>
+                    <td class="td-manual">
+                        {{ $fmtRp($row['jasa_radiologi_xray'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_xray'] ?? 0) }} pasien</span>
+                    </td>
+                    <td class="td-manual">
+                        {{ $fmtRp($row['jasa_radiologi_usg'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_usg'] ?? 0) }} pasien</span>
+                    </td>
+                    <td class="td-manual">
+                        {{ $fmtRp($row['jasa_patologi_klinik'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_tindakan_patologi'] ?? 0) }} tindakan</span>
+                    </td>
+                    <td class="td-manual">
+                        {{ $fmtRp($row['jasa_ekokardiografi'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_ekokardiografi'] ?? 0) }} pasien</span>
+                    </td>
+                    <td class="td-manual">
+                        {{ $fmtRp($row['jasa_operasi_mata'] ?? 0) }}
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_operasi_mata'] ?? 0) }} tindakan</span>
+                    </td>
                     <td class="td-manual">
                         {{ $fmtRp($row['jasa_operasi'] ?? 0) }}
-                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_operasi'] ?? 0) }} tindakan</span>
+                        <span class="pasien-sub">{{ (int) ($row['jumlah_pasien_operasi'] ?? $row['jumlah_operasi'] ?? 0) }} tindakan</span>
                     </td>
                     <td class="td-manual">{{ $fmtRp($row['pengurangan_jasa_pelayanan'] ?? 0) }}</td>
 
@@ -488,17 +510,38 @@
                     <span class="pasien-sub">{{ (int) ($gtp['raber'] ?? 0) }} pasien</span>
                 </td>
 
-                <td class="td-num">{{ $fmtRp($gt['jasa_igd'] ?? 0) }}</td>
+                <td class="td-num">
+                    {{ $fmtRp($gt['jasa_igd'] ?? 0) }}
+                    <span class="pasien-sub">{{ (int) ($gtp['igd'] ?? 0) }} shift</span>
+                </td>
                 <td class="td-num">
                     {{ $fmtRp($gt['jasa_anestesi'] ?? 0) }}
                     <span class="pasien-sub">{{ (int) ($gtp['anestesi'] ?? 0) }} tindakan</span>
                 </td>
-                <td class="td-num">{{ $fmtRp($gt['insentif_eracs'] ?? 0) }}</td>
-                <td class="td-num">{{ $fmtRp($gt['jasa_radiologi_xray'] ?? 0) }}</td>
-                <td class="td-num">{{ $fmtRp($gt['jasa_radiologi_usg'] ?? 0) }}</td>
-                <td class="td-num">{{ $fmtRp($gt['jasa_patologi_klinik'] ?? 0) }}</td>
-                <td class="td-num">{{ $fmtRp($gt['jasa_ekokardiografi'] ?? 0) }}</td>
-                <td class="td-num">{{ $fmtRp($gt['jasa_operasi_mata'] ?? 0) }}</td>
+                <td class="td-num">
+                    {{ $fmtRp($gt['insentif_eracs'] ?? 0) }}
+                    <span class="pasien-sub">{{ (int) ($gtp['eracs'] ?? 0) }} tindakan</span>
+                </td>
+                <td class="td-num">
+                    {{ $fmtRp($gt['jasa_radiologi_xray'] ?? 0) }}
+                    <span class="pasien-sub">{{ (int) ($gtp['xray'] ?? 0) }} pasien</span>
+                </td>
+                <td class="td-num">
+                    {{ $fmtRp($gt['jasa_radiologi_usg'] ?? 0) }}
+                    <span class="pasien-sub">{{ (int) ($gtp['usg'] ?? 0) }} pasien</span>
+                </td>
+                <td class="td-num">
+                    {{ $fmtRp($gt['jasa_patologi_klinik'] ?? 0) }}
+                    <span class="pasien-sub">{{ (int) ($gtp['patologi'] ?? 0) }} tindakan</span>
+                </td>
+                <td class="td-num">
+                    {{ $fmtRp($gt['jasa_ekokardiografi'] ?? 0) }}
+                    <span class="pasien-sub">{{ (int) ($gtp['eko'] ?? 0) }} pasien</span>
+                </td>
+                <td class="td-num">
+                    {{ $fmtRp($gt['jasa_operasi_mata'] ?? 0) }}
+                    <span class="pasien-sub">{{ (int) ($gtp['operasi_mata'] ?? 0) }} tindakan</span>
+                </td>
                 <td class="td-num">
                     {{ $fmtRp($gt['jasa_operasi'] ?? 0) }}
                     <span class="pasien-sub">{{ (int) ($gtp['operasi'] ?? 0) }} tindakan</span>
