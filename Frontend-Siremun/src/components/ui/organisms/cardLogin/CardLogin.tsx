@@ -65,7 +65,7 @@ const CardLogin = () => {
         </div>
         <hr className='w-full border-t my-4'/>
         <div className='flex justify-center'>
-            <Tautan namaTautan='Butuh Bantuan? Hubungi Admin' textSize='text-[12px]'/>
+            <Tautan namaTautan='Butuh Bantuan? Hubungi Admin' textSize='text-[12px]' linkTautan='https://wa.me/6283122194095'/>
         </div>
     </form>
   )
