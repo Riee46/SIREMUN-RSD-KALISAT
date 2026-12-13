@@ -9,6 +9,7 @@ use App\Models\PerhitunganRemunerasi;
 use App\Models\PeriodeRemunerasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
@@ -1833,11 +1834,12 @@ class RemunerasiController extends Controller
      */
     public function verifikasi(Request $request, $id_pegawai)
     {
-        $idPeriode = $request->input('id_periode');
+        $idPeriode = $request->input('id_periode') ?? $request->query('id_periode');
         $catatan = $request->input('catatan');
 
         $remun = PerhitunganRemunerasi::where('id_pegawai', $id_pegawai)
             ->when($idPeriode, fn($q) => $q->where('id_periode', $idPeriode))
+            ->orderByDesc('id_periode')
             ->first();
 
         if (!$remun) {
@@ -1853,13 +1855,40 @@ class RemunerasiController extends Controller
         }
         $remun->save();
 
+        // Kirim otomatis PDF Slip Remunerasi terenkripsi NIK via WhatsApp tanpa menggagalkan verifikasi jika WA bermasalah
+        $waResult = null;
+        try {
+            $waRequest = Request::create('/api/remunerasi/pengiriman/kirim', 'POST', [
+                'id_periode' => $remun->id_periode,
+                'id_pegawai_list' => [$remun->id_pegawai],
+                'kirim_semua' => false,
+            ]);
+            $waRequest->setUserResolver($request->getUserResolver());
+
+            $waResponse = app(PengirimanRemunerasiController::class)->kirim($waRequest);
+            $decodedWa = json_decode((string) $waResponse->getContent(), true);
+            $waResult = is_array($decodedWa) ? ($decodedWa['data'] ?? $decodedWa) : null;
+
+            if ($waResponse->getStatusCode() >= 400) {
+                Log::error("Pengiriman PDF Slip Remunerasi WA mengembalikan HTTP {$waResponse->getStatusCode()} saat verifikasi pegawai {$remun->id_pegawai}: " . $waResponse->getContent());
+            }
+        } catch (\Throwable $e) {
+            Log::error("Gagal mengirim PDF Slip Remunerasi via WhatsApp saat verifikasi pegawai {$remun->id_pegawai}: " . $e->getMessage());
+            $waResult = [
+                'status_pengiriman' => 'gagal',
+                'error' => $e->getMessage(),
+            ];
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => 'Hasil perhitungan remunerasi berhasil diverifikasi dan disetujui.',
             'data' => [
-                'id_pegawai' => $id_pegawai,
+                'id_pegawai' => $remun->id_pegawai,
+                'id_periode' => (int) $remun->id_periode,
                 'status_verifikasi' => 'terverifikasi',
-                'catatan' => $remun->catatan_penyesuaian
+                'catatan' => $remun->catatan_penyesuaian,
+                'whatsapp' => $waResult,
             ]
         ], 200);
     }
@@ -1951,7 +1980,8 @@ class RemunerasiController extends Controller
         $query = PerhitunganRemunerasi::where('id_periode', $request->id_periode)
             ->whereIn('status_perhitungan', ['menunggu_verifikasi', 'perubahan_pengajuan']);
 
-        $totalData = $query->count();
+        $verifiedPegawaiIds = (clone $query)->pluck('id_pegawai')->filter()->unique()->values()->all();
+        $totalData = (clone $query)->count();
 
         if ($totalData === 0) {
             return response()->json([
@@ -1967,12 +1997,44 @@ class RemunerasiController extends Controller
 
         $query->update($updateData);
 
+        // Kirim otomatis PDF Slip Remunerasi via WhatsApp untuk seluruh pegawai yang baru diverifikasi pada periode ini
+        $waResult = null;
+        try {
+            $waPayload = [
+                'id_periode' => $request->id_periode,
+            ];
+            if (!empty($verifiedPegawaiIds)) {
+                $waPayload['id_pegawai_list'] = $verifiedPegawaiIds;
+                $waPayload['kirim_semua'] = false;
+            } else {
+                $waPayload['kirim_semua'] = true;
+            }
+
+            $waRequest = Request::create('/api/remunerasi/pengiriman/kirim', 'POST', $waPayload);
+            $waRequest->setUserResolver($request->getUserResolver());
+
+            $waResponse = app(PengirimanRemunerasiController::class)->kirim($waRequest);
+            $decodedWa = json_decode((string) $waResponse->getContent(), true);
+            $waResult = is_array($decodedWa) ? ($decodedWa['data'] ?? $decodedWa) : null;
+
+            if ($waResponse->getStatusCode() >= 400) {
+                Log::error("Pengiriman massal PDF Slip Remunerasi WA mengembalikan HTTP {$waResponse->getStatusCode()} pada periode {$request->id_periode}: " . $waResponse->getContent());
+            }
+        } catch (\Throwable $e) {
+            Log::error("Gagal mengirim PDF Slip Remunerasi massal via WhatsApp pada periode {$request->id_periode}: " . $e->getMessage());
+            $waResult = [
+                'status_pengiriman' => 'gagal',
+                'error' => $e->getMessage(),
+            ];
+        }
+
         return response()->json([
             'status' => 'success',
             'message' => "Sebanyak {$totalData} data perhitungan remunerasi berhasil diverifikasi sekaligus.",
             'data' => [
-                'id_periode' => $request->id_periode,
-                'total_terverifikasi' => $totalData
+                'id_periode' => (int) $request->id_periode,
+                'total_terverifikasi' => $totalData,
+                'whatsapp' => $waResult,
             ]
         ], 200);
     }
