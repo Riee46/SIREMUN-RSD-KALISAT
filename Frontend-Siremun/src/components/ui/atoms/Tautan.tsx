@@ -1,18 +1,53 @@
 import React from 'react'
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom'
 
 interface tautanProps {
-    namaTautan?: string;
-    linkTautan?: string;
-    weightFont?: string;
-    textSize?: string;
-    classname?: string;
-    onClick?: () => void;
+  namaTautan?: string;
+  linkTautan?: string;
+  weightFont?: string;
+  textSize?: string;
+  classname?: string;
+  onClick?: () => void;
 }
 
-const Tautan = ({namaTautan, linkTautan, weightFont, textSize, classname, onClick}: tautanProps) => {
+const isExternalLink = (url?: string) => {
+  if (!url) return false
+  return /^(https?:\/\/|mailto:|tel:)/i.test(url.trim())
+}
+
+const Tautan = ({
+  namaTautan,
+  linkTautan,
+  weightFont,
+  textSize,
+  classname,
+  onClick,
+}: tautanProps) => {
+  const targetUrl = linkTautan || ''
+  const combinedClass = `text-[#17633E] ${weightFont ? `font-${weightFont}` : ''} ${textSize || ''} cursor-pointer ${classname || ''}`.trim()
+
+  if (isExternalLink(targetUrl)) {
+    return (
+      <a
+        href={targetUrl}
+        target='_blank'
+        rel='noopener noreferrer'
+        className={combinedClass}
+        onClick={onClick}
+      >
+        {namaTautan}
+      </a>
+    )
+  }
+
   return (
-    <NavLink to={linkTautan || ""} className={`text-[#17633E] font-${weightFont} ${textSize} cursor-pointer ${classname}`} onClick={onClick}>{namaTautan}</NavLink>
+    <NavLink
+      to={targetUrl}
+      className={combinedClass}
+      onClick={onClick}
+    >
+      {namaTautan}
+    </NavLink>
   )
 }
 
