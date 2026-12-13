@@ -64,8 +64,7 @@ class RemunerasiImportController extends Controller
             ], 422);
         }
 
-<<<<<<< HEAD
-        $idPeriode = $request->id_periode;
+        $idPeriode = $periodeTarget->id_periode;
         $sudahUploadPeriode = DB::table('import_remunerasi_logs')
             ->where('id_periode', $idPeriode)
             ->exists();
@@ -77,8 +76,6 @@ class RemunerasiImportController extends Controller
             ], 422);
         }
 
-        $files = is_array($request->file('files')) ? $request->file('files') : [$request->file('files')];
-=======
         // Kumpulkan file dari field 'files', 'file' (digunakan RemunerasiService.ts), 'excel_file', atau 'excel'
         $collectedFiles = [];
         foreach (['files', 'file', 'excel_file', 'excel'] as $fieldKey) {
@@ -150,9 +147,7 @@ class RemunerasiImportController extends Controller
             }
         }
 
-        $idPeriode = $periodeTarget->id_periode;
         $files = $collectedFiles;
->>>>>>> 4cdccbcc3873c8ef4695f7650510c65b3254d776
         $allPegawai = Pegawai::all();
 
         DB::beginTransaction();
