@@ -436,8 +436,35 @@ const Remunerasi = () => {
 
   useEffect(() => {
     if (dataPreview.length > 0) {
-      const initialForm = dataPreview.reduce((acc, dokter) => {
-        acc[`dokter_${dokter.id}`] = createDefaultManualForm()
+      const initialForm = dataPreview.reduce((acc, dokter, index) => {
+        const keyId = dokter.id || dokter.id_pegawai || index
+        acc[`dokter_${keyId}`] = {
+          ...createDefaultManualForm(),
+          rjBpjsManual: String(
+            Math.round(dokter.kategori?.rj_bpjs?.total_tarif || 0)
+          ),
+          jumlahPasienRjBpjs: String(dokter.kategori?.rj_bpjs?.pasien || 0),
+          rjUmumManual: String(
+            Math.round(dokter.kategori?.rj_umum?.total_tarif || 0)
+          ),
+          jumlahPasienRjUmum: String(dokter.kategori?.rj_umum?.pasien || 0),
+          riBpjsManual: String(
+            Math.round(dokter.kategori?.ri_bpjs?.total_tarif || 0)
+          ),
+          jumlahPasienRiBpjs: String(dokter.kategori?.ri_bpjs?.pasien || 0),
+          riUmumManual: String(
+            Math.round(dokter.kategori?.ri_umum?.total_tarif || 0)
+          ),
+          jumlahPasienRiUmum: String(dokter.kategori?.ri_umum?.pasien || 0),
+          raberManual: String(
+            Math.round(
+              dokter.kategori?.raber?.nominal_jasa ||
+                dokter.kategori?.raber?.total_tarif ||
+                0
+            )
+          ),
+          jumlahPasienRaber: String(dokter.kategori?.raber?.pasien || 0),
+        }
         return acc
       }, {} as any)
 

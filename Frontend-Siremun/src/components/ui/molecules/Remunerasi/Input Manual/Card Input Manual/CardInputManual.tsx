@@ -51,13 +51,65 @@ const CardInputManual = ({
 
   const { user } = useAuth();
 
-  const dataExcel = ['RJ Umum', 'RI Umum', 'RI BPJS', 'RJ BPJS', 'Raber'];
+  const pelayananUtamaConfig = [
+    {
+      label: 'RJ Umum',
+      camel: 'rjUmum',
+      snake: 'rj_umum',
+      nominalName: 'rjUmumManual',
+      pasienName: 'jumlahPasienRjUmum',
+      persen: 0.17,
+      persenLabel: 'Dikalikan 17%',
+      rumusLabel: 'Nominal × 17%',
+      subtotalLabel: 'Subtotal RJ Umum (17%)',
+    },
+    {
+      label: 'RI Umum',
+      camel: 'riUmum',
+      snake: 'ri_umum',
+      nominalName: 'riUmumManual',
+      pasienName: 'jumlahPasienRiUmum',
+      persen: 0.07,
+      persenLabel: 'Dikalikan 7%',
+      rumusLabel: 'Nominal × 7%',
+      subtotalLabel: 'Subtotal RI Umum (7%)',
+    },
+    {
+      label: 'RI BPJS',
+      camel: 'riBpjs',
+      snake: 'ri_bpjs',
+      nominalName: 'riBpjsManual',
+      pasienName: 'jumlahPasienRiBpjs',
+      persen: 0.07,
+      persenLabel: 'Dikalikan 7%',
+      rumusLabel: 'Nominal × 7%',
+      subtotalLabel: 'Subtotal RI BPJS (7%)',
+    },
+    {
+      label: 'RJ BPJS',
+      camel: 'rjBpjs',
+      snake: 'rj_bpjs',
+      nominalName: 'rjBpjsManual',
+      pasienName: 'jumlahPasienRjBpjs',
+      persen: 0.17,
+      persenLabel: 'Dikalikan 17%',
+      rumusLabel: 'Nominal × 17%',
+      subtotalLabel: 'Subtotal RJ BPJS (17%)',
+    },
+    {
+      label: 'Raber',
+      camel: 'raber',
+      snake: 'raber',
+      nominalName: 'raberManual',
+      pasienName: 'jumlahPasienRaber',
+      persen: 1,
+      persenLabel: 'Total langsung (tanpa %)',
+      rumusLabel: 'Inputkan total langsung',
+      subtotalLabel: 'Subtotal Raber',
+    },
+  ];
+
   const dataManual = [
-    'RJ BPJS',
-    'RJ Umum',
-    'RI BPJS',
-    'RI Umum',
-    'Raber',
     'IGD',
     'Anestesi',
     'ERACS',
@@ -70,97 +122,31 @@ const CardInputManual = ({
     'Pengurangan Jasa Pelayanan',
   ];
 
-  const manualKategoriPelayananConfig = [
-    {
-      label: 'RJ BPJS',
-      nominalName: 'rjBpjsManual',
-      pasienName: 'jumlahPasienRjBpjs',
-      persen: 0.17,
-      persenLabel: 'Dikalikan 17%',
-      rumusLabel: 'Nominal × 17%',
-      subtotalLabel: 'Subtotal RJ BPJS (17%)',
-    },
-    {
-      label: 'RJ Umum',
-      nominalName: 'rjUmumManual',
-      pasienName: 'jumlahPasienRjUmum',
-      persen: 0.17,
-      persenLabel: 'Dikalikan 17%',
-      rumusLabel: 'Nominal × 17%',
-      subtotalLabel: 'Subtotal RJ Umum (17%)',
-    },
-    {
-      label: 'RI BPJS',
-      nominalName: 'riBpjsManual',
-      pasienName: 'jumlahPasienRiBpjs',
-      persen: 0.07,
-      persenLabel: 'Dikalikan 7%',
-      rumusLabel: 'Nominal × 7%',
-      subtotalLabel: 'Subtotal RI BPJS (7%)',
-    },
-    {
-      label: 'RI Umum',
-      nominalName: 'riUmumManual',
-      pasienName: 'jumlahPasienRiUmum',
-      persen: 0.07,
-      persenLabel: 'Dikalikan 7%',
-      rumusLabel: 'Nominal × 7%',
-      subtotalLabel: 'Subtotal RI Umum (7%)',
-    },
-    {
-      label: 'Raber',
-      nominalName: 'raberManual',
-      pasienName: 'jumlahPasienRaber',
-      persen: 1,
-      persenLabel: 'Total langsung (tanpa %)',
-      rumusLabel: 'Inputkan total langsung',
-      subtotalLabel: 'Subtotal Raber',
-    },
-  ];
+  const getDefaultPelayanan = (dokter: any, cfg: (typeof pelayananUtamaConfig)[number]) => {
+    const katObj = dokter?.kategori?.[cfg.snake];
+    const camelObj = dokter?.[cfg.camel];
 
-  const kategoriConfig = [
-    { camel: 'rjUmum', snake: 'rj_umum' },
-    { camel: 'riUmum', snake: 'ri_umum' },
-    { camel: 'riBpjs', snake: 'ri_bpjs' },
-    { camel: 'rjBpjs', snake: 'rj_bpjs' },
-    { camel: 'raber', snake: 'raber' },
-  ];
-
-  const getKategoriData = (dokter: any, camel: string, snake: string) => {
-    const src =
-      dokter?.[camel] ??
-      dokter?.kategori?.[snake] ??
-      dokter?.kategori?.[camel] ??
-      dokter?.[snake];
-
-    if (!src) {
-      return { pasien: 0, totalAngka: 0, totalTeks: 'Rp0' };
+    let defaultNominal = 0;
+    if (cfg.persen === 1) {
+      if (katObj && (katObj.nominal_jasa !== undefined || katObj.total_tarif !== undefined)) {
+        defaultNominal = Number(katObj.nominal_jasa || katObj.total_tarif || 0);
+      } else if (camelObj?.total !== undefined) {
+        defaultNominal = parseRp(camelObj.total);
+      } else if (camelObj?.tarif !== undefined) {
+        defaultNominal = parseRp(camelObj.tarif);
+      }
+    } else {
+      if (katObj && katObj.total_tarif !== undefined) {
+        defaultNominal = Number(katObj.total_tarif || 0);
+      } else if (camelObj?.tarif !== undefined) {
+        defaultNominal = parseRp(camelObj.tarif);
+      }
     }
 
-    if (typeof src === 'object') {
-      const pasien = Number(src.pasien ?? src.jumlah_pasien ?? 0) || 0;
-      const rawTotal =
-        src.total !== undefined
-          ? parseRp(src.total)
-          : src.total_tarif !== undefined && Number(src.total_tarif) > 0
-            ? Number(src.total_tarif)
-            : Number(src.nominal_jasa ?? src.tarif ?? 0) || 0;
-
-      const totalTeks =
-        typeof src.total === 'string' ? src.total : formatRp(rawTotal);
-
-      return {
-        pasien,
-        totalAngka: rawTotal,
-        totalTeks,
-      };
-    }
-
-    const totalAngka = parseRp(src);
+    const defaultPasien = Number(katObj?.pasien ?? camelObj?.pasien ?? 0) || 0;
     return {
-      pasien: 0,
-      totalAngka,
-      totalTeks: typeof src === 'string' ? src : formatRp(totalAngka),
+      defaultNominal: Math.round(defaultNominal),
+      defaultPasien,
     };
   };
 
@@ -235,8 +221,8 @@ const CardInputManual = ({
             <col className='w-[190px]' />
             <col className='w-[140px]' />
             <col className='w-[125px]' />
-            {dataExcel.map((col) => (
-              <col key={col} className='w-[155px]' />
+            {pelayananUtamaConfig.map((cfg) => (
+              <col key={cfg.nominalName} className='w-[185px]' />
             ))}
             {dataManual.map((col) => (
               <col key={col} className='w-[185px]' />
@@ -253,10 +239,10 @@ const CardInputManual = ({
                 IDENTITAS DOKTER · READ ONLY
               </th>
               <th
-                colSpan={dataExcel.length}
+                colSpan={pelayananUtamaConfig.length}
                 className='bg-[#F8FAFC] px-4 py-2.5 border-r border-[#E2E8F0] text-[#2563EB]'
               >
-                DATA EXCEL · READ ONLY
+                DATA PELAYANAN (EXCEL / INPUT MANUAL) · BISA DIEDIT
               </th>
               <th
                 colSpan={dataManual.length}
@@ -280,16 +266,16 @@ const CardInputManual = ({
                 <div className='font-jakarta font-bold text-[13px] text-[#0F172A]'>Profesi</div>
               </th>
 
-              {dataExcel.map((col) => (
+              {pelayananUtamaConfig.map((cfg) => (
                 <th
-                  key={col}
+                  key={cfg.nominalName}
                   className='px-4 py-3.5 border-r border-[#E2E8F0] bg-[#F8FAFC] font-normal'
                 >
                   <div className='font-jakarta font-bold text-[13px] text-[#0F172A] leading-tight'>
-                    {col}
+                    {cfg.label}
                   </div>
-                  <div className='font-jakarta text-[11px] text-[#94A3B8] mt-1'>
-                    Nilai dari Excel
+                  <div className='font-jakarta text-[11px] text-[#64748B] mt-1'>
+                    Tarif & Jml Pasien
                   </div>
                 </th>
               ))}
@@ -324,23 +310,16 @@ const CardInputManual = ({
               const dokterId = dokter.id || dokter.id_pegawai || index;
               const currentForm = form[`dokter_${dokterId}`] || {};
 
-              const rjUmumData = getKategoriData(dokter, 'rjUmum', 'rj_umum');
-              const riUmumData = getKategoriData(dokter, 'riUmum', 'ri_umum');
-              const riBpjsData = getKategoriData(dokter, 'riBpjs', 'ri_bpjs');
-              const rjBpjsData = getKategoriData(dokter, 'rjBpjs', 'rj_bpjs');
-
-              const jasaRjUmum = rjUmumData.totalAngka * 0.17;
-              const jasaRiUmum = riUmumData.totalAngka * 0.07;
-              const jasaRjBpjs = rjBpjsData.totalAngka * 0.17;
-              const jasaRiBpjs = riBpjsData.totalAngka * 0.07;
-
-              // Nilai input manual RJ BPJS, RJ Umum, RI BPJS, RI Umum, & Raber
-              // (jumlah pasien/tindakan murni informasional dan tidak masuk perkalian nominal)
-              const nilaiManualRjBpjs = num(currentForm.rjBpjsManual) * 0.17;
-              const nilaiManualRjUmum = num(currentForm.rjUmumManual) * 0.17;
-              const nilaiManualRiBpjs = num(currentForm.riBpjsManual) * 0.07;
-              const nilaiManualRiUmum = num(currentForm.riUmumManual) * 0.07;
-              const nilaiManualRaber = num(currentForm.raberManual);
+              // Nilai 5 kategori pelayanan utama (gabungan Excel + input manual menjadi 1 kolom per kategori)
+              // Jumlah pasien/tindakan murni informasional dan tidak masuk perkalian nominal
+              const totalPelayananUtama = pelayananUtamaConfig.reduce((sum, cfg) => {
+                const { defaultNominal } = getDefaultPelayanan(dokter, cfg);
+                const nominalStr =
+                  currentForm[cfg.nominalName] !== undefined
+                    ? currentForm[cfg.nominalName]
+                    : String(defaultNominal);
+                return sum + num(nominalStr) * cfg.persen;
+              }, 0);
 
               const nilaiIgd = num(currentForm.shiftIgd) * 350000;
               const nilaiEracs = num(currentForm.eracs) * 100000;
@@ -359,15 +338,7 @@ const CardInputManual = ({
               const nilaiOperasi15Persen = inputOperasi * 0.15;
 
               const totalManual =
-                jasaRjUmum +
-                jasaRiUmum +
-                jasaRjBpjs +
-                jasaRiBpjs +
-                nilaiManualRjBpjs +
-                nilaiManualRjUmum +
-                nilaiManualRiBpjs +
-                nilaiManualRiUmum +
-                nilaiManualRaber +
+                totalPelayananUtama +
                 nilaiAnestesi +
                 nilaiOperasi15Persen +
                 nilaiIgd +
@@ -400,51 +371,21 @@ const CardInputManual = ({
                     {dokter.profesi || '-'}
                   </td>
 
-                  {kategoriConfig.map(({ camel, snake }) => {
-                    const excelData = getKategoriData(dokter, camel, snake);
-                    return (
-                      <td
-                        key={camel}
-                        className='px-4 py-4 border-r border-[#E2E8F0] bg-white align-top'
-                      >
-                        <div className='flex flex-col gap-1'>
-                          <span className='font-jakarta font-bold text-[13px] text-[#0F172A]'>
-                            {excelData.pasien}{' '}
-                            <span className='text-[10px] text-[#64748B] font-normal'>pasien</span>
-                          </span>
-                          <span className='font-jakarta text-[11px] text-[#475569]'>
-                            Total: {excelData.totalTeks}
-                          </span>
-                          {camel === 'rjUmum' && (
-                            <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
-                              Hasil (17%): {formatRp(jasaRjUmum)}
-                            </span>
-                          )}
-                          {camel === 'riUmum' && (
-                            <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
-                              Hasil (7%): {formatRp(jasaRiUmum)}
-                            </span>
-                          )}
-                          {camel === 'rjBpjs' && (
-                            <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
-                              Hasil (17%): {formatRp(jasaRjBpjs)}
-                            </span>
-                          )}
-                          {camel === 'riBpjs' && (
-                            <span className='font-jakarta text-[10px] font-semibold text-[#0F766E] mt-1'>
-                              Hasil (7%): {formatRp(jasaRiBpjs)}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                    );
-                  })}
+                  {/* RJ Umum, RI Umum, RI BPJS, RJ BPJS, Raber (1 kolom per kategori: prefill Excel & bisa diedit) */}
+                  {pelayananUtamaConfig.map((cfg) => {
+                    const { defaultNominal, defaultPasien } = getDefaultPelayanan(dokter, cfg);
+                    const nominalValue =
+                      currentForm[cfg.nominalName] !== undefined
+                        ? currentForm[cfg.nominalName]
+                        : String(defaultNominal);
+                    const pasienValue =
+                      currentForm[cfg.pasienName] !== undefined
+                        ? currentForm[cfg.pasienName]
+                        : String(defaultPasien);
+                    const nilaiSubtotal = num(nominalValue) * cfg.persen;
 
-                  {/* RJ BPJS, RJ Umum, RI BPJS, RI Umum, Raber (Manual + Jumlah Pasien/Tindakan Informasional) */}
-                  {manualKategoriPelayananConfig.map((cfg) => {
-                    const nilaiSubtotal = num(currentForm[cfg.nominalName]) * cfg.persen;
                     return (
-                      <td key={cfg.nominalName} className='px-3 py-3 border-r border-[#E2E8F0] bg-[#FFFCFD]'>
+                      <td key={cfg.nominalName} className='px-3 py-3 border-r border-[#E2E8F0] bg-[#F8FAFC]'>
                         <div className='flex flex-col gap-2 h-full'>
                           <div className='flex flex-col gap-1'>
                             <span className='text-[10px] text-[#64748B]'>
@@ -453,10 +394,10 @@ const CardInputManual = ({
                             <Input
                               disabled={isReadOnly || isTerverifikasi}
                               name={cfg.nominalName}
-                              value={currentForm[cfg.nominalName] || ''}
+                              value={nominalValue}
                               onChange={(e) => handleChange(e, dokterId)}
                               placeholder='0'
-                              classname='h-[32px] text-[11px] px-2 py-1'
+                              classname='h-[32px] text-[11px] px-2 py-1 bg-white'
                             />
                           </div>
                           <div className='flex flex-col gap-1'>
@@ -464,13 +405,13 @@ const CardInputManual = ({
                             <Input
                               disabled={isReadOnly || isTerverifikasi}
                               name={cfg.pasienName}
-                              value={currentForm[cfg.pasienName] || ''}
+                              value={pasienValue}
                               onChange={(e) => handleChange(e, dokterId)}
                               placeholder='0'
-                              classname='h-[32px] text-[11px] px-2 py-1'
+                              classname='h-[32px] text-[11px] px-2 py-1 bg-white'
                             />
                           </div>
-                          <span className='text-[10px] font-bold text-[#BE185D] mt-1'>
+                          <span className='text-[10px] font-bold text-[#0F766E] mt-1'>
                             {cfg.persenLabel}
                           </span>
                           <span className='text-[9px] text-[#94A3B8] italic'>

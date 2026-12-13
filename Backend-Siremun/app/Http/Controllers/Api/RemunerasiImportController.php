@@ -405,21 +405,26 @@ class RemunerasiImportController extends Controller
                     ->get();
 
                 $totalPasienExcel = (int) $excelDetails->sum('jumlah_pasien');
-                // RJ (BPJS & UMUM) = 17% (Excel + input manual)
-                $tarifRjBpjsManual = (float) ($item['tarif_rj_bpjs'] ?? 0);
-                $tarifRjUmumManual = (float) ($item['tarif_rj_umum'] ?? 0);
-                $jasaRajal = (float) $excelDetails->whereIn('kategori', ['rj_umum', 'rj_bpjs'])->sum('nominal_jasa')
-                    + ($tarifRjBpjsManual * 0.17)
-                    + ($tarifRjUmumManual * 0.17);
+                // RJ (BPJS & UMUM) = 17% (gunakan inputan gabungan jika dikirim, atau fallback ke Excel)
+                $jasaRjBpjs = array_key_exists('tarif_rj_bpjs', $item) && $item['tarif_rj_bpjs'] !== null
+                    ? ((float) $item['tarif_rj_bpjs']) * 0.17
+                    : (float) $excelDetails->where('kategori', 'rj_bpjs')->sum('nominal_jasa');
+                $jasaRjUmum = array_key_exists('tarif_rj_umum', $item) && $item['tarif_rj_umum'] !== null
+                    ? ((float) $item['tarif_rj_umum']) * 0.17
+                    : (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa');
+                $jasaRajal = $jasaRjBpjs + $jasaRjUmum;
 
-                // RI (BPJS & UMUM = 7%) + RABER (langsung nilai akhir) (Excel + input manual)
-                $tarifRiBpjsManual = (float) ($item['tarif_ri_bpjs'] ?? 0);
-                $tarifRiUmumManual = (float) ($item['tarif_ri_umum'] ?? 0);
-                $nominalRaberManual = (float) ($item['nominal_raber'] ?? 0);
-                $jasaRanap = (float) $excelDetails->whereIn('kategori', ['ri_umum', 'ri_bpjs', 'raber', 'raber_icu'])->sum('nominal_jasa')
-                    + ($tarifRiBpjsManual * 0.07)
-                    + ($tarifRiUmumManual * 0.07)
-                    + $nominalRaberManual;
+                // RI (BPJS & UMUM = 7%) + RABER (langsung nilai akhir) (gunakan inputan gabungan jika dikirim, atau fallback ke Excel)
+                $jasaRiBpjs = array_key_exists('tarif_ri_bpjs', $item) && $item['tarif_ri_bpjs'] !== null
+                    ? ((float) $item['tarif_ri_bpjs']) * 0.07
+                    : (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa');
+                $jasaRiUmum = array_key_exists('tarif_ri_umum', $item) && $item['tarif_ri_umum'] !== null
+                    ? ((float) $item['tarif_ri_umum']) * 0.07
+                    : (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa');
+                $jasaRaber = array_key_exists('nominal_raber', $item) && $item['nominal_raber'] !== null
+                    ? (float) $item['nominal_raber']
+                    : (float) $excelDetails->whereIn('kategori', ['raber', 'raber_icu'])->sum('nominal_jasa');
+                $jasaRanap = $jasaRiBpjs + $jasaRiUmum + $jasaRaber;
 
                 // OPERASI (OK) = 15% (Excel + input manual)
                 $tarifOkManual = (float) ($item['tarif_ok'] ?? $item['operasi'] ?? 0);
