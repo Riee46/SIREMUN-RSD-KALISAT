@@ -133,6 +133,43 @@ export interface TolakVerifikasiPayload {
   catatan_revisi: string;
 }
 
+const optionalPasienCount = (val: any): number | null => {
+  const parsed = Number(val);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : null;
+};
+
+export const buildSimpanPerhitunganItem = (
+  idPegawai: string | number,
+  currentForm: Record<string, any> = {}
+) => ({
+  id_pegawai: idPegawai,
+  tarif_rj_bpjs: Number(currentForm.rjBpjsManual) || 0,
+  tarif_rj_umum: Number(currentForm.rjUmumManual) || 0,
+  tarif_ri_bpjs: Number(currentForm.riBpjsManual) || 0,
+  tarif_ri_umum: Number(currentForm.riUmumManual) || 0,
+  nominal_raber: Number(currentForm.raberManual) || 0,
+  tarif_ok: Number(currentForm.operasi) || 0,
+  tarif_ok_operator: Number(currentForm.anestesi) || 0,
+  igd_shift: Number(currentForm.shiftIgd) || 0,
+  igd_ada_internsip: currentForm.kondisiJaga === "Ada internship",
+  eracs_tindakan: Number(currentForm.eracs) || 0,
+  xray_pasien: Number(currentForm.xray) || 0,
+  usg_pasien: Number(currentForm.usg) || 0,
+  patologi_tindakan: Number(currentForm.patologi) || 0,
+  eko_pasien: Number(currentForm.ekokardiografi) || 0,
+  operasi_mata_tindakan: Number(currentForm.operasiMata) || 0,
+  pengurangan_jasa: Number(currentForm.penguranganJasa) || 0,
+  nominal_penyesuaian: Number(currentForm.penyesuaianNominal) || 0,
+  alasan_penyesuaian: currentForm.penyesuaianAlasan || "",
+  jumlah_pasien_rj_bpjs: optionalPasienCount(currentForm.jumlahPasienRjBpjs),
+  jumlah_pasien_rj_umum: optionalPasienCount(currentForm.jumlahPasienRjUmum),
+  jumlah_pasien_ri_bpjs: optionalPasienCount(currentForm.jumlahPasienRiBpjs),
+  jumlah_pasien_ri_umum: optionalPasienCount(currentForm.jumlahPasienRiUmum),
+  jumlah_pasien_raber: optionalPasienCount(currentForm.jumlahPasienRaber),
+  jumlah_pasien_operasi: optionalPasienCount(currentForm.jumlahPasienOperasi),
+  jumlah_pasien_anestesi: optionalPasienCount(currentForm.jumlahPasienAnestesi),
+});
+
 export const remunerasiService = {
   getRemunerasiById: async (
     id_pegawai: string,
@@ -217,30 +254,73 @@ export const DataRemunerasi = {
     return response.data.data;
   },
 
-  importExcel: async (file: File) => {
+  importExcel: async (file: File | File[], id_periode?: number) => {
     const token = localStorage.getItem("token");
+    let targetPeriode = id_periode;
+
+    if (!targetPeriode || targetPeriode <= 0) {
+      const periodeResponse = await axios.get(`${API_URL}/api/periode`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+      });
+      const periodeList: Array<{ id_periode: number; status?: string }> =
+        periodeResponse.data?.data || [];
+      const activePeriode =
+        periodeList.find((p) => p.status === "aktif") ||
+        periodeList[periodeList.length - 1];
+      targetPeriode = activePeriode?.id_periode;
+    }
+
+    if (!targetPeriode || targetPeriode <= 0) {
+      throw new Error(
+        "Periode remunerasi belum tersedia. Silakan buat atau pilih periode terlebih dahulu."
+      );
+    }
+
     const formData = new FormData();
-    formData.append("file", file);
+    const files = Array.isArray(file) ? file : [file];
+    files.forEach((item) => {
+      formData.append("files[]", item);
+    });
+    formData.append("id_periode", String(targetPeriode));
 
     const response = await axios.post(`${API_URL}/api/remunerasi/import`, formData, {
       headers: {
         Authorization: `Bearer ${token}`,
-        "Content-Type": "multipart/form-data",
         Accept: "application/json",
       },
     });
     return response.data;
   },
 
-  getPreviewImport: async () => {
+  getPreviewImport: async (id_periode?: number) => {
     const token = localStorage.getItem("token");
     const response = await axios.get(`${API_URL}/api/remunerasi/import/preview`, {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
       },
+      params: id_periode ? { id_periode } : undefined,
     });
     return response.data.data || response.data;
+  },
+
+  mulaiRemunerasiBaru: async (id_periode?: number) => {
+    const token = localStorage.getItem("token");
+    const response = await axios.post(
+      `${API_URL}/api/remunerasi/mulai-baru`,
+      id_periode ? { id_periode } : {},
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return response.data;
   },
 
   simpanPerhitungan: async (payload: any) => {

@@ -10,9 +10,10 @@ interface verifikasiProps {
   onRemunerasi?: () => void;
   onKirimSemua?: () => void;
   isSubmittingAll?: boolean;
+  isCreatingNewRemun?: boolean;
 }
 
-const Verifikasi = ({ onCancel, onClick, dataDokter, onRemunerasi, onKirimSemua, isSubmittingAll = false }: verifikasiProps) => {
+const Verifikasi = ({ onCancel, onClick, dataDokter, onRemunerasi, onKirimSemua, isSubmittingAll = false, isCreatingNewRemun = false }: verifikasiProps) => {
   
   const isAllVerified = dataDokter.length > 0 && dataDokter.every((item) => 
     (item.status_verifikasi === 'terverifikasi' || item.status_verifikasi === 'Terverifikasi')
@@ -107,12 +108,12 @@ const Verifikasi = ({ onCancel, onClick, dataDokter, onRemunerasi, onKirimSemua,
         <Button namaBtn='Kembali' icon='akar-icons:arrow-left' bg='bg-white' classname='border-[#16B5A8] border w-full sm:!w-auto px-6 justify-center' textColor='text-[#0F766E]' onClick={onCancel} />
         <div className='flex items-center gap-3 w-full sm:w-auto'>
           <Button 
-            namaBtn='Remunerasi Baru' 
+            namaBtn={isCreatingNewRemun ? 'Memulai...' : 'Remunerasi Baru'} 
             icon='andrsrxn:plus'
-            bg={isAllVerified ? 'bg-white' : 'bg-gray-200'} 
-            textColor={isAllVerified ? 'text-[#0F766E]' : 'text-gray-400'} 
-            classname={`w-full sm:w-auto justify-center ${isAllVerified ? 'border border-[#16B5A8]' : 'border border-gray-300 cursor-not-allowed'}`} 
-            disabled={!isAllVerified}
+            bg={isAllVerified && !isCreatingNewRemun ? 'bg-white' : 'bg-gray-200'} 
+            textColor={isAllVerified && !isCreatingNewRemun ? 'text-[#0F766E]' : 'text-gray-400'} 
+            classname={`w-full sm:w-auto justify-center ${isAllVerified && !isCreatingNewRemun ? 'border border-[#16B5A8]' : 'border border-gray-300 cursor-not-allowed'}`} 
+            disabled={!isAllVerified || isCreatingNewRemun}
             onClick={onRemunerasi}
           />
         </div>

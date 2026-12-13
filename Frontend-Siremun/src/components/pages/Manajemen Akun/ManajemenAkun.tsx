@@ -6,11 +6,14 @@ import CardDaftarPegawai from '../../ui/molecules/Manajemen Akun/CardDaftarPegaw
 import { AkunService, type AkunItem } from '../../../services/AkunService'
 import { useNavigate } from 'react-router-dom'
 
+const ITEMS_PER_PAGE = 10
+
 const ManajemenAkun = () => {
   const [akunList, setAkunList] = useState<AkunItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const navigate = useNavigate()
 
   const fetchAkun = async () => {
@@ -33,17 +36,20 @@ const ManajemenAkun = () => {
     setSearchQuery(val)
     if (val.trim() === '') {
       setAppliedQuery('')
+      setCurrentPage(1)
     }
   }
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
     setAppliedQuery(searchQuery.trim())
+    setCurrentPage(1)
   }
 
   const handleResetSearch = () => {
     setSearchQuery('')
     setAppliedQuery('')
+    setCurrentPage(1)
   }
 
   const filteredAkun = useMemo(() => {
@@ -58,6 +64,14 @@ const ManajemenAkun = () => {
       return nama.includes(keyword) || nik.includes(keyword)
     })
   }, [akunList, appliedQuery])
+
+  const totalPages = Math.max(1, Math.ceil(filteredAkun.length / ITEMS_PER_PAGE))
+  const safePage = Math.min(currentPage, totalPages)
+
+  const paginatedAkun = useMemo(() => {
+    const startIndex = (safePage - 1) * ITEMS_PER_PAGE
+    return filteredAkun.slice(startIndex, startIndex + ITEMS_PER_PAGE)
+  }, [filteredAkun, safePage])
 
   return (
     <div className='mx-4 md:mx-7 pb-8 font-jakarta'>
@@ -85,12 +99,17 @@ const ManajemenAkun = () => {
       </div>
       <div className='mt-5'>
         <CardDaftarPegawai
-          data={filteredAkun}
+          data={paginatedAkun}
           isLoading={isLoading}
           searchQuery={searchQuery}
           setSearchQuery={handleSearchChange}
           onSearch={handleSearch}
           onResetSearch={handleResetSearch}
+          currentPage={safePage}
+          totalPages={totalPages}
+          totalData={filteredAkun.length}
+          pageSize={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
         />
       </div>
     </div>

@@ -102,6 +102,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/periode', [PeriodeController::class, 'store']);
         Route::put('/periode/{id_periode}', [PeriodeController::class, 'update']);
         Route::delete('/periode/{id_periode}', [PeriodeController::class, 'destroy']);
+        Route::post('/remunerasi/mulai-baru', [RemunerasiImportController::class, 'mulaiRemunerasiBaru']);
 
         Route::post('/pegawai/sync-simpeg', [PegawaiController::class, 'syncSimpeg']);
         Route::post('/pegawai', [PegawaiController::class, 'store']);

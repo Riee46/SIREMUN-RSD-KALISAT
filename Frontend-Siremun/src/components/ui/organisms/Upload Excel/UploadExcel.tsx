@@ -7,9 +7,22 @@ import { DataRemunerasi } from '../../../../services/RemunerasiService'
 interface UploadExcelProps {
   onImportSuccess: (files: File[]) => void;
   idPeriode?: number;
+  isUploadLocked?: boolean;
+  isAllVerified?: boolean;
+  namaPeriode?: string;
+  onGoToPreview?: () => void;
+  onGoToVerifikasi?: () => void;
 }
 
-const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
+const UploadExcel = ({
+  onImportSuccess,
+  idPeriode,
+  isUploadLocked = false,
+  isAllVerified = false,
+  namaPeriode,
+  onGoToPreview,
+  onGoToVerifikasi,
+}: UploadExcelProps) => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [isDragOver, setIsDragOver] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -33,15 +46,13 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
   }
 
   const handleImport = async () => {
-    if (selectedFiles.length === 0) return
+    if (isUploadLocked || selectedFiles.length === 0) return
 
     setIsLoading(true)
     setErrorMsg('')
     
     try {
-      for (const file of selectedFiles) {
-        await DataRemunerasi.importExcel(file)
-      }
+      await DataRemunerasi.importExcel(selectedFiles, idPeriode)
       onImportSuccess(selectedFiles) 
     } catch (error: any) {
       console.error("Error upload:", error)
@@ -66,6 +77,7 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isUploadLocked) return
     if (e.target.files && e.target.files.length > 0) {
       const validFiles = validateFiles(e.target.files)
       if (validFiles.length > 0) {
@@ -77,7 +89,7 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
 
   const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
     e.preventDefault()
-    setIsDragOver(true)
+    if (!isUploadLocked) setIsDragOver(true)
   }
 
   const handleDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
@@ -88,6 +100,7 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
   const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
     e.preventDefault()
     setIsDragOver(false)
+    if (isUploadLocked) return
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const validFiles = validateFiles(e.dataTransfer.files)
       if (validFiles.length > 0) {
@@ -115,6 +128,44 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
         <Label namaLabel='Unggah file Excel untuk menambahkan data remunerasi.' classname='text-[#64748B] text-[13px] sm:text-[14px]' />
       </div>
       
+      {isUploadLocked && (
+        <div className='bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] px-4 py-4 rounded-xl mb-4 flex flex-col gap-3'>
+          <div className='flex items-start gap-2.5'>
+            <Icon icon="mdi:lock-outline" className='w-5 h-5 flex-shrink-0 mt-0.5' />
+            <div className='text-[13px] leading-relaxed'>
+              <p className='font-bold'>Upload Excel Sedang Terkunci</p>
+              <p className='mt-0.5'>
+                {isAllVerified
+                  ? `Seluruh pegawai pada periode ${namaPeriode || 'aktif'} sudah terverifikasi. Silakan buka halaman Verifikasi dan klik tombol Remunerasi Baru untuk memulai periode baru sebelum mengunggah Excel lagi.`
+                  : `File Excel untuk periode ${namaPeriode || 'aktif'} sudah diunggah. Anda tidak dapat mengunggah Excel lagi sampai seluruh pegawai berstatus terverifikasi dan menekan tombol Remunerasi Baru.`}
+              </p>
+            </div>
+          </div>
+          <div className='flex flex-wrap gap-2 pl-7'>
+            {onGoToPreview && (
+              <Button
+                type='button'
+                namaBtn='Lihat Preview Import'
+                bg='bg-white'
+                textColor='text-[#0F766E]'
+                classname='!h-8 !py-0 px-3 text-[12px] border border-[#16B5A8]'
+                onClick={onGoToPreview}
+              />
+            )}
+            {onGoToVerifikasi && (
+              <Button
+                type='button'
+                namaBtn='Ke Halaman Verifikasi'
+                bg='bg-[#16B5A8]'
+                textColor='text-white'
+                classname='!h-8 !py-0 px-3 text-[12px]'
+                onClick={onGoToVerifikasi}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
       {errorMsg && (
         <div className='flex items-center gap-2 w-full bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-4 py-3 rounded-lg mb-4'>
           <Icon icon="mdi:alert-circle-outline" className='w-5 h-5 flex-shrink-0' />
@@ -122,18 +173,32 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
         </div>
       )}
 
-      <label htmlFor="file-upload" onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} className={`flex flex-col items-center justify-center w-full min-h-[220px] sm:h-[280px] px-4 text-center border-2 border-dashed rounded-xl cursor-pointer transition-colors duration-200 ${isDragOver ? 'border-[#16B5A8] bg-[#F0FDFA]' : 'border-[#16B5A8] bg-[#F8FAFC]'}`}>
+      <label
+        htmlFor={isUploadLocked ? undefined : "file-upload"}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`flex flex-col items-center justify-center w-full min-h-[220px] sm:h-[280px] px-4 text-center border-2 border-dashed rounded-xl transition-colors duration-200 ${
+          isUploadLocked
+            ? 'border-[#CBD5E1] bg-[#F1F5F9] cursor-not-allowed opacity-70'
+            : isDragOver
+              ? 'border-[#16B5A8] bg-[#F0FDFA] cursor-pointer'
+              : 'border-[#16B5A8] bg-[#F8FAFC] cursor-pointer'
+        }`}
+      >
         <div className='flex flex-col items-center justify-center py-5 sm:pt-5 sm:pb-6'>
-          <div className='mb-3 sm:mb-4 text-[#16B5A8]'>
+          <div className={`mb-3 sm:mb-4 ${isUploadLocked ? 'text-[#94A3B8]' : 'text-[#16B5A8]'}`}>
             <Icon icon="akar-icons:cloud-upload" className='w-10 h-10 sm:w-12 sm:h-12' />
           </div>
           <p className='mb-1.5 sm:mb-2 text-[13px] sm:text-[14px] text-[#0F172A]'>
             <span className='font-bold'>Pilih file Excel (.xlsx / .xls)</span> atau tarik file ke sini
           </p>
           <p className='text-[11px] sm:text-[12px] text-[#64748B] mb-4'>Format file yang didukung: .xlsx dan .xls • Bisa memilih lebih dari satu file</p>
-          <div className='px-5 sm:px-6 py-2 border border-[#16B5A8] text-[#16B5A8] rounded-lg text-[12px] sm:text-[13px] font-semibold bg-white'>Pilih File Excel</div>
+          <div className={`px-5 sm:px-6 py-2 border rounded-lg text-[12px] sm:text-[13px] font-semibold bg-white ${isUploadLocked ? 'border-[#CBD5E1] text-[#94A3B8]' : 'border-[#16B5A8] text-[#16B5A8]'}`}>
+            {isUploadLocked ? 'Upload Terkunci' : 'Pilih File Excel'}
+          </div>
         </div>
-        <input id="file-upload" type="file" accept=".xlsx, .xls" className="hidden" ref={fileInputRef} onChange={handleFileChange} multiple />
+        <input id="file-upload" type="file" accept=".xlsx, .xls" className="hidden" ref={fileInputRef} onChange={handleFileChange} multiple disabled={isUploadLocked} />
       </label>
 
       {selectedFiles.length > 0 && (
@@ -161,10 +226,10 @@ const UploadExcel = ({ onImportSuccess, idPeriode }: UploadExcelProps) => {
       <div className='mt-5 flex justify-end'>
         <Button 
           namaBtn='Import' 
-          disabled={selectedFiles.length === 0 || isLoading} 
+          disabled={isUploadLocked || selectedFiles.length === 0 || isLoading} 
           onClick={handleImport} 
-          bg={selectedFiles.length > 0 && !isLoading ? 'bg-[#16B5A8]' : 'bg-[#E2E8F0]'} 
-          textColor={selectedFiles.length > 0 && !isLoading ? 'text-white' : 'text-[#94A3B8]'} 
+          bg={!isUploadLocked && selectedFiles.length > 0 && !isLoading ? 'bg-[#16B5A8]' : 'bg-[#E2E8F0]'} 
+          textColor={!isUploadLocked && selectedFiles.length > 0 && !isLoading ? 'text-white' : 'text-[#94A3B8]'} 
           classname='w-full sm:w-auto justify-center'
           loading={isLoading} 
           loadingText='Memproses...'

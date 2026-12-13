@@ -53,6 +53,11 @@ const CardInputManual = ({
 
   const dataExcel = ['RJ Umum', 'RI Umum', 'RI BPJS', 'RJ BPJS', 'Raber'];
   const dataManual = [
+    'RJ BPJS',
+    'RJ Umum',
+    'RI BPJS',
+    'RI Umum',
+    'Raber',
     'IGD',
     'Anestesi',
     'ERACS',
@@ -63,6 +68,54 @@ const CardInputManual = ({
     'Operasi Mata',
     'Operasi',
     'Pengurangan Jasa Pelayanan',
+  ];
+
+  const manualKategoriPelayananConfig = [
+    {
+      label: 'RJ BPJS',
+      nominalName: 'rjBpjsManual',
+      pasienName: 'jumlahPasienRjBpjs',
+      persen: 0.17,
+      persenLabel: 'Dikalikan 17%',
+      rumusLabel: 'Nominal × 17%',
+      subtotalLabel: 'Subtotal RJ BPJS (17%)',
+    },
+    {
+      label: 'RJ Umum',
+      nominalName: 'rjUmumManual',
+      pasienName: 'jumlahPasienRjUmum',
+      persen: 0.17,
+      persenLabel: 'Dikalikan 17%',
+      rumusLabel: 'Nominal × 17%',
+      subtotalLabel: 'Subtotal RJ Umum (17%)',
+    },
+    {
+      label: 'RI BPJS',
+      nominalName: 'riBpjsManual',
+      pasienName: 'jumlahPasienRiBpjs',
+      persen: 0.07,
+      persenLabel: 'Dikalikan 7%',
+      rumusLabel: 'Nominal × 7%',
+      subtotalLabel: 'Subtotal RI BPJS (7%)',
+    },
+    {
+      label: 'RI Umum',
+      nominalName: 'riUmumManual',
+      pasienName: 'jumlahPasienRiUmum',
+      persen: 0.07,
+      persenLabel: 'Dikalikan 7%',
+      rumusLabel: 'Nominal × 7%',
+      subtotalLabel: 'Subtotal RI Umum (7%)',
+    },
+    {
+      label: 'Raber',
+      nominalName: 'raberManual',
+      pasienName: 'jumlahPasienRaber',
+      persen: 1,
+      persenLabel: 'Total langsung (tanpa %)',
+      rumusLabel: 'Inputkan total langsung',
+      subtotalLabel: 'Subtotal Raber',
+    },
   ];
 
   const kategoriConfig = [
@@ -281,6 +334,14 @@ const CardInputManual = ({
               const jasaRjBpjs = rjBpjsData.totalAngka * 0.17;
               const jasaRiBpjs = riBpjsData.totalAngka * 0.07;
 
+              // Nilai input manual RJ BPJS, RJ Umum, RI BPJS, RI Umum, & Raber
+              // (jumlah pasien/tindakan murni informasional dan tidak masuk perkalian nominal)
+              const nilaiManualRjBpjs = num(currentForm.rjBpjsManual) * 0.17;
+              const nilaiManualRjUmum = num(currentForm.rjUmumManual) * 0.17;
+              const nilaiManualRiBpjs = num(currentForm.riBpjsManual) * 0.07;
+              const nilaiManualRiUmum = num(currentForm.riUmumManual) * 0.07;
+              const nilaiManualRaber = num(currentForm.raberManual);
+
               const nilaiIgd = num(currentForm.shiftIgd) * 350000;
               const nilaiEracs = num(currentForm.eracs) * 100000;
               const nilaiPatologi = num(currentForm.patologi) * 2000;
@@ -302,6 +363,11 @@ const CardInputManual = ({
                 jasaRiUmum +
                 jasaRjBpjs +
                 jasaRiBpjs +
+                nilaiManualRjBpjs +
+                nilaiManualRjUmum +
+                nilaiManualRiBpjs +
+                nilaiManualRiUmum +
+                nilaiManualRaber +
                 nilaiAnestesi +
                 nilaiOperasi15Persen +
                 nilaiIgd +
@@ -374,6 +440,53 @@ const CardInputManual = ({
                     );
                   })}
 
+                  {/* RJ BPJS, RJ Umum, RI BPJS, RI Umum, Raber (Manual + Jumlah Pasien/Tindakan Informasional) */}
+                  {manualKategoriPelayananConfig.map((cfg) => {
+                    const nilaiSubtotal = num(currentForm[cfg.nominalName]) * cfg.persen;
+                    return (
+                      <td key={cfg.nominalName} className='px-3 py-3 border-r border-[#E2E8F0] bg-[#FFFCFD]'>
+                        <div className='flex flex-col gap-2 h-full'>
+                          <div className='flex flex-col gap-1'>
+                            <span className='text-[10px] text-[#64748B]'>
+                              {cfg.persen === 1 ? 'Total Nominal (Rupiah)' : 'Nominal (Rupiah)'}
+                            </span>
+                            <Input
+                              disabled={isReadOnly || isTerverifikasi}
+                              name={cfg.nominalName}
+                              value={currentForm[cfg.nominalName] || ''}
+                              onChange={(e) => handleChange(e, dokterId)}
+                              placeholder='0'
+                              classname='h-[32px] text-[11px] px-2 py-1'
+                            />
+                          </div>
+                          <div className='flex flex-col gap-1'>
+                            <span className='text-[10px] text-[#64748B]'>Jumlah pasien / tindakan</span>
+                            <Input
+                              disabled={isReadOnly || isTerverifikasi}
+                              name={cfg.pasienName}
+                              value={currentForm[cfg.pasienName] || ''}
+                              onChange={(e) => handleChange(e, dokterId)}
+                              placeholder='0'
+                              classname='h-[32px] text-[11px] px-2 py-1'
+                            />
+                          </div>
+                          <span className='text-[10px] font-bold text-[#BE185D] mt-1'>
+                            {cfg.persenLabel}
+                          </span>
+                          <span className='text-[9px] text-[#94A3B8] italic'>
+                            {cfg.rumusLabel} • Jml pasien hanya info
+                          </span>
+                          <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-2'>
+                            <span className='text-[9px] text-[#047857] block'>{cfg.subtotalLabel}</span>
+                            <span className='text-[11px] font-bold text-[#0F766E]'>
+                              {formatRp(nilaiSubtotal)}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                    );
+                  })}
+
                   {/* IGD */}
                   <td className='px-3 py-3 border-r border-[#E2E8F0] bg-[#FFFCFD] h-full'>
                     <div className='flex flex-col gap-2 h-full'>
@@ -418,14 +531,25 @@ const CardInputManual = ({
                           classname='h-[32px] text-[11px] px-2 py-1'
                         />
                       </div>
+                      <div className='flex flex-col gap-1'>
+                        <span className='text-[10px] text-[#64748B]'>Jumlah pasien / tindakan</span>
+                        <Input
+                          disabled={isReadOnly || isTerverifikasi}
+                          name='jumlahPasienAnestesi'
+                          value={currentForm.jumlahPasienAnestesi || ''}
+                          onChange={(e) => handleChange(e, dokterId)}
+                          placeholder='0'
+                          classname='h-[32px] text-[11px] px-2 py-1'
+                        />
+                      </div>
                       <span className='text-[10px] text-[#64748B] mt-1'>
                         Total nilai operator: {formatRp(nilaiOperasi15Persen)}
                       </span>
                       <span className='text-[10px] font-bold text-[#BE185D]'>
-                        Rumus: (15% × 40%) × Jumlah Tindakan
+                        Rumus: (Nominal × 15%) × 40%
                       </span>
                       <span className='text-[9px] text-[#94A3B8] italic'>
-                        Hasil 15%: {formatRp(anestesi15Persen)} × 40% = {formatRp(nilaiAnestesi)}
+                        Hasil 15%: {formatRp(anestesi15Persen)} × 40% = {formatRp(nilaiAnestesi)} • Jml pasien hanya info
                       </span>
                       <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-2'>
                         <span className='text-[9px] text-[#047857] block'>Subtotal Anestesi</span>
@@ -629,11 +753,22 @@ const CardInputManual = ({
                           classname='h-[32px] text-[11px] px-2 py-1'
                         />
                       </div>
+                      <div className='flex flex-col gap-1'>
+                        <span className='text-[10px] text-[#64748B]'>Jumlah pasien / tindakan</span>
+                        <Input
+                          disabled={isReadOnly || isTerverifikasi}
+                          name='jumlahPasienOperasi'
+                          value={currentForm.jumlahPasienOperasi || ''}
+                          onChange={(e) => handleChange(e, dokterId)}
+                          placeholder='0'
+                          classname='h-[32px] text-[11px] px-2 py-1'
+                        />
+                      </div>
                       <span className='text-[10px] font-bold text-[#BE185D] mt-1'>
                         Dikalikan 15%
                       </span>
                       <span className='text-[9px] text-[#94A3B8] italic'>
-                        Nominal × 15%
+                        Nominal × 15% • Jml pasien hanya info
                       </span>
                       <div className='mt-auto bg-[#F0FDFA] rounded p-2 mt-2'>
                         <span className='text-[9px] text-[#047857] block'>Subtotal Operasi (15%)</span>

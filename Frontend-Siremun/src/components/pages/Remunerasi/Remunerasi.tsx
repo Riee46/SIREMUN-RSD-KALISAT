@@ -17,7 +17,37 @@ import { Icon } from '@iconify/react'
 import Button from '../../ui/atoms/Button'
 import PerubahanPengajuan from '../../ui/molecules/Remunerasi/Card Perubahan Pengajuan/PerubahanPengajuan'
 import RiwayatPerubahanRemunerasi from '../../ui/molecules/Remunerasi/Card Perubahan Pengajuan/RiwayatPerubahanRemunerasi'
-import { DataRemunerasi } from '../../../services/RemunerasiService'
+import { DataRemunerasi, buildSimpanPerhitunganItem } from '../../../services/RemunerasiService'
+
+const createDefaultManualForm = () => ({
+  rjBpjsManual: '0',
+  jumlahPasienRjBpjs: '0',
+  rjUmumManual: '0',
+  jumlahPasienRjUmum: '0',
+  riBpjsManual: '0',
+  jumlahPasienRiBpjs: '0',
+  riUmumManual: '0',
+  jumlahPasienRiUmum: '0',
+  raberManual: '0',
+  jumlahPasienRaber: '0',
+  shiftIgd: '0',
+  kondisiJaga: 'Ada internship',
+  anestesi: '0',
+  jumlahPasienAnestesi: '0',
+  eracs: '0',
+  xray: '0',
+  usg: '0',
+  patologi: '0',
+  ekokardiografi: '0',
+  operasiMata: '0',
+  operasi: '0',
+  jumlahPasienOperasi: '0',
+  jasaAwal: '0',
+  minProfesi: '0',
+  penyesuaianNominal: '0',
+  penyesuaianAlasan: '',
+  penguranganJasa: '0',
+})
 
 const STEP_MAP: Record<string, number> = {
   upload: 1,
@@ -74,9 +104,20 @@ const Remunerasi = () => {
   const [dataPreview, setDataPreview] = useState<any[]>([])
   const [dataVerifikasi, setDataVerifikasi] = useState<any[]>([])
   const [sumberFiles, setSumberFiles] = useState<any[]>([])
+  const [ringkasanImport, setRingkasanImport] = useState<{
+    namaPeriode: string
+    tanggalImport: string | null
+    totalDataBaris?: number
+  }>({
+    namaPeriode: '',
+    tanggalImport: null,
+    totalDataBaris: undefined,
+  })
   const [isLoadingPreview, setIsLoadingPreview] = useState(false)
   const [idPeriode, setIdPeriode] = useState<number>(0)
+  const [namaPeriodeAktif, setNamaPeriodeAktif] = useState<string>('')
   const [isSubmittingAll, setIsSubmittingAll] = useState(false)
+  const [isCreatingNewRemun, setIsCreatingNewRemun] = useState(false)
   const [isActionLoading, setIsActionLoading] = useState(false)
   const [isTolakModalOpen, setIsTolakModalOpen] = useState(false)
   const [catatanRevisiInput, setCatatanRevisiInput] = useState('')
@@ -112,6 +153,9 @@ const Remunerasi = () => {
       setRingkasan(result.ringkasan_status)
       if (result.periode?.id_periode) {
         setIdPeriode(result.periode.id_periode)
+      }
+      if (result.periode?.nama_periode) {
+        setNamaPeriodeAktif(result.periode.nama_periode)
       }
       if (result.daftar_status) {
         const mappedVerifikasi = result.daftar_status.map((item: any) => ({
@@ -176,7 +220,7 @@ const Remunerasi = () => {
       await fetchStatusVerifikasi(idPeriode)
       setTimeout(() => {
         setSuccessActionMsg('')
-        changeStep(8)
+        changeStep(user?.role === 'ketua_remunerasi' ? 8 : 5)
       }, 1500)
     } catch (err: any) {
       setErrorMsg(err.response?.data?.message || 'Gagal mengajukan verifikasi.')
@@ -197,7 +241,7 @@ const Remunerasi = () => {
       await fetchStatusVerifikasi(idPeriode)
       setTimeout(() => {
         setSuccessActionMsg('')
-        changeStep(8)
+        changeStep(user?.role === 'ketua_remunerasi' ? 8 : 5)
       }, 1500)
     } catch (err: any) {
       setErrorMsg(
@@ -233,7 +277,7 @@ const Remunerasi = () => {
       await fetchStatusVerifikasi(idPeriode)
       setTimeout(() => {
         setSuccessActionMsg('')
-        changeStep(8)
+        changeStep(user?.role === 'ketua_remunerasi' ? 8 : 5)
       }, 1500)
     } catch (err: any) {
       setErrorMsg(
@@ -244,12 +288,23 @@ const Remunerasi = () => {
     }
   }
 
-  const fetchPreviewData = async () => {
+  const fetchPreviewData = async (periodeId?: number) => {
     setIsLoadingPreview(true)
     try {
-      const responseData = await DataRemunerasi.getPreviewImport()
+      const targetPeriode = periodeId || idPeriode || undefined
+      const responseData = await DataRemunerasi.getPreviewImport(targetPeriode)
       if (responseData) {
-        setIdPeriode(responseData.periode?.id_periode || 0)
+        if (responseData.periode?.id_periode) {
+          setIdPeriode(responseData.periode.id_periode)
+        }
+        setRingkasanImport({
+          namaPeriode: responseData.periode?.nama_periode || '',
+          tanggalImport: responseData.ringkasan_import?.tanggal_import ?? null,
+          totalDataBaris:
+            responseData.ringkasan_import?.total_data_baris !== undefined
+              ? Number(responseData.ringkasan_import.total_data_baris)
+              : undefined,
+        })
         if (responseData.data_import) {
           const mappedData = responseData.data_import.map((item: any) => {
             const formatRp = (angka: number) =>
@@ -306,7 +361,12 @@ const Remunerasi = () => {
           setDataPreview(mappedData)
         }
         if (responseData.ringkasan_import?.sumber_files) {
-          setSumberFiles(responseData.ringkasan_import.sumber_files)
+          setSumberFiles(
+            responseData.ringkasan_import.sumber_files.map((file: any) => ({
+              ...file,
+              name: file.name ?? file.nama_file ?? '',
+            }))
+          )
         }
       }
     } catch (error) {
@@ -319,13 +379,14 @@ const Remunerasi = () => {
 
   useEffect(() => {
     if (
+      step === 1 ||
       step === 2 ||
       ((step === 3 || step === 4 || step === 6 || step === 10) &&
         dataPreview.length === 0)
     ) {
       fetchPreviewData()
     }
-    if (step === 5) {
+    if (step === 1 || step === 5) {
       fetchStatusVerifikasi(idPeriode)
     }
   }, [step])
@@ -365,23 +426,7 @@ const Remunerasi = () => {
       setSelectedDokterId(id)
       setFormManual((prev: any) => ({
         ...prev,
-        [`dokter_${id}`]: prev[`dokter_${id}`] || {
-          shiftIgd: '0',
-          kondisiJaga: 'Ada internship',
-          anestesi: '0',
-          eracs: '0',
-          xray: '0',
-          usg: '0',
-          patologi: '0',
-          ekokardiografi: '0',
-          operasiMata: '0',
-          operasi: '0',
-          jasaAwal: '0',
-          minProfesi: '0',
-          penyesuaianNominal: '0',
-          penyesuaianAlasan: '',
-          penguranganJasa: '0',
-        },
+        [`dokter_${id}`]: prev[`dokter_${id}`] || createDefaultManualForm(),
       }))
       changeStep(6)
     }
@@ -392,23 +437,7 @@ const Remunerasi = () => {
   useEffect(() => {
     if (dataPreview.length > 0) {
       const initialForm = dataPreview.reduce((acc, dokter) => {
-        acc[`dokter_${dokter.id}`] = {
-          shiftIgd: '0',
-          kondisiJaga: 'Ada internship',
-          anestesi: '0',
-          eracs: '0',
-          xray: '0',
-          usg: '0',
-          patologi: '0',
-          ekokardiografi: '0',
-          operasiMata: '0',
-          operasi: '0',
-          jasaAwal: '0',
-          minProfesi: '0',
-          penyesuaianNominal: '0',
-          penyesuaianAlasan: '',
-          penguranganJasa: '0',
-        }
+        acc[`dokter_${dokter.id}`] = createDefaultManualForm()
         return acc
       }, {} as any)
 
@@ -462,9 +491,94 @@ const Remunerasi = () => {
     }
   }
 
+  const isAllVerified =
+    dataVerifikasi.length > 0 &&
+    dataVerifikasi.every(
+      (item) =>
+        String(item.status_verifikasi || '').toLowerCase() === 'terverifikasi'
+    )
+
+  const isUploadLocked = sumberFiles.length > 0 || importedFiles.length > 0
+
+  const handleRemunerasiBaru = async () => {
+    if (!isAllVerified) return
+    setIsCreatingNewRemun(true)
+    setErrorMsg('')
+    try {
+      const res = await DataRemunerasi.mulaiRemunerasiBaru(idPeriode || undefined)
+      const periodeBaru = res?.data
+      const newIdPeriode = Number(periodeBaru?.id_periode || 0)
+
+      setImportedFiles([])
+      setSumberFiles([])
+      setDataPreview([])
+      setFormManual({})
+      setSelectedDokterId(null)
+      setSelectedDokterData(null)
+      setRingkasanImport({
+        namaPeriode: periodeBaru?.nama_periode || '',
+        tanggalImport: null,
+        totalDataBaris: undefined,
+      })
+
+      if (newIdPeriode > 0) {
+        setIdPeriode(newIdPeriode)
+        setNamaPeriodeAktif(periodeBaru?.nama_periode || '')
+        await fetchStatusVerifikasi(newIdPeriode)
+      } else {
+        await fetchStatusVerifikasi()
+      }
+
+      setSuccessActionMsg(
+        res?.message || 'Periode remunerasi baru siap. Silakan upload file Excel.'
+      )
+      setTimeout(() => setSuccessActionMsg(''), 4000)
+      changeStep(1)
+    } catch (err: any) {
+      setErrorMsg(
+        err?.response?.data?.message ||
+          'Gagal memulai remunerasi baru. Pastikan semua pegawai sudah terverifikasi.'
+      )
+    } finally {
+      setIsCreatingNewRemun(false)
+    }
+  }
+
   const handleCalculate = () => {
     setErrorMsg('')
     changeStep(4)
+  }
+
+  const handleSimpanValidasi = async () => {
+    setErrorMsg('')
+    const validDoctors = dataPreview.filter((d) => d.id_pegawai || d.id)
+    if (idPeriode > 0 && validDoctors.length > 0) {
+      setIsActionLoading(true)
+      try {
+        await DataRemunerasi.simpanPerhitungan({
+          id_periode: idPeriode,
+          ajukan_langsung: false,
+          items: validDoctors.map((dokter) => {
+            const dokterId = dokter.id_pegawai || dokter.id
+            const currentForm =
+              formManual[`dokter_${dokter.id}`] ||
+              formManual[`dokter_${dokterId}`] ||
+              {}
+            return buildSimpanPerhitunganItem(dokterId, currentForm)
+          }),
+        })
+        await fetchStatusVerifikasi(idPeriode)
+      } catch (err: any) {
+        setErrorMsg(
+          err?.response?.data?.message ||
+            'Gagal menyimpan perhitungan remunerasi ke server.'
+        )
+        return
+      } finally {
+        setIsActionLoading(false)
+      }
+    }
+    changeStep(5)
   }
 
   const stepsArray =
@@ -603,6 +717,11 @@ const Remunerasi = () => {
             <UploadExcel
               onImportSuccess={handleImportSuccess}
               idPeriode={idPeriode}
+              isUploadLocked={isUploadLocked}
+              isAllVerified={isAllVerified}
+              namaPeriode={namaPeriodeAktif || ringkasanImport.namaPeriode}
+              onGoToPreview={() => changeStep(2)}
+              onGoToVerifikasi={() => changeStep(5)}
             />
           </div>
         )}
@@ -612,7 +731,10 @@ const Remunerasi = () => {
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
             <div>
               <SumberImportCard
-                files={importedFiles.length > 0 ? importedFiles : sumberFiles}
+                files={sumberFiles.length > 0 ? sumberFiles : importedFiles}
+                periode={ringkasanImport.namaPeriode}
+                tanggalImport={ringkasanImport.tanggalImport}
+                jumlahData={ringkasanImport.totalDataBaris}
               />
             </div>
             {isLoadingPreview ? (
@@ -665,7 +787,7 @@ const Remunerasi = () => {
               handleChange={handleFormChange}
               dataDokter={dataPreview}
               onCancel={() => changeStep(3)}
-              onCalculate={() => changeStep(5)}
+              onCalculate={handleSimpanValidasi}
               isReadOnly={!!errorMsg}
             />
           </div>
@@ -674,13 +796,20 @@ const Remunerasi = () => {
         {step === 5 && (
           <div className='mt-5'>
             <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
+            {errorMsg && (
+              <div className='mb-5 flex items-center gap-3 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-4 py-3 rounded-lg mt-5'>
+                <Icon icon={'mdi:alert-circle-outline'} className='text-xl shrink-0' />
+                <span className='text-[13px] font-medium'>{errorMsg}</span>
+              </div>
+            )}
             <Verifikasi
               dataDokter={dataVerifikasi}
               onCancel={() => changeStep(4)}
               onClick={handleDetailClick}
-              onRemunerasi={() => changeStep(1)}
+              onRemunerasi={handleRemunerasiBaru}
               onKirimSemua={handleKirimSemuaVerifikasi}
               isSubmittingAll={isSubmittingAll}
+              isCreatingNewRemun={isCreatingNewRemun}
             />
           </div>
         )}
@@ -703,7 +832,7 @@ const Remunerasi = () => {
               }
               onSuccess={() => {
                 fetchStatusVerifikasi(idPeriode)
-                changeStep(8)
+                changeStep(user?.role === 'ketua_remunerasi' ? 8 : 5)
               }}
             />
           </div>

@@ -13,6 +13,11 @@ interface CardDaftarPegawaiProps {
   setSearchQuery: (val: string) => void;
   onSearch: (e: React.FormEvent) => void;
   onResetSearch?: () => void;
+  currentPage?: number;
+  totalPages?: number;
+  totalData?: number;
+  pageSize?: number;
+  onPageChange?: (page: number) => void;
 }
 
 const CardDaftarPegawai = ({
@@ -22,8 +27,14 @@ const CardDaftarPegawai = ({
   setSearchQuery,
   onSearch,
   onResetSearch,
+  currentPage = 1,
+  totalPages = 1,
+  totalData,
+  pageSize = 10,
+  onPageChange,
 }: CardDaftarPegawaiProps) => {
   const navigate = useNavigate()
+  const totalItems = totalData ?? data.length
 
   const formatRole = (role?: string) => {
     if (role === 'super_admin') return 'Super Admin'
@@ -115,6 +126,7 @@ const CardDaftarPegawai = ({
             </div>
           ) : data.length > 0 ? (
             data.map((item, index) => {
+              const rowNumber = (currentPage - 1) * pageSize + index + 1
               const namaPegawai = item.pegawai?.nama_pegawai || item.nama || '-'
               const roleLabel = formatRole(item.role)
 
@@ -126,7 +138,7 @@ const CardDaftarPegawai = ({
                   <div className='flex md:hidden w-full items-start justify-between gap-2'>
                     <div>
                       <span className='text-[11px] font-semibold text-[#64748B]'>
-                        #{index + 1} • NIK: {item.nik}
+                        #{rowNumber} • NIK: {item.nik}
                       </span>
                       <h4 className='font-inter text-[#1E293B] font-semibold text-[14px] mt-0.5'>
                         {namaPegawai}
@@ -145,7 +157,7 @@ const CardDaftarPegawai = ({
                   </div>
 
                   <span className='hidden md:inline font-inter text-[13px] text-[#64748B]'>
-                    {index + 1}
+                    {rowNumber}
                   </span>
                   <span className='hidden md:inline font-inter text-[#1E293B] font-semibold text-[13px]'>
                     {namaPegawai}
@@ -174,6 +186,40 @@ const CardDaftarPegawai = ({
             </div>
           )}
         </div>
+
+        {!isLoading && totalItems > 0 && (
+          <div className='mx-4 md:mx-5 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#F1F5F9]'>
+            <span className='text-[13px] font-inter text-[#64748B]'>
+              Menampilkan <strong className='text-[#0F172A]'>{data.length}</strong> dari <strong className='text-[#0F172A]'>{totalItems}</strong> data
+            </span>
+
+            <div className='flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end'>
+              <Button
+                type='button'
+                namaBtn='Sebelumnya'
+                onClick={() => onPageChange?.(Math.max(currentPage - 1, 1))}
+                disabled={currentPage <= 1}
+                bg='bg-white'
+                textColor='text-[#475569]'
+                classname='!w-auto px-3 md:px-4 !h-8 !py-0 text-[12px] border border-[#E2E8F0] disabled:opacity-50'
+              />
+              <div className='flex items-center justify-center px-2 md:px-3'>
+                <span className='text-[13px] font-medium text-[#0F172A]'>
+                  {currentPage} / {totalPages}
+                </span>
+              </div>
+              <Button
+                type='button'
+                namaBtn='Selanjutnya'
+                onClick={() => onPageChange?.(Math.min(currentPage + 1, totalPages))}
+                disabled={currentPage >= totalPages}
+                bg='bg-white'
+                textColor='text-[#475569]'
+                classname='!w-auto px-3 md:px-4 !h-8 !py-0 text-[12px] border border-[#E2E8F0] disabled:opacity-50'
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
