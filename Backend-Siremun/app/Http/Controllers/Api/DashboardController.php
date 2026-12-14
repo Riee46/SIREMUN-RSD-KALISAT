@@ -41,6 +41,9 @@ class DashboardController extends Controller
      */
     public function listPeriode()
     {
+        // Pastikan periode bulan & tahun berjalan (Asia/Jakarta) otomatis tersedia dan aktif
+        PeriodeRemunerasi::getOrCreateCurrentPeriode();
+
         $columns = ['id_periode', 'nama_periode', 'tanggal_mulai', 'tanggal_selesai'];
         if (Schema::hasColumn('periode_remunerasi', 'status')) {
             $columns[] = 'status';
@@ -60,25 +63,18 @@ class DashboardController extends Controller
     /**
      * Tentukan periode target secara identik untuk seluruh endpoint:
      * - Gunakan id_periode dari request jika dikirim.
+     * - Gunakan firstOrCreate periode bulan & tahun berjalan (Asia/Jakarta) sebagai default aktif.
      * - Jika $idPegawai disertakan (Tenaga Medis), utamakan periode aktif/terbaru yang sudah memiliki baris di `perhitungan_remunerasi`
      *   agar Dashboard, Rincian Remunerasi, dan Detail Tindakan selalu membaca periode & status yang 100% sama.
      */
     private function resolveTargetPeriode(Request $request, ?string $idPegawai = null): ?PeriodeRemunerasi
     {
         $idPeriode = $request->query('id_periode') ?? $request->input('id_periode');
-        if (!empty($idPeriode)) {
+        if (!empty($idPeriode) && (string) $idPeriode !== '0') {
             return PeriodeRemunerasi::find($idPeriode);
         }
 
-        $defaultPeriode = null;
-        if (Schema::hasColumn('periode_remunerasi', 'status')) {
-            $defaultPeriode = PeriodeRemunerasi::where('status', 'aktif')
-                ->orderBy('id_periode', 'desc')
-                ->first();
-        }
-        if (!$defaultPeriode) {
-            $defaultPeriode = PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
-        }
+        $defaultPeriode = PeriodeRemunerasi::getOrCreateCurrentPeriode();
 
         if ($idPegawai && $defaultPeriode) {
             $hasRemunOnDefault = PerhitunganRemunerasi::where('id_pegawai', $idPegawai)

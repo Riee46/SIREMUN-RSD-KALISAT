@@ -15,24 +15,12 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class RemunerasiImportController extends Controller
 {
     /**
-     * Helper resolusi periode aktif / terbaru secara konsisten untuk upload, preview, dan simpan perhitungan
+     * Helper resolusi periode aktif bulan & tahun berjalan (firstOrCreate Asia/Jakarta, misal "Desember 2026")
+     * secara konsisten untuk upload Excel, preview, dan simpan perhitungan
      */
     private function resolvePeriodeImport(?string $idPeriodeInput = null): ?PeriodeRemunerasi
     {
-        if ($idPeriodeInput !== null && $idPeriodeInput !== '' && (string) $idPeriodeInput !== '0') {
-            return PeriodeRemunerasi::find($idPeriodeInput);
-        }
-
-        if (Schema::hasColumn('periode_remunerasi', 'status')) {
-            $aktif = PeriodeRemunerasi::where('status', 'aktif')
-                ->orderBy('id_periode', 'desc')
-                ->first();
-            if ($aktif) {
-                return $aktif;
-            }
-        }
-
-        return PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
+        return PeriodeRemunerasi::resolveTargetOrCurrent($idPeriodeInput);
     }
 
     /**
@@ -636,10 +624,8 @@ class RemunerasiImportController extends Controller
      */
     public function mulaiRemunerasiBaru(Request $request)
     {
-        $idPeriode = $request->input('id_periode');
-        $periodeAktif = $idPeriode
-            ? PeriodeRemunerasi::find($idPeriode)
-            : PeriodeRemunerasi::latest('id_periode')->first();
+        $idPeriode = $request->input('id_periode') ?? $request->query('id_periode');
+        $periodeAktif = PeriodeRemunerasi::resolveTargetOrCurrent($idPeriode !== null ? (string) $idPeriode : null);
 
         if (!$periodeAktif) {
             return response()->json([
@@ -679,8 +665,8 @@ class RemunerasiImportController extends Controller
             }
 
             $baseDate = $periodeAktif->tanggal_mulai
-                ? \Carbon\Carbon::parse($periodeAktif->tanggal_mulai)->addMonthNoOverflow()->startOfMonth()
-                : now()->startOfMonth();
+                ? \Carbon\Carbon::parse($periodeAktif->tanggal_mulai, 'Asia/Jakarta')->addMonthNoOverflow()->startOfMonth()
+                : \Carbon\Carbon::now('Asia/Jakarta')->startOfMonth();
 
             $namaBulan = [
                 1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',

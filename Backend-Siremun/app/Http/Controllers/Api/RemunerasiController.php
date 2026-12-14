@@ -30,9 +30,7 @@ class RemunerasiController extends Controller
     public function index(Request $request)
     {
         $idPeriode = $request->query('id_periode');
-        $periodeAktif = $idPeriode 
-            ? PeriodeRemunerasi::find($idPeriode) 
-            : PeriodeRemunerasi::latest('id_periode')->first();
+        $periodeAktif = PeriodeRemunerasi::resolveTargetOrCurrent($idPeriode !== null ? (string) $idPeriode : null);
 
         if (!$periodeAktif) {
             return response()->json([
@@ -117,15 +115,7 @@ class RemunerasiController extends Controller
     public function statusVerifikasi(Request $request)
     {
         $idPeriode = $request->query('id_periode');
-        if ($idPeriode) {
-            $periodeAktif = PeriodeRemunerasi::find($idPeriode);
-        } elseif (Schema::hasColumn('periode_remunerasi', 'status')) {
-            $periodeAktif = PeriodeRemunerasi::where('status', 'aktif')
-                ->orderByDesc('id_periode')
-                ->first() ?? PeriodeRemunerasi::latest('id_periode')->first();
-        } else {
-            $periodeAktif = PeriodeRemunerasi::latest('id_periode')->first();
-        }
+        $periodeAktif = PeriodeRemunerasi::resolveTargetOrCurrent($idPeriode !== null ? (string) $idPeriode : null);
 
         if (!$periodeAktif) {
             return response()->json([
@@ -735,9 +725,7 @@ class RemunerasiController extends Controller
     public function show(Request $request, $id_pegawai)
     {
         $idPeriode = $request->query('id_periode');
-        $periodeAktif = $idPeriode 
-            ? PeriodeRemunerasi::find($idPeriode) 
-            : PeriodeRemunerasi::latest('id_periode')->first();
+        $periodeAktif = PeriodeRemunerasi::resolveTargetOrCurrent($idPeriode !== null ? (string) $idPeriode : null);
 
         $pegawai = Pegawai::where('id_pegawai', $id_pegawai)
             ->orWhere('nip', $id_pegawai)
@@ -1131,9 +1119,7 @@ class RemunerasiController extends Controller
         }
 
         $idPeriodeReq = $request->input('id_periode') ?? $request->query('id_periode');
-        $periodeAktif = $idPeriodeReq
-            ? PeriodeRemunerasi::find($idPeriodeReq)
-            : PeriodeRemunerasi::orderBy('id_periode', 'desc')->first();
+        $periodeAktif = PeriodeRemunerasi::resolveTargetOrCurrent($idPeriodeReq !== null ? (string) $idPeriodeReq : null);
 
         if (!$periodeAktif) {
             return response()->json([
@@ -1592,9 +1578,7 @@ class RemunerasiController extends Controller
     public function ajukanVerifikasi(Request $request, $id_pegawai = null)
     {
         $idPeriode = $request->input('id_periode') ?? $request->query('id_periode');
-        $periodeAktif = $idPeriode
-            ? PeriodeRemunerasi::find($idPeriode)
-            : PeriodeRemunerasi::latest('id_periode')->first();
+        $periodeAktif = PeriodeRemunerasi::resolveTargetOrCurrent($idPeriode !== null ? (string) $idPeriode : null);
 
         if (!$periodeAktif) {
             return response()->json([
@@ -1674,9 +1658,7 @@ class RemunerasiController extends Controller
     public function kirimSemuaVerifikasi(Request $request)
     {
         $idPeriode = $request->input('id_periode') ?? $request->query('id_periode');
-        $periodeAktif = $idPeriode
-            ? PeriodeRemunerasi::find($idPeriode)
-            : PeriodeRemunerasi::latest('id_periode')->first();
+        $periodeAktif = PeriodeRemunerasi::resolveTargetOrCurrent($idPeriode !== null ? (string) $idPeriode : null);
 
         if (!$periodeAktif) {
             return response()->json([

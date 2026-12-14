@@ -5,17 +5,57 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PerhitunganRemunerasi;
 use App\Models\PeriodeRemunerasi;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class PeriodeController extends Controller
 {
     /**
+     * GET /api/periode/aktif (Helper endpoint opsional untuk mengambil / menginisialisasi periode bulan berjalan)
+     */
+    public function aktif()
+    {
+        $periode = PeriodeRemunerasi::getOrCreateCurrentPeriode();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Periode remunerasi aktif berhasil dimuat.',
+            'data' => $periode,
+        ], 200);
+    }
+
+    /**
      * POST /api/periode
-     * Membuat periode remunerasi baru (Khusus Super Admin)
+     * Membuat periode remunerasi baru (Khusus Super Admin).
+     * Jika parameter tidak dikirim, otomatis firstOrCreate periode bulan & tahun berjalan (Asia/Jakarta).
      */
     public function store(Request $request)
     {
+        if (!$request->filled('nama_periode') && !$request->filled('tanggal_mulai') && !$request->filled('tanggal_selesai')) {
+            $periode = PeriodeRemunerasi::getOrCreateCurrentPeriode();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Periode remunerasi bulan berjalan berhasil disiapkan.',
+                'data' => $periode,
+            ], 200);
+        }
+
+        $now = Carbon::now('Asia/Jakarta');
+        $defaultNama = (PeriodeRemunerasi::BULAN_INDO[(int) $now->month] ?? $now->format('F')) . ' ' . $now->year;
+
+        if (!$request->filled('nama_periode')) {
+            $request->merge(['nama_periode' => $defaultNama]);
+        }
+        if (!$request->filled('tanggal_mulai')) {
+            $request->merge(['tanggal_mulai' => $now->copy()->startOfMonth()->toDateString()]);
+        }
+        if (!$request->filled('tanggal_selesai')) {
+            $request->merge(['tanggal_selesai' => $now->copy()->endOfMonth()->toDateString()]);
+        }
+
         $validator = Validator::make($request->all(), [
             'nama_periode' => 'required|string|max:50',
             'tanggal_mulai' => 'required|date',
@@ -36,12 +76,39 @@ class PeriodeController extends Controller
             ], 422);
         }
 
-        $periode = PeriodeRemunerasi::create([
-            'nama_periode' => $request->nama_periode,
+        $hasStatus = Schema::hasColumn('periode_remunerasi', 'status');
+        $statusTarget = $request->input('status', 'aktif');
+
+        $payload = [
             'tanggal_mulai' => $request->tanggal_mulai,
             'tanggal_selesai' => $request->tanggal_selesai,
-            'status' => $request->input('status', 'aktif'),
-        ]);
+        ];
+        if ($hasStatus) {
+            $payload['status'] = $statusTarget;
+        }
+        if (Schema::hasColumn('periode_remunerasi', 'bulan')) {
+            $payload['bulan'] = (int) Carbon::parse($request->tanggal_mulai)->month;
+        }
+        if (Schema::hasColumn('periode_remunerasi', 'tahun')) {
+            $payload['tahun'] = (int) Carbon::parse($request->tanggal_mulai)->year;
+        }
+
+        $periode = PeriodeRemunerasi::firstOrCreate(
+            ['nama_periode' => $request->nama_periode],
+            $payload
+        );
+
+        if ($hasStatus && $statusTarget === 'aktif') {
+            if ($periode->status !== 'aktif') {
+                $periode->status = 'aktif';
+                $periode->save();
+            }
+
+            PeriodeRemunerasi::where('id_periode', '!=', $periode->id_periode)
+                ->whereDate('tanggal_mulai', '<', $periode->tanggal_mulai)
+                ->where('status', '!=', 'selesai')
+                ->update(['status' => 'selesai']);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -91,11 +158,18 @@ class PeriodeController extends Controller
         if ($request->filled('tanggal_selesai')) {
             $periode->tanggal_selesai = $request->tanggal_selesai;
         }
-        if ($request->filled('status')) {
+        if ($request->filled('status') && Schema::hasColumn('periode_remunerasi', 'status')) {
             $periode->status = $request->status;
         }
 
         $periode->save();
+
+        if (Schema::hasColumn('periode_remunerasi', 'status') && $periode->status === 'aktif' && !empty($periode->tanggal_mulai)) {
+            PeriodeRemunerasi::where('id_periode', '!=', $periode->id_periode)
+                ->whereDate('tanggal_mulai', '<', $periode->tanggal_mulai)
+                ->where('status', '!=', 'selesai')
+                ->update(['status' => 'selesai']);
+        }
 
         return response()->json([
             'status' => 'success',
