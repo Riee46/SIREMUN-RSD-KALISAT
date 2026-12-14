@@ -133,9 +133,16 @@ export interface TolakVerifikasiPayload {
   catatan_revisi: string;
 }
 
-const optionalPasienCount = (val: any): number | null => {
+const optionalInt = (val: any): number | null => {
+  if (val === undefined || val === null || val === "") return null;
   const parsed = Number(val);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : null;
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : null;
+};
+
+const optionalFloat = (val: any): number | null => {
+  if (val === undefined || val === null || val === "") return null;
+  const parsed = Number(val);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 };
 
 export const buildSimpanPerhitunganItem = (
@@ -143,11 +150,11 @@ export const buildSimpanPerhitunganItem = (
   currentForm: Record<string, any> = {}
 ) => ({
   id_pegawai: idPegawai,
-  tarif_rj_bpjs: Number(currentForm.rjBpjsManual) || 0,
-  tarif_rj_umum: Number(currentForm.rjUmumManual) || 0,
-  tarif_ri_bpjs: Number(currentForm.riBpjsManual) || 0,
-  tarif_ri_umum: Number(currentForm.riUmumManual) || 0,
-  nominal_raber: Number(currentForm.raberManual) || 0,
+  tarif_rj_bpjs: optionalFloat(currentForm.rjBpjsManual),
+  tarif_rj_umum: optionalFloat(currentForm.rjUmumManual),
+  tarif_ri_bpjs: optionalFloat(currentForm.riBpjsManual),
+  tarif_ri_umum: optionalFloat(currentForm.riUmumManual),
+  nominal_raber: optionalFloat(currentForm.raberManual),
   tarif_ok: Number(currentForm.operasi) || 0,
   tarif_ok_operator: Number(currentForm.anestesi) || 0,
   igd_shift: Number(currentForm.shiftIgd) || 0,
@@ -161,13 +168,13 @@ export const buildSimpanPerhitunganItem = (
   pengurangan_jasa: Number(currentForm.penguranganJasa) || 0,
   nominal_penyesuaian: Number(currentForm.penyesuaianNominal) || 0,
   alasan_penyesuaian: currentForm.penyesuaianAlasan || "",
-  jumlah_pasien_rj_bpjs: optionalPasienCount(currentForm.jumlahPasienRjBpjs),
-  jumlah_pasien_rj_umum: optionalPasienCount(currentForm.jumlahPasienRjUmum),
-  jumlah_pasien_ri_bpjs: optionalPasienCount(currentForm.jumlahPasienRiBpjs),
-  jumlah_pasien_ri_umum: optionalPasienCount(currentForm.jumlahPasienRiUmum),
-  jumlah_pasien_raber: optionalPasienCount(currentForm.jumlahPasienRaber),
-  jumlah_pasien_operasi: optionalPasienCount(currentForm.jumlahPasienOperasi),
-  jumlah_pasien_anestesi: optionalPasienCount(currentForm.jumlahPasienAnestesi),
+  jumlah_pasien_rj_bpjs: optionalInt(currentForm.jumlahPasienRjBpjs),
+  jumlah_pasien_rj_umum: optionalInt(currentForm.jumlahPasienRjUmum),
+  jumlah_pasien_ri_bpjs: optionalInt(currentForm.jumlahPasienRiBpjs),
+  jumlah_pasien_ri_umum: optionalInt(currentForm.jumlahPasienRiUmum),
+  jumlah_pasien_raber: optionalInt(currentForm.jumlahPasienRaber),
+  jumlah_pasien_operasi: optionalInt(currentForm.jumlahPasienOperasi),
+  jumlah_pasien_anestesi: optionalInt(currentForm.jumlahPasienAnestesi),
 });
 
 export const remunerasiService = {
