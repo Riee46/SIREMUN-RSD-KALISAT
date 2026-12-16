@@ -498,8 +498,11 @@ const Remunerasi = () => {
     setErrorMsg('')
   }
 
-  const handleImportSuccess = (files: File[]) => {
+  const handleImportSuccess = async (files: File[]) => {
     setImportedFiles(files)
+    setFormManual({})
+    setErrorMsg('')
+    await fetchPreviewData(idPeriode || undefined)
     changeStep(2)
   }
 
@@ -525,7 +528,15 @@ const Remunerasi = () => {
         String(item.status_verifikasi || '').toLowerCase() === 'terverifikasi'
     )
 
-  const isUploadLocked = sumberFiles.length > 0 || importedFiles.length > 0
+  const isUploadLocked = false
+
+  const handleStepClick =
+    user?.role === 'super_admin'
+      ? (targetStep: number) => {
+          setErrorMsg('')
+          changeStep(targetStep)
+        }
+      : undefined
 
   const handleRemunerasiBaru = async () => {
     if (!isAllVerified) return
@@ -740,7 +751,11 @@ const Remunerasi = () => {
 
         {step === 1 && (
           <div className='mt-5'>
-            <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
+            <RemunerasiStep
+              currentStep={currentStep}
+              steps={stepsArray}
+              onStepClick={handleStepClick}
+            />
             <UploadExcel
               onImportSuccess={handleImportSuccess}
               idPeriode={idPeriode}
@@ -755,7 +770,11 @@ const Remunerasi = () => {
 
         {step === 2 && (
           <div className='mt-5'>
-            <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
+            <RemunerasiStep
+              currentStep={currentStep}
+              steps={stepsArray}
+              onStepClick={handleStepClick}
+            />
             <div>
               <SumberImportCard
                 files={sumberFiles.length > 0 ? sumberFiles : importedFiles}
@@ -789,7 +808,11 @@ const Remunerasi = () => {
 
         {step === 3 && (
           <div className='mt-5'>
-            <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
+            <RemunerasiStep
+              currentStep={currentStep}
+              steps={stepsArray}
+              onStepClick={handleStepClick}
+            />
             <CardInputManual
               form={formManual}
               handleChange={handleFormChange}
@@ -802,7 +825,11 @@ const Remunerasi = () => {
 
         {step === 4 && (
           <div className='mt-5'>
-            <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
+            <RemunerasiStep
+              currentStep={currentStep}
+              steps={stepsArray}
+              onStepClick={handleStepClick}
+            />
             {errorMsg && (
               <div className='mb-5 flex items-center gap-3 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-4 py-3 rounded-lg mt-5'>
                 <Icon icon={'mdi:alert-circle-outline'} className='text-xl shrink-0' />
@@ -822,7 +849,11 @@ const Remunerasi = () => {
 
         {step === 5 && (
           <div className='mt-5'>
-            <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
+            <RemunerasiStep
+              currentStep={currentStep}
+              steps={stepsArray}
+              onStepClick={handleStepClick}
+            />
             {errorMsg && (
               <div className='mb-5 flex items-center gap-3 bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] px-4 py-3 rounded-lg mt-5'>
                 <Icon icon={'mdi:alert-circle-outline'} className='text-xl shrink-0' />
@@ -867,7 +898,11 @@ const Remunerasi = () => {
 
         {step === 7 && (
           <div className='mt-5'>
-            <RemunerasiStep currentStep={currentStep} steps={stepsArray} />
+            <RemunerasiStep
+              currentStep={currentStep}
+              steps={stepsArray}
+              onStepClick={handleStepClick}
+            />
             <CardResetRemun
               dataDokter={selectedDokterData ? [selectedDokterData] : []}
               selectedDokterId={selectedDokterId || 0}

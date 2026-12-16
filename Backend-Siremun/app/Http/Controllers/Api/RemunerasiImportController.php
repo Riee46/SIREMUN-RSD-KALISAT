@@ -53,15 +53,22 @@ class RemunerasiImportController extends Controller
         }
 
         $idPeriode = $periodeTarget->id_periode;
-        $sudahUploadPeriode = DB::table('import_remunerasi_logs')
+        $sudahAdaImport = DB::table('import_remunerasi_logs')
             ->where('id_periode', $idPeriode)
             ->exists();
 
-        if ($sudahUploadPeriode) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'File Excel untuk periode ini sudah diunggah. Upload ulang baru dapat dilakukan setelah seluruh pegawai terverifikasi dan Anda menekan tombol Remunerasi Baru.',
-            ], 422);
+        if ($sudahAdaImport) {
+            $totalPerhitunganPeriode = PerhitunganRemunerasi::where('id_periode', $idPeriode)->count();
+            $masihAdaBelumVerifikasi = PerhitunganRemunerasi::where('id_periode', $idPeriode)
+                ->whereNotIn('status_perhitungan', ['terverifikasi', 'final'])
+                ->exists();
+
+            if ($totalPerhitunganPeriode > 0 && !$masihAdaBelumVerifikasi) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Seluruh data remunerasi pada periode ini sudah selesai diverifikasi. Silakan mulai periode Remunerasi Baru terlebih dahulu.',
+                ], 422);
+            }
         }
 
         // Kumpulkan file dari field 'files', 'file' (digunakan RemunerasiService.ts), 'excel_file', atau 'excel'
@@ -140,6 +147,10 @@ class RemunerasiImportController extends Controller
 
         DB::beginTransaction();
         try {
+            // Hapus/timpa data import sebelumnya pada periode ini apabila dilakukan upload ulang
+            DB::table('import_remunerasi_details')->where('id_periode', $idPeriode)->delete();
+            DB::table('import_remunerasi_logs')->where('id_periode', $idPeriode)->delete();
+
             $uploadedSummary = [];
 
             foreach ($files as $file) {
@@ -154,7 +165,7 @@ class RemunerasiImportController extends Controller
                     'kategori_sheet' => implode(', ', $sheetNames),
                     'jumlah_baris' => 0,
                     'status' => 'draft',
-                    'uploaded_by' => $request->user()->nama ?? $request->user()->email ?? 'Super Admin',
+                    'uploaded_by' => $request->user()?->nama ?? $request->user()?->email ?? 'Super Admin',
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -254,7 +265,7 @@ class RemunerasiImportController extends Controller
                 'data' => $uploadedSummary
             ], 200);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             return response()->json([
                 'status' => 'error',
@@ -615,7 +626,7 @@ class RemunerasiImportController extends Controller
                 'data' => $hasilSimpan
             ], 200);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             return response()->json([
                 'status' => 'error',

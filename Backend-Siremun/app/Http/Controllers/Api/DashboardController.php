@@ -14,26 +14,28 @@ use Illuminate\Support\Facades\Schema;
 class DashboardController extends Controller
 {
     /**
-     * Definisi urutan kategori tindakan standar Tenaga Medis beserta pemetaan ke 3 grup layanan utama PM:
-     * 1. Rawat Jalan (BPJS, Umum)
-     * 2. Rawat Inap (BPJS, Umum/Raber, Operasi, Anestesi)
-     * 3. Pelayanan Khusus (Lab/Patologi Klinik, Radiologi X-Ray & USG, Echo/Ekokardiografi, IGD)
+     * Definisi urutan kategori tindakan standar Tenaga Medis beserta pemetaan ke 5 grup layanan utama:
+     * 1. Rawat Jalan (RJ Umum + RJ BPJS)
+     * 2. Rawat Inap (RI Umum + RI BPJS)
+     * 3. Operasi (Operasi OK + Operasi Mata)
+     * 4. Anestesi (Anestesi + ERACS)
+     * 5. Pelayanan Khusus (Raber + Lab/Patologi Klinik + Radiologi X-Ray & USG + Echo/Ekokardiografi)
      */
     private const KATEGORI_TINDAKAN_MAP = [
         'RJ Umum' => 'Rawat Jalan',
         'RJ BPJS' => 'Rawat Jalan',
         'RI Umum' => 'Rawat Inap',
         'RI BPJS' => 'Rawat Inap',
-        'Raber' => 'Rawat Inap',
+        'Raber' => 'Pelayanan Khusus',
         'IGD' => 'Pelayanan Khusus',
-        'Anestesi' => 'Rawat Inap',
-        'ERACS' => 'Rawat Inap',
+        'Anestesi' => 'Anestesi',
+        'ERACS' => 'Anestesi',
         'Radiologi X-Ray' => 'Pelayanan Khusus',
         'Radiologi USG' => 'Pelayanan Khusus',
         'Patologi Klinik' => 'Pelayanan Khusus',
         'Ekokardiografi' => 'Pelayanan Khusus',
-        'Operasi Mata' => 'Rawat Inap',
-        'Operasi' => 'Rawat Inap',
+        'Operasi Mata' => 'Operasi',
+        'Operasi' => 'Operasi',
     ];
 
     /**
@@ -940,13 +942,15 @@ class DashboardController extends Controller
     }
 
     /**
-     * Engine Agregasi 3 Kategori Pelayanan Rumah Sakit Sesuai Spesifikasi PM:
-     * 1. Rawat Jalan: BPJS (jumlah_pasien_rj_bpjs), Umum (jumlah_pasien_rj_umum)
-     * 2. Rawat Inap: BPJS (jumlah_pasien_ri_bpjs), Umum (jumlah_pasien_ri_umum + raber), Operasi (jumlah_pasien_operasi), Anestesi (jumlah_pasien_anestesi)
-     * 3. Pelayanan Khusus: Lab (jasa_patologi_klinik), Radiologi (jasa_radiologi_xray + jasa_radiologi_usg), Echo (jasa_ekokardiografi)
+     * Engine Agregasi Tepat 5 Kategori Pelayanan Rumah Sakit (Super Admin & Ketua Remunerasi):
+     * 1. Rawat Jalan (Rawat Jalan Umum + Rawat Jalan BPJS)
+     * 2. Rawat Inap (Rawat Inap Umum + Rawat Inap BPJS)
+     * 3. Operasi
+     * 4. Anestesi
+     * 5. Pelayanan Khusus (Raber + Lab + Rad [X-Ray + USG] + Echo)
      * Dilengkapi fallback otomatis dari import_remunerasi_details dan tabel pelayanan untuk data periode lama.
      */
-    private function aggregateStatistikPelayanan3Kategori(int $idPeriode): array
+    private function aggregateStatistikPelayanan5Kategori(int $idPeriode): array
     {
         $subCounts = [
             'rj_bpjs' => 0,
@@ -955,6 +959,7 @@ class DashboardController extends Controller
             'ri_umum' => 0,
             'operasi' => 0,
             'anestesi' => 0,
+            'raber' => 0,
             'lab' => 0,
             'radiologi' => 0,
             'echo' => 0,
@@ -1007,14 +1012,19 @@ class DashboardController extends Controller
             if ($riUmum <= 0 && $docExcel->has('ri_umum')) {
                 $riUmum = (int) ($docExcel->get('ri_umum')->total_pasien ?? 0);
             }
+
+            // Raber masuk ke kategori "Pelayanan Khusus"
             $raberCount = (int) ($remun->jumlah_pasien_raber ?? 0);
             if ($raberCount <= 0) {
                 $raberCount = (int) ($docExcel->get('raber')->total_pasien ?? 0)
                     + (int) ($docExcel->get('raber_icu')->total_pasien ?? 0);
             }
-            $riUmumTotal = $riUmum + $raberCount;
-            if ($riUmumTotal <= 0 && $riBpjs <= 0 && (float) ($remun->jasa_ranap ?? 0) > 0 && $docPelayanan->isEmpty()) {
-                $riUmumTotal = $this->hitungJumlahDariTarif((float) $remun->jasa_ranap, 140000);
+
+            $raberJasaExcel = (float) ($docExcel->get('raber')->total_jasa ?? 0)
+                + (float) ($docExcel->get('raber_icu')->total_jasa ?? 0);
+            $sisaJasaRanapNonRaber = max(0.0, (float) ($remun->jasa_ranap ?? 0) - $raberJasaExcel);
+            if ($riUmum <= 0 && $riBpjs <= 0 && $sisaJasaRanapNonRaber > 0 && $docPelayanan->isEmpty()) {
+                $riUmum = $this->hitungJumlahDariTarif($sisaJasaRanapNonRaber, 140000);
             }
 
             $operasi = (int) ($remun->jumlah_pasien_operasi ?? 0);
@@ -1045,7 +1055,7 @@ class DashboardController extends Controller
                 $lab = $this->hitungJumlahDariTarif((float) $remun->jasa_penunjang, 50000);
             }
 
-            $docSum = $rjBpjs + $rjUmum + $riBpjs + $riUmumTotal + $operasiTotal + $anestesi + $lab + $radiologi + $echo;
+            $docSum = $rjBpjs + $rjUmum + $riBpjs + $riUmum + $operasiTotal + $anestesi + $raberCount + $lab + $radiologi + $echo;
 
             // Jika dokter ini masih memakai data lama di tabel `pelayanan`, ambil kekurangannya dari `pelayanan` tanpa double-counting
             if ($docPelayanan->isNotEmpty()) {
@@ -1067,8 +1077,12 @@ class DashboardController extends Controller
                         $subCounts['ri_bpjs'] += $jmlP;
                         $perPegawaiCounts[$docId] = ($perPegawaiCounts[$docId] ?? 0) + $jmlP;
                         $docSum += $jmlP;
-                    } elseif (in_array($katMapped, ['RI Umum', 'Raber'], true) && $riUmumTotal === 0) {
+                    } elseif ($katMapped === 'RI Umum' && $riUmum === 0) {
                         $subCounts['ri_umum'] += $jmlP;
+                        $perPegawaiCounts[$docId] = ($perPegawaiCounts[$docId] ?? 0) + $jmlP;
+                        $docSum += $jmlP;
+                    } elseif ($katMapped === 'Raber' && $raberCount === 0) {
+                        $subCounts['raber'] += $jmlP;
                         $perPegawaiCounts[$docId] = ($perPegawaiCounts[$docId] ?? 0) + $jmlP;
                         $docSum += $jmlP;
                     } elseif (in_array($katMapped, ['Operasi', 'Operasi Mata'], true) && $operasiTotal === 0) {
@@ -1103,14 +1117,15 @@ class DashboardController extends Controller
             $subCounts['rj_bpjs'] += $rjBpjs;
             $subCounts['rj_umum'] += $rjUmum;
             $subCounts['ri_bpjs'] += $riBpjs;
-            $subCounts['ri_umum'] += $riUmumTotal;
+            $subCounts['ri_umum'] += $riUmum;
             $subCounts['operasi'] += $operasiTotal;
             $subCounts['anestesi'] += $anestesi;
+            $subCounts['raber'] += $raberCount;
             $subCounts['lab'] += $lab;
             $subCounts['radiologi'] += $radiologi;
             $subCounts['echo'] += $echo;
 
-            $addedDirect = $rjBpjs + $rjUmum + $riBpjs + $riUmumTotal + $operasiTotal + $anestesi + $lab + $radiologi + $echo;
+            $addedDirect = $rjBpjs + $rjUmum + $riBpjs + $riUmum + $operasiTotal + $anestesi + $raberCount + $lab + $radiologi + $echo;
             if ($docId !== '') {
                 $perPegawaiCounts[$docId] = ($perPegawaiCounts[$docId] ?? 0) + $addedDirect;
                 $handledDoctors[$docId] = true;
@@ -1131,7 +1146,8 @@ class DashboardController extends Controller
                 if ($r->kategori === 'rj_bpjs') $subCounts['rj_bpjs'] += $jmlE;
                 elseif ($r->kategori === 'rj_umum') $subCounts['rj_umum'] += $jmlE;
                 elseif ($r->kategori === 'ri_bpjs') $subCounts['ri_bpjs'] += $jmlE;
-                elseif (in_array($r->kategori, ['ri_umum', 'raber', 'raber_icu'], true)) $subCounts['ri_umum'] += $jmlE;
+                elseif ($r->kategori === 'ri_umum') $subCounts['ri_umum'] += $jmlE;
+                elseif (in_array($r->kategori, ['raber', 'raber_icu'], true)) $subCounts['raber'] += $jmlE;
                 elseif ($r->kategori === 'ok') $subCounts['operasi'] += $jmlE;
 
                 if ($docKey !== '') {
@@ -1158,7 +1174,8 @@ class DashboardController extends Controller
                 if ($katMapped === 'RJ BPJS') $subCounts['rj_bpjs'] += $jmlP;
                 elseif ($katMapped === 'RJ Umum') $subCounts['rj_umum'] += $jmlP;
                 elseif ($katMapped === 'RI BPJS') $subCounts['ri_bpjs'] += $jmlP;
-                elseif (in_array($katMapped, ['RI Umum', 'Raber'], true)) $subCounts['ri_umum'] += $jmlP;
+                elseif ($katMapped === 'RI Umum') $subCounts['ri_umum'] += $jmlP;
+                elseif ($katMapped === 'Raber') $subCounts['raber'] += $jmlP;
                 elseif (in_array($katMapped, ['Operasi', 'Operasi Mata'], true)) $subCounts['operasi'] += $jmlP;
                 elseif (in_array($katMapped, ['Anestesi', 'ERACS'], true)) $subCounts['anestesi'] += $jmlP;
                 elseif ($katMapped === 'Patologi Klinik') $subCounts['lab'] += $jmlP;
@@ -1172,88 +1189,129 @@ class DashboardController extends Controller
             }
         }
 
-        $totalRawatJalan = $subCounts['rj_bpjs'] + $subCounts['rj_umum'];
-        $totalRawatInap = $subCounts['ri_bpjs'] + $subCounts['ri_umum'] + $subCounts['operasi'] + $subCounts['anestesi'];
-        $totalPelayananKhusus = $subCounts['lab'] + $subCounts['radiologi'] + $subCounts['echo'];
-        $totalPelayanan = $totalRawatJalan + $totalRawatInap + $totalPelayananKhusus;
+        // Tepat 5 Kategori Pelayanan sesuai spesifikasi:
+        // 1) Rawat Jalan = RJ Umum + RJ BPJS
+        // 2) Rawat Inap = RI Umum + RI BPJS
+        // 3) Operasi
+        // 4) Anestesi
+        // 5) Pelayanan Khusus = Raber + Lab + Rad + Echo
+        $totalRawatJalan = $subCounts['rj_umum'] + $subCounts['rj_bpjs'];
+        $totalRawatInap = $subCounts['ri_umum'] + $subCounts['ri_bpjs'];
+        $totalOperasi = $subCounts['operasi'];
+        $totalAnestesi = $subCounts['anestesi'];
+        $totalPelayananKhusus = $subCounts['raber'] + $subCounts['lab'] + $subCounts['radiologi'] + $subCounts['echo'];
+        $totalPelayanan = $totalRawatJalan + $totalRawatInap + $totalOperasi + $totalAnestesi + $totalPelayananKhusus;
 
         $kategoriPelayanan = [
             'rawat_jalan' => [
                 'kategori' => 'Rawat Jalan',
                 'total' => $totalRawatJalan,
-                'bpjs' => $subCounts['rj_bpjs'],
                 'umum' => $subCounts['rj_umum'],
+                'bpjs' => $subCounts['rj_bpjs'],
             ],
             'rawat_inap' => [
                 'kategori' => 'Rawat Inap',
                 'total' => $totalRawatInap,
-                'bpjs' => $subCounts['ri_bpjs'],
                 'umum' => $subCounts['ri_umum'],
-                'operasi' => $subCounts['operasi'],
-                'anestesi' => $subCounts['anestesi'],
+                'bpjs' => $subCounts['ri_bpjs'],
+            ],
+            'operasi' => [
+                'kategori' => 'Operasi',
+                'total' => $totalOperasi,
+            ],
+            'anestesi' => [
+                'kategori' => 'Anestesi',
+                'total' => $totalAnestesi,
             ],
             'pelayanan_khusus' => [
                 'kategori' => 'Pelayanan Khusus',
                 'total' => $totalPelayananKhusus,
+                'raber' => $subCounts['raber'],
                 'lab' => $subCounts['lab'],
                 'radiologi' => $subCounts['radiologi'],
                 'echo' => $subCounts['echo'],
             ],
         ];
 
-        $distribusiKategori = [
+        $distribusiKategori = collect([
             [
                 'kategori' => 'Rawat Jalan',
+                'jenis_tindakan' => 'Rawat Jalan',
                 'jumlah_tindakan' => $totalRawatJalan,
+                'total_pelayanan' => $totalRawatJalan,
                 'rincian' => [
-                    'bpjs' => $subCounts['rj_bpjs'],
                     'umum' => $subCounts['rj_umum'],
+                    'bpjs' => $subCounts['rj_bpjs'],
                 ],
             ],
             [
                 'kategori' => 'Rawat Inap',
+                'jenis_tindakan' => 'Rawat Inap',
                 'jumlah_tindakan' => $totalRawatInap,
+                'total_pelayanan' => $totalRawatInap,
                 'rincian' => [
-                    'bpjs' => $subCounts['ri_bpjs'],
                     'umum' => $subCounts['ri_umum'],
-                    'operasi' => $subCounts['operasi'],
-                    'anestesi' => $subCounts['anestesi'],
+                    'bpjs' => $subCounts['ri_bpjs'],
                 ],
             ],
             [
+                'kategori' => 'Operasi',
+                'jenis_tindakan' => 'Operasi',
+                'jumlah_tindakan' => $totalOperasi,
+                'total_pelayanan' => $totalOperasi,
+            ],
+            [
+                'kategori' => 'Anestesi',
+                'jenis_tindakan' => 'Anestesi',
+                'jumlah_tindakan' => $totalAnestesi,
+                'total_pelayanan' => $totalAnestesi,
+            ],
+            [
                 'kategori' => 'Pelayanan Khusus',
+                'jenis_tindakan' => 'Pelayanan Khusus',
                 'jumlah_tindakan' => $totalPelayananKhusus,
+                'total_pelayanan' => $totalPelayananKhusus,
                 'rincian' => [
+                    'raber' => $subCounts['raber'],
                     'lab' => $subCounts['lab'],
                     'radiologi' => $subCounts['radiologi'],
                     'echo' => $subCounts['echo'],
                 ],
             ],
-        ];
+        ])->sortByDesc('jumlah_tindakan')->values()->all();
 
-        $subItemsDefinition = [
-            ['jenis_tindakan' => 'Rawat Jalan BPJS', 'kategori' => 'Rawat Jalan', 'jumlah' => $subCounts['rj_bpjs']],
-            ['jenis_tindakan' => 'Rawat Jalan Umum', 'kategori' => 'Rawat Jalan', 'jumlah' => $subCounts['rj_umum']],
-            ['jenis_tindakan' => 'Rawat Inap BPJS', 'kategori' => 'Rawat Inap', 'jumlah' => $subCounts['ri_bpjs']],
-            ['jenis_tindakan' => 'Rawat Inap Umum', 'kategori' => 'Rawat Inap', 'jumlah' => $subCounts['ri_umum']],
-            ['jenis_tindakan' => 'Operasi', 'kategori' => 'Rawat Inap', 'jumlah' => $subCounts['operasi']],
-            ['jenis_tindakan' => 'Anestesi', 'kategori' => 'Rawat Inap', 'jumlah' => $subCounts['anestesi']],
-            ['jenis_tindakan' => 'Lab (Patologi Klinik)', 'kategori' => 'Pelayanan Khusus', 'jumlah' => $subCounts['lab']],
-            ['jenis_tindakan' => 'Radiologi', 'kategori' => 'Pelayanan Khusus', 'jumlah' => $subCounts['radiologi']],
-            ['jenis_tindakan' => 'Echo', 'kategori' => 'Pelayanan Khusus', 'jumlah' => $subCounts['echo']],
+        $detailStats = [
+            [
+                'jenis_tindakan' => 'Rawat Jalan',
+                'kategori' => 'Rawat Jalan',
+                'total_pelayanan' => (int) $totalRawatJalan,
+                'total_pasien' => (int) $totalRawatJalan,
+            ],
+            [
+                'jenis_tindakan' => 'Rawat Inap',
+                'kategori' => 'Rawat Inap',
+                'total_pelayanan' => (int) $totalRawatInap,
+                'total_pasien' => (int) $totalRawatInap,
+            ],
+            [
+                'jenis_tindakan' => 'Operasi',
+                'kategori' => 'Operasi',
+                'total_pelayanan' => (int) $totalOperasi,
+                'total_pasien' => (int) $totalOperasi,
+            ],
+            [
+                'jenis_tindakan' => 'Anestesi',
+                'kategori' => 'Anestesi',
+                'total_pelayanan' => (int) $totalAnestesi,
+                'total_pasien' => (int) $totalAnestesi,
+            ],
+            [
+                'jenis_tindakan' => 'Pelayanan Khusus',
+                'kategori' => 'Pelayanan Khusus',
+                'total_pelayanan' => (int) $totalPelayananKhusus,
+                'total_pasien' => (int) $totalPelayananKhusus,
+            ],
         ];
-
-        $detailStats = [];
-        foreach ($subItemsDefinition as $def) {
-            if ($def['jumlah'] > 0) {
-                $detailStats[] = [
-                    'jenis_tindakan' => $def['jenis_tindakan'],
-                    'kategori' => $def['kategori'],
-                    'total_pelayanan' => (int) $def['jumlah'],
-                    'total_pasien' => (int) $def['jumlah'],
-                ];
-            }
-        }
 
         return [
             'total_pelayanan' => $totalPelayanan,
@@ -1281,8 +1339,8 @@ class DashboardController extends Controller
 
         $idPeriode = (int) $periodeAktif->id_periode;
 
-        // 1. Agregasi 3 kategori pelayanan rumah sakit (Rawat Jalan, Rawat Inap, Pelayanan Khusus)
-        $agregasiPeriode = $this->aggregateStatistikPelayanan3Kategori($idPeriode);
+        // 1. Agregasi tepat 5 kategori pelayanan rumah sakit (Rawat Jalan, Rawat Inap, Operasi, Anestesi, Pelayanan Khusus)
+        $agregasiPeriode = $this->aggregateStatistikPelayanan5Kategori($idPeriode);
         $totalPelayanan = (int) $agregasiPeriode['total_pelayanan'];
         $totalPasien = (int) $agregasiPeriode['total_pasien'];
 
@@ -1340,14 +1398,14 @@ class DashboardController extends Controller
         $pelayananTerendahList = $detailStats->sortBy('total_pelayanan')->values();
         $distribusiKategori = $agregasiPeriode['distribusi_kategori'];
 
-        // 4. Tren Pelayanan & Remunerasi Bulanan (6 periode terakhir terurut kronologis menggunakan engine 3 kategori yang sama)
+        // 4. Tren Pelayanan & Remunerasi Bulanan (6 periode terakhir terurut kronologis menggunakan engine 5 kategori yang sama)
         $trenBulanan = PeriodeRemunerasi::orderBy('id_periode', 'desc')
             ->take(6)
             ->get()
             ->reverse()
             ->values()
             ->map(function ($p) {
-                $agg = $this->aggregateStatistikPelayanan3Kategori((int) $p->id_periode);
+                $agg = $this->aggregateStatistikPelayanan5Kategori((int) $p->id_periode);
                 $sumRemun = (float) PerhitunganRemunerasi::where('id_periode', $p->id_periode)->sum('total_diterima');
 
                 return [
@@ -1356,6 +1414,8 @@ class DashboardController extends Controller
                     'total_pelayanan' => (int) $agg['total_pelayanan'],
                     'rawat_jalan' => (int) $agg['kategori_pelayanan']['rawat_jalan']['total'],
                     'rawat_inap' => (int) $agg['kategori_pelayanan']['rawat_inap']['total'],
+                    'operasi' => (int) $agg['kategori_pelayanan']['operasi']['total'],
+                    'anestesi' => (int) $agg['kategori_pelayanan']['anestesi']['total'],
                     'pelayanan_khusus' => (int) $agg['kategori_pelayanan']['pelayanan_khusus']['total'],
                     'total_remunerasi' => $sumRemun,
                 ];

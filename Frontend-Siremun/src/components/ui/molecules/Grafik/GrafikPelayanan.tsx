@@ -60,6 +60,8 @@ const GrafikPelayanan = ({ data }: GrafikPelayananProps) => {
       categories,
       labels: {
         style: { colors: '#0F172A', fontSize: '11px', fontWeight: 600 },
+        trim: false,
+        hideOverlappingLabels: false,
       },
       axisBorder: { show: true, color: '#E2E8F0' },
       axisTicks: { show: false },
@@ -74,6 +76,10 @@ const GrafikPelayanan = ({ data }: GrafikPelayananProps) => {
       show: true,
       borderColor: '#E2E8F0',
       strokeDashArray: 4, // Garis horizontal putus-putus
+      padding: {
+        left: 28,
+        right: 20,
+      },
       xaxis: { lines: { show: false } },
       yaxis: { lines: { show: true } },
     },
@@ -84,7 +90,7 @@ const GrafikPelayanan = ({ data }: GrafikPelayananProps) => {
   const series = [{ name: 'Total Pelayanan', data: seriesData }];
 
   return (
-    <div className='w-full mt-4'>
+    <div className='w-full mt-4 pl-3 sm:pl-4 pr-2'>
       <Chart options={options} series={series} type='line' width='100%' height={250} />
     </div>
   );

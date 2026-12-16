@@ -15,6 +15,26 @@ interface AdminKetuaDBProps {
   role?: Role;
 }
 
+const KATEGORI_PELAYANAN_UTAMA = [
+  'Rawat Jalan',
+  'Rawat Inap',
+  'Operasi',
+  'Anestesi',
+  'Pelayanan Khusus',
+] as const;
+
+const mapKeLimaKategori = (label: string): (typeof KATEGORI_PELAYANAN_UTAMA)[number] => {
+  const norm = (label || '').toLowerCase().trim();
+  if (norm.includes('rawat jalan') || norm === 'rj umum' || norm === 'rj bpjs') return 'Rawat Jalan';
+  if (norm.includes('raber') || norm.includes('lab') || norm.includes('patologi') || norm.includes('rad') || norm.includes('x-ray') || norm.includes('xray') || norm.includes('usg') || norm.includes('echo') || norm.includes('eko') || norm.includes('khusus') || norm.includes('igd')) {
+    return 'Pelayanan Khusus';
+  }
+  if (norm.includes('operasi') || norm === 'ok') return 'Operasi';
+  if (norm.includes('anestesi') || norm.includes('eracs')) return 'Anestesi';
+  if (norm.includes('rawat inap') || norm === 'ri umum' || norm === 'ri bpjs') return 'Rawat Inap';
+  return 'Pelayanan Khusus';
+};
+
 const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
   const [dashboardData, setDashboardData] = useState<DashboardAdminData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -22,11 +42,50 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
   const [isInvalidPeriod, setIsInvalidPeriod] = useState<boolean>(false);
 
   const requestIdRef = useRef(0);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const debounceRef = useRef(null as ReturnType<typeof setTimeout> | null);
 
-  const dataPelayananTertinggi = dashboardData?.statistik_pelayanan_tertinggi ?? [];
-  const dataPelayananTerendah = dashboardData?.statistik_pelayanan_terendah ?? [];
-  const periode = dashboardData?.periode_terpilih?.nama_periode ?? 'September 2026';
+  const normalized5Kategori = React.useMemo(() => {
+    const counts: Record<(typeof KATEGORI_PELAYANAN_UTAMA)[number], number> = {
+      'Rawat Jalan': 0,
+      'Rawat Inap': 0,
+      'Operasi': 0,
+      'Anestesi': 0,
+      'Pelayanan Khusus': 0,
+    };
+
+    const rawSource: Array<{ jenis_tindakan?: string; kategori?: string; total_pelayanan?: number | string; jumlah_tindakan?: number | string }> =
+      (dashboardData?.statistik_pelayanan_tertinggi && dashboardData.statistik_pelayanan_tertinggi.length > 0)
+        ? dashboardData.statistik_pelayanan_tertinggi
+        : ((dashboardData?.grafik?.distribusi_kategori as any[]) ?? []);
+
+    rawSource.forEach((item) => {
+      const label = item.jenis_tindakan || item.kategori || '';
+      const targetKat = KATEGORI_PELAYANAN_UTAMA.includes(label as any)
+        ? (label as (typeof KATEGORI_PELAYANAN_UTAMA)[number])
+        : mapKeLimaKategori(label);
+      const val = Number(item.total_pelayanan ?? item.jumlah_tindakan ?? 0) || 0;
+      counts[targetKat] += val;
+    });
+
+    return KATEGORI_PELAYANAN_UTAMA.map((kat) => ({
+      jenis_tindakan: kat,
+      kategori: kat,
+      total_pelayanan: counts[kat],
+    }));
+  }, [dashboardData]);
+
+  const dataPelayananTertinggi = React.useMemo(
+    () => [...normalized5Kategori].sort((a, b) => Number(b.total_pelayanan) - Number(a.total_pelayanan)),
+    [normalized5Kategori]
+  );
+
+  const dataPelayananTerendah = React.useMemo(
+    () => [...normalized5Kategori].sort((a, b) => Number(a.total_pelayanan) - Number(b.total_pelayanan)),
+    [normalized5Kategori]
+  );
+
+  const topPelayanan = dataPelayananTertinggi[0];
+  const periode = dashboardData?.periode_terpilih?.nama_periode ?? 'Desember 2026';
 
   const { user } = useAuth();
 
@@ -165,8 +224,8 @@ const AdminKetuaDB = ({ role = 'admin' }: AdminKetuaDBProps) => {
               <div className='sm:text-right'>
                 <Label namaLabel='Pelayanan Tertinggi' classname='text-[#94A3B8] font-jakarta font-semibold text-[12px]' />
                 <h4 className='font-jakarta text-[#047857] text-[13px] sm:text-[14px] font-bold'>
-                  {isInvalidPeriod ? '-' : dashboardData?.ringkasan.pelayanan_tertinggi?.jenis_tindakan}
-                  {!isInvalidPeriod && <span> ({dashboardData?.ringkasan.pelayanan_tertinggi?.total})</span>}
+                  {isInvalidPeriod ? '-' : (topPelayanan?.jenis_tindakan ?? dashboardData?.ringkasan.pelayanan_tertinggi?.jenis_tindakan ?? '-')}
+                  {!isInvalidPeriod && topPelayanan && <span> ({topPelayanan.total_pelayanan})</span>}
                 </h4>
               </div>
             </div>
