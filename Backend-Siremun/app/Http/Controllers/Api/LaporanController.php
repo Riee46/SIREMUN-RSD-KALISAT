@@ -1003,8 +1003,16 @@ class LaporanController extends Controller
             $excelDetails = $resolved['excelDetails'];
             $akunPegawai = $pegawai->akun;
 
-            $password = (string) ($request->query('password')
-                ?: ($pegawai->nik ?: ($akunPegawai?->nik ?: 'SIREMUN2026')));
+            $password = trim((string) ($pegawai->nik ?? ''));
+            if ($password === '') {
+                $password = trim((string) ($akunPegawai?->nik ?? ''));
+            }
+            if ($password === '') {
+                $password = trim((string) ($pegawai->nip ?? ''));
+            }
+            if ($password === '') {
+                $password = 'SIREMUN2026';
+            }
 
             $rincianFormatted = $this->formatRincianItem($remun, $excelDetails);
 

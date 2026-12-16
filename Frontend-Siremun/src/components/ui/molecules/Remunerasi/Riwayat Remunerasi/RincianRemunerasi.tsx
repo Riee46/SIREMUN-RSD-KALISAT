@@ -307,40 +307,6 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
     0
   )
 
-  const kepantasanVal = ambilPertama(
-    raw?.penyesuaian_kepantasan,
-    rincian?.penyesuaian_kepantasan,
-    dHasil?.penyesuaian_kepantasan,
-    dManual?.penyesuaian_kepantasan,
-    dManual?.jasa_kepantasan,
-    dKomponen?.penyesuaian_kepantasan,
-    0
-  )
-
-  const catatanPenyesuaianVal = ambilPertama(
-    raw?.catatan_penyesuaian,
-    rincian?.catatan_penyesuaian,
-    rincian?.catatan,
-    dHasil?.catatan_penyesuaian,
-    dManual?.catatan_penyesuaian,
-    dManual?.penyesuaian_remunerasi?.alasan
-  )
-
-  const totalBrutoVal = ambilPertama(
-    raw?.total_bruto,
-    dHasil?.total_bruto,
-    rincian?.total_bruto
-  )
-
-  const pajakVal = ambilPertama(
-    raw?.total_pajak,
-    dHasil?.total_pajak,
-    dPengurangan?.pajak_pph21,
-    dPengurangan?.total_pajak,
-    rincian?.total_pajak,
-    0
-  )
-
   const totalRemunerasiTampil =
     dHasil?.total_diterima_format ||
     dHeader?.total_diterima_format ||
@@ -385,8 +351,6 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
               <col key={c.label} className='w-[175px]' />
             ))}
             <col className='w-[175px]' />
-            <col className='w-[195px]' />
-            <col className='w-[175px]' />
             <col className='w-[175px]' />
           </colgroup>
 
@@ -410,11 +374,8 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
               >
                 TAMBAHAN MANUAL · RIWAYAT TERCATAT
               </th>
-              <th
-                colSpan={3}
-                className='bg-[#FFFBEB] px-3.5 py-2 border-r border-[#E2E8F0] text-[#B45309]'
-              >
-                PENYESUAIAN, PENGURANGAN & PAJAK
+              <th className='bg-[#F8FAFC] px-3.5 py-2 border-r border-[#E2E8F0] text-[#475569]'>
+                PENGURANGAN
               </th>
               <th className='bg-[#ECFDF5] px-3.5 py-2 text-[#047857] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                 REKAP REMUNERASI
@@ -472,24 +433,6 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
                 </div>
                 <div className='font-jakarta text-[10px] text-[#64748B] mt-0.5 leading-tight'>
                   Jasa yang digantikan dokter lain
-                </div>
-              </th>
-
-              <th className='px-3.5 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7] font-normal'>
-                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
-                  Penyesuaian Kepantasan
-                </div>
-                <div className='font-jakarta text-[10px] text-[#64748B] mt-0.5 leading-tight'>
-                  Standar profesi & catatan
-                </div>
-              </th>
-
-              <th className='px-3.5 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7] font-normal'>
-                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
-                  Pajak
-                </div>
-                <div className='font-jakarta text-[10px] text-[#64748B] mt-0.5 leading-tight'>
-                  PPh 21 (5% × Total Bruto)
                 </div>
               </th>
 
@@ -560,42 +503,8 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
                 {penguranganVal !== undefined ? `- ${formatRp(penguranganVal)}` : '—'}
               </td>
 
-              <td className='px-3.5 py-3.5 border-r border-[#E2E8F0] bg-[#FFFDF7] leading-relaxed'>
-                <div className='font-semibold text-[12px] text-[#B45309]'>
-                  {Number(kepantasanVal || 0) >= 0
-                    ? `+ ${formatRp(kepantasanVal)}`
-                    : formatRp(kepantasanVal)}
-                </div>
-                {catatanPenyesuaianVal ? (
-                  <div className='text-[10px] text-[#92400E] mt-1 bg-[#FEF3C7] border border-[#FDE68A] rounded px-2 py-1 break-words'>
-                    <span className='font-bold'>Catatan:</span> {catatanPenyesuaianVal}
-                  </div>
-                ) : (
-                  <div className='text-[10px] text-[#94A3B8] mt-0.5'>
-                    Tanpa catatan tambahan
-                  </div>
-                )}
-              </td>
-
-              <td className='px-3.5 py-3.5 border-r border-[#E2E8F0] bg-[#FFFDF7] leading-relaxed'>
-                {totalBrutoVal !== undefined && (
-                  <div className='text-[10px] text-[#64748B]'>
-                    Bruto:{' '}
-                    <span className='font-semibold text-[#0F172A]'>
-                      {formatRp(totalBrutoVal)}
-                    </span>
-                  </div>
-                )}
-                <div className='font-semibold text-[12px] text-[#DC2626] mt-0.5'>
-                  - {formatRp(pajakVal)}
-                </div>
-              </td>
-
               <td className='px-3.5 py-3.5 bg-[#ECFDF5] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] font-bold text-[12px] text-[#047857] break-words'>
-                <div>{totalRemunerasiTampil}</div>
-                <div className='font-normal text-[10px] text-[#0F766E] mt-0.5'>
-                  Bruto − Pajak (5%)
-                </div>
+                {totalRemunerasiTampil}
               </td>
             </tr>
           </tbody>

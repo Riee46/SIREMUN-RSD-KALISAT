@@ -227,8 +227,6 @@ const CardInputManual = ({
             {dataManual.map((col) => (
               <col key={col} className='w-[185px]' />
             ))}
-            <col className='w-[195px]' />
-            <col className='w-[180px]' />
             <col className='w-[175px]' />
           </colgroup>
 
@@ -251,12 +249,6 @@ const CardInputManual = ({
                 className='bg-[#FDF2F8] px-4 py-2.5 border-r border-[#E2E8F0] text-[#BE185D]'
               >
                 TAMBAHAN MANUAL · {isReadOnly ? 'RINCIAN TERCATAT' : 'ISI LANGSUNG DI SEL'}
-              </th>
-              <th
-                colSpan={2}
-                className='bg-[#FFFBEB] px-4 py-2.5 border-r border-[#E2E8F0] text-[#B45309]'
-              >
-                PENYESUAIAN & PAJAK
               </th>
               <th className='bg-[#ECFDF5] px-4 py-2.5 text-[#047857] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                 PREVIEW HASIL
@@ -301,24 +293,6 @@ const CardInputManual = ({
                   </div>
                 </th>
               ))}
-
-              <th className='px-4 py-3.5 border-r border-[#E2E8F0] bg-[#FFFBEB] font-normal'>
-                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
-                  Penyesuaian Kepantasan
-                </div>
-                <div className='font-jakarta text-[10px] text-[#64748B] mt-1'>
-                  Standar profesi & catatan
-                </div>
-              </th>
-
-              <th className='px-4 py-3.5 border-r border-[#E2E8F0] bg-[#FFFBEB] font-normal'>
-                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
-                  Pajak
-                </div>
-                <div className='font-jakarta text-[10px] text-[#64748B] mt-1'>
-                  PPh 21 (5% × Bruto)
-                </div>
-              </th>
 
               <th className='px-4 py-3.5 bg-[#ECFDF5] font-normal sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                 <div className='font-jakarta font-bold text-[13px] text-[#047857]'>
@@ -405,12 +379,6 @@ const CardInputManual = ({
                 dokter?.penyesuaian_kepantasan !== null
                   ? Number(dokter.penyesuaian_kepantasan) || 0
                   : computedKepantasan;
-
-              const catatanDokter =
-                dokter?.catatan_penyesuaian ||
-                currentForm.penyesuaianAlasan ||
-                catatanPenyesuaian ||
-                '';
 
               const computedBruto = Math.max(
                 0,
@@ -831,61 +799,6 @@ const CardInputManual = ({
                     </div>
                   </td>
 
-                  {/* Penyesuaian Kepantasan */}
-                  <td className='px-3 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7]'>
-                    <div className='flex flex-col gap-2 h-full'>
-                      <span className='text-[10px] font-semibold text-[#B45309]'>
-                        {profesiLower.includes('spesialis')
-                          ? 'Min. Spesialis: Rp5.000.000'
-                          : profesiLower.includes('gigi')
-                            ? 'Min. Dokter Gigi: Rp3.500.000'
-                            : 'Standar sesuai capaian jasa'}
-                      </span>
-                      <span className='text-[10px] text-[#64748B]'>
-                        Subtotal Jasa: {formatRp(Math.max(0, komponenJasaSum - nilaiPengurangan))}
-                      </span>
-                      {catatanDokter ? (
-                        <div className='bg-[#FEF3C7] border border-[#FDE68A] rounded p-2 text-[10px] text-[#92400E] break-words'>
-                          <span className='font-bold block'>Catatan:</span>
-                          <span>{catatanDokter}</span>
-                        </div>
-                      ) : (
-                        <span className='text-[9px] text-[#94A3B8] italic'>
-                          Tidak ada catatan penyesuaian
-                        </span>
-                      )}
-                      <div className='mt-auto bg-[#FEF3C7]/60 rounded p-2 mt-2'>
-                        <span className='text-[9px] text-[#92400E] block'>
-                          Penyesuaian Kepantasan
-                        </span>
-                        <span className='text-[11px] font-bold text-[#B45309]'>
-                          {nilaiKepantasan >= 0 ? `+ ${formatRp(nilaiKepantasan)}` : formatRp(nilaiKepantasan)}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-
-                  {/* Pajak PPh 21 */}
-                  <td className='px-3 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7]'>
-                    <div className='flex flex-col gap-2 h-full'>
-                      <span className='text-[10px] font-semibold text-[#334155]'>
-                        Total Bruto:
-                      </span>
-                      <span className='text-[11px] font-bold text-[#0F172A]'>
-                        {formatRp(nilaiBruto)}
-                      </span>
-                      <span className='text-[9px] text-[#94A3B8] italic'>
-                        PPh 21 = 5% × Total Bruto
-                      </span>
-                      <div className='mt-auto bg-[#FEF2F2] rounded p-2 mt-2'>
-                        <span className='text-[9px] text-[#B91C1C] block'>Potongan Pajak (5%)</span>
-                        <span className='text-[11px] font-bold text-[#DC2626]'>
-                          - {formatRp(nilaiPajak)}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-
                   {/* Preview Hasil (Sticky Right) */}
                   <td className='px-3 md:px-4 py-4 bg-[#ECFDF5] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                     <div className='flex flex-col gap-1'>
@@ -894,9 +807,6 @@ const CardInputManual = ({
                       </span>
                       <span className='font-jakarta text-[10px] text-[#64748B]'>
                         Total Remunerasi
-                      </span>
-                      <span className='font-jakarta text-[9px] text-[#0F766E]'>
-                        Bruto − Pajak (5%)
                       </span>
                     </div>
                   </td>
