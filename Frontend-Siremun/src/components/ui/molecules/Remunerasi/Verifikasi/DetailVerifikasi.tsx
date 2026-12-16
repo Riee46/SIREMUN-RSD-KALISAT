@@ -1,9 +1,14 @@
-import React, { useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import CardInputManual from '../Input Manual/Card Input Manual/CardInputManual';
 import CardProfileDokter from './CardProfileDokter';
 import { Icon } from '@iconify/react';
 import Label from '../../../atoms/Label';
-import { DataRemunerasi, buildSimpanPerhitunganItem } from '../../../../../services/RemunerasiService';
+import {
+  DataRemunerasi,
+  buildSimpanPerhitunganItem,
+  remunerasiService,
+  extractManualFormAndDokterFromDetail,
+} from '../../../../../services/RemunerasiService';
 import { useAuth } from '../../../../../contexts/AuthContext';
 import KonfirmasiVerifikasiRemun from '../../Popup/KonfirmasiVerifikasiRemun';
 
@@ -30,6 +35,8 @@ const DetailVerifikasi = ({
 }: DetailVerifikasiProps) => {
   const [isSuccess, setIsSuccess] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isFetchingDetail, setIsFetchingDetail] = useState(false)
+  const [detailPayload, setDetailPayload] = useState<any>(null)
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const dummyHandleChange = () => {}
 
@@ -43,14 +50,73 @@ const DetailVerifikasi = ({
         String(dokter.id_pegawai) === String(selectedDokterId)
     ) || dataDokter?.[0]
 
+  const targetPegawaiId =
+    dokterTerpilih?.id_pegawai || dokterTerpilih?.id || selectedDokterId
+
+  useEffect(() => {
+    let isMounted = true
+    const fetchSavedDetail = async () => {
+      if (!targetPegawaiId || String(targetPegawaiId) === '0') return
+      setIsFetchingDetail(true)
+      try {
+        const res = await remunerasiService.getRemunerasiById(
+          String(targetPegawaiId),
+          idPeriode && idPeriode > 0 ? idPeriode : undefined
+        )
+        if (isMounted && res) {
+          setDetailPayload(res)
+        }
+      } catch (err) {
+        console.warn('Detail perhitungan belum tersedia di server, menggunakan form lokal:', err)
+      } finally {
+        if (isMounted) {
+          setIsFetchingDetail(false)
+        }
+      }
+    }
+
+    setDetailPayload(null)
+    void fetchSavedDetail()
+    return () => {
+      isMounted = false
+    }
+  }, [targetPegawaiId, idPeriode])
+
+  const { resolvedDokter, resolvedFormManual } = useMemo(() => {
+    const keyPrimary = `dokter_${targetPegawaiId}`
+    const keySelected = `dokter_${selectedDokterId}`
+
+    if (!detailPayload) {
+      return {
+        resolvedDokter: dokterTerpilih,
+        resolvedFormManual: formManual || {},
+      }
+    }
+
+    const { hydratedForm, enrichedDokter } = extractManualFormAndDokterFromDetail(
+      detailPayload,
+      dokterTerpilih || {}
+    )
+
+    return {
+      resolvedDokter: enrichedDokter,
+      resolvedFormManual: {
+        ...(formManual || {}),
+        [keyPrimary]: hydratedForm,
+        [keySelected]: hydratedForm,
+      },
+    }
+  }, [detailPayload, dokterTerpilih, formManual, targetPegawaiId, selectedDokterId])
+
   const handleSimpan = async () => {
-    if (!dokterTerpilih) return;
+    if (!resolvedDokter) return;
     setIsLoading(true)
 
     try {
       const currentForm =
-        formManual[`dokter_${selectedDokterId}`] ||
-        formManual[`dokter_${dokterTerpilih.id}`] ||
+        resolvedFormManual[`dokter_${selectedDokterId}`] ||
+        resolvedFormManual[`dokter_${resolvedDokter.id}`] ||
+        resolvedFormManual[`dokter_${resolvedDokter.id_pegawai}`] ||
         {}
 
       const payload = {
@@ -58,7 +124,7 @@ const DetailVerifikasi = ({
         ajukan_langsung: true,
         items: [
           buildSimpanPerhitunganItem(
-            dokterTerpilih.id_pegawai || dokterTerpilih.id,
+            resolvedDokter.id_pegawai || resolvedDokter.id,
             currentForm
           ),
         ]
@@ -91,14 +157,14 @@ const DetailVerifikasi = ({
   }
 
   const statusDokter = String(
-    dokterTerpilih?.status_verifikasi || dokterTerpilih?.status || ''
+    resolvedDokter?.status_verifikasi || resolvedDokter?.status || ''
   )
     .toLowerCase()
     .trim()
 
   return (
     <div className='min-w-0'>
-      <CardProfileDokter dokter={dokterTerpilih} />
+      <CardProfileDokter dokter={resolvedDokter} />
       {isSuccess && (
         <div className='bg-[#16B5A8]/5 border border-[#16B5A8]/20 p-3.5 sm:p-4 mt-4 sm:mt-5 rounded-xl'>
           <div className='font-jakarta flex gap-2.5 sm:gap-3 items-center'>
@@ -119,19 +185,30 @@ const DetailVerifikasi = ({
         </div>
       )}
 
-      <CardInputManual
-        form={formManual}
-        handleChange={dummyHandleChange}
-        isReadOnly={true}
-        dataDokter={dokterTerpilih ? [dokterTerpilih] : []}
-        onCancel={onCancel}
-        onReset={onReset}
-        onVerifikasi={handleVerifClick}
-        statusVerifikasi={statusDokter}
-        isActionLoading={isLoading}
-        showActionButtons={true}
-        showSubmitActions={true}
-      />
+      {isFetchingDetail ? (
+        <div className='bg-white rounded-xl border border-[#E2E8F0] mt-5 py-12 flex flex-col items-center justify-center gap-3'>
+          <Icon icon={'svg-spinners:ring-resolver'} className='text-[#16B5A8] w-8 h-8' />
+          <Label
+            namaLabel='Memuat rincian perhitungan remunerasi...'
+            classname='text-[#64748B] text-[13px]'
+          />
+        </div>
+      ) : (
+        <CardInputManual
+          form={resolvedFormManual}
+          handleChange={dummyHandleChange}
+          isReadOnly={true}
+          dataDokter={resolvedDokter ? [resolvedDokter] : []}
+          onCancel={onCancel}
+          onReset={onReset}
+          onVerifikasi={handleVerifClick}
+          statusVerifikasi={statusDokter}
+          catatanPenyesuaian={resolvedDokter?.catatan_penyesuaian || undefined}
+          isActionLoading={isLoading}
+          showActionButtons={true}
+          showSubmitActions={true}
+        />
+      )}
 
       <KonfirmasiVerifikasiRemun
         isOpen={isConfirmOpen}

@@ -60,7 +60,12 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
   const dKomponen: any = raw?.komponen || rincian?.komponen || {}
   const dPengurangan: any = raw?.pengurangan || rincian?.pengurangan || {}
   const dHasil: any = raw?.hasil_akhir || rincian?.hasil_akhir || {}
+  const dKategori: any = raw?.kategori || rincian?.kategori || {}
+  const dInput: any = raw?.input_manual || rincian?.input_manual || dManual?.input || {}
   const dJumlah: any =
+    raw?.jumlah_pasien_kategori ||
+    rincian?.jumlah_pasien_kategori ||
+    dExcel?.pasien ||
     raw?.jumlah_tindakan ||
     raw?.jumlah_pasien_tindakan ||
     rincian?.jumlah_tindakan ||
@@ -80,99 +85,260 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
   const nikDokter = dIdentitas?.nik || '—'
   const profesiDokter = dIdentitas?.profesi || dHeader?.profesi || '-'
 
+  const subRjUmum = ambilPertama(
+    dKategori?.rj_umum?.nominal_jasa,
+    dKomponen?.rj_umum,
+    dExcel?.rj_umum,
+    0
+  )
+  const subRiUmum = ambilPertama(
+    dKategori?.ri_umum?.nominal_jasa,
+    dKomponen?.ri_umum,
+    dExcel?.ri_umum,
+    0
+  )
+  const subRiBpjs = ambilPertama(
+    dKategori?.ri_bpjs?.nominal_jasa,
+    dKomponen?.ri_bpjs,
+    dExcel?.ri_bpjs,
+    0
+  )
+  const subRjBpjs = ambilPertama(
+    dKategori?.rj_bpjs?.nominal_jasa,
+    dKomponen?.rj_bpjs,
+    dExcel?.rj_bpjs,
+    0
+  )
+  const subRaber = ambilPertama(
+    dKategori?.raber?.nominal_jasa,
+    dKomponen?.raber,
+    dExcel?.raber,
+    dExcel?.raber_icu,
+    0
+  )
+
   const excelColumns = [
     {
       label: 'RJ Umum',
-      subtitle: 'Nilai dari Excel',
-      jumlah: ambilPertama(dExcel?.rj_umum, dJumlah?.rj_umum),
-      subtotal: ambilPertama(dKomponen?.rj_umum, dKomponen?.jasa_rajal),
+      subtitle: '17% × Tarif Pelayanan',
+      jumlah: ambilPertama(
+        dKategori?.rj_umum?.pasien,
+        dJumlah?.rj_umum,
+        raw?.jumlah_pasien_rj_umum,
+        0
+      ),
+      subtotal: subRjUmum,
     },
     {
       label: 'RI Umum',
-      subtitle: 'Nilai dari Excel',
-      jumlah: ambilPertama(dExcel?.ri_umum, dJumlah?.ri_umum),
-      subtotal: ambilPertama(dKomponen?.ri_umum, dKomponen?.jasa_ranap),
+      subtitle: '7% × Tarif Pelayanan',
+      jumlah: ambilPertama(
+        dKategori?.ri_umum?.pasien,
+        dJumlah?.ri_umum,
+        raw?.jumlah_pasien_ri_umum,
+        0
+      ),
+      subtotal: subRiUmum,
     },
     {
       label: 'RI BPJS',
-      subtitle: 'Nilai dari Excel',
-      jumlah: ambilPertama(dExcel?.ri_bpjs, dJumlah?.ri_bpjs),
-      subtotal: ambilPertama(dKomponen?.ri_bpjs),
+      subtitle: '7% × Tarif Excel',
+      jumlah: ambilPertama(
+        dKategori?.ri_bpjs?.pasien,
+        dJumlah?.ri_bpjs,
+        raw?.jumlah_pasien_ri_bpjs,
+        0
+      ),
+      subtotal: subRiBpjs,
     },
     {
       label: 'RJ BPJS',
-      subtitle: 'Nilai dari Excel',
-      jumlah: ambilPertama(dExcel?.rj_bpjs, dJumlah?.rj_bpjs),
-      subtotal: ambilPertama(dKomponen?.rj_bpjs),
+      subtitle: '17% × Tarif Excel',
+      jumlah: ambilPertama(
+        dKategori?.rj_bpjs?.pasien,
+        dJumlah?.rj_bpjs,
+        raw?.jumlah_pasien_rj_bpjs,
+        0
+      ),
+      subtotal: subRjBpjs,
     },
     {
       label: 'Raber',
-      subtitle: 'Nilai dari Excel',
-      jumlah: ambilPertama(dExcel?.raber, dExcel?.raber_icu, dJumlah?.raber),
-      subtotal: ambilPertama(dKomponen?.raber, dKomponen?.jasa_jaga_visite),
+      subtitle: 'Nilai langsung Excel',
+      jumlah: ambilPertama(
+        dKategori?.raber?.pasien,
+        dJumlah?.raber,
+        raw?.jumlah_pasien_raber,
+        0
+      ),
+      subtotal: subRaber,
     },
   ]
+
+  const subIgd = ambilPertama(dManual?.igd, dKomponen?.jasa_igd, 0)
+  const subAnestesi = ambilPertama(dManual?.anestesi, dKomponen?.jasa_anestesi, 0)
+  const subEracs = ambilPertama(dManual?.eracs, dKomponen?.insentif_eracs, 0)
+  const subXray = ambilPertama(dManual?.radiologi_xray, dKomponen?.jasa_radiologi_xray, 0)
+  const subUsg = ambilPertama(dManual?.radiologi_usg, dKomponen?.jasa_radiologi_usg, 0)
+  const subPatologi = ambilPertama(dManual?.patologi_klinik, dKomponen?.jasa_patologi_klinik, 0)
+  const subEko = ambilPertama(dManual?.ekokardiografi, dKomponen?.jasa_ekokardiografi, 0)
+  const subOpMata = ambilPertama(dManual?.operasi_mata, dKomponen?.jasa_operasi_mata, 0)
+  const subOperasi = ambilPertama(
+    dKategori?.ok?.nominal_jasa,
+    dManual?.operasi,
+    dExcel?.operasi_ok,
+    dKomponen?.operasi_ok,
+    Math.max(0, Number(dKomponen?.jasa_operasi || 0) - Number(subOpMata || 0)),
+    0
+  )
 
   const manualColumns = [
     {
       label: 'IGD',
-      subtitle: 'Rp350.000 / Rp250.000 per shift',
-      jumlah: ambilPertama(dManual?.jumlah_shift_igd, dManual?.shift_igd, dJumlah?.igd),
-      subtotal: ambilPertama(dManual?.igd, dKomponen?.jasa_igd),
+      subtitle: 'Rp350.000 per shift',
+      jumlah: ambilPertama(
+        dManual?.jumlah_shift_igd,
+        dManual?.shift_igd,
+        dInput?.shiftIgd,
+        dJumlah?.igd,
+        Number(subIgd) > 0 ? Math.round(Number(subIgd) / 350000) : 0
+      ),
+      subtotal: subIgd,
     },
     {
       label: 'Anestesi',
-      subtitle: '40% × nilai operator',
-      jumlah: ambilPertama(dManual?.jumlah_anestesi, dJumlah?.anestesi),
-      subtotal: ambilPertama(dManual?.anestesi, dKomponen?.jasa_anestesi),
+      subtitle: '(15% × 40%) × nilai operator',
+      jumlah: ambilPertama(
+        dManual?.jumlah_anestesi,
+        dJumlah?.anestesi,
+        raw?.jumlah_pasien_anestesi,
+        dInput?.jumlahPasienAnestesi,
+        0
+      ),
+      subtotal: subAnestesi,
     },
     {
       label: 'ERACS',
       subtitle: 'Tambahan Rp100.000',
-      jumlah: ambilPertama(dManual?.jumlah_eracs, dJumlah?.eracs),
-      subtotal: ambilPertama(dManual?.eracs, dKomponen?.insentif_eracs),
+      jumlah: ambilPertama(
+        dManual?.jumlah_eracs,
+        dInput?.eracs,
+        dJumlah?.eracs,
+        Number(subEracs) > 0 ? Math.round(Number(subEracs) / 100000) : 0
+      ),
+      subtotal: subEracs,
     },
     {
       label: 'Radiologi X-Ray',
       subtitle: 'Rp8.000 / pasien',
-      jumlah: ambilPertama(dManual?.jumlah_pasien_xray, dJumlah?.radiologi_xray),
-      subtotal: ambilPertama(dManual?.radiologi_xray, dKomponen?.jasa_radiologi_xray),
+      jumlah: ambilPertama(
+        dManual?.jumlah_pasien_xray,
+        dInput?.xray,
+        dJumlah?.radiologi_xray,
+        Number(subXray) > 0 ? Math.round(Number(subXray) / 8000) : 0
+      ),
+      subtotal: subXray,
     },
     {
       label: 'Radiologi USG',
       subtitle: 'Rp50.000 / pasien',
-      jumlah: ambilPertama(dManual?.jumlah_pasien_usg, dJumlah?.radiologi_usg),
-      subtotal: ambilPertama(dManual?.radiologi_usg, dKomponen?.jasa_radiologi_usg),
+      jumlah: ambilPertama(
+        dManual?.jumlah_pasien_usg,
+        dInput?.usg,
+        dJumlah?.radiologi_usg,
+        Number(subUsg) > 0 ? Math.round(Number(subUsg) / 50000) : 0
+      ),
+      subtotal: subUsg,
     },
     {
       label: 'Patologi Klinik',
       subtitle: 'Rp2.000 / tindakan',
-      jumlah: ambilPertama(dManual?.jumlah_tindakan_patologi, dJumlah?.patologi_klinik),
-      subtotal: ambilPertama(dManual?.patologi_klinik, dKomponen?.jasa_patologi_klinik),
+      jumlah: ambilPertama(
+        dManual?.jumlah_tindakan_patologi,
+        dInput?.patologi,
+        dJumlah?.patologi_klinik,
+        Number(subPatologi) > 0 ? Math.round(Number(subPatologi) / 2000) : 0
+      ),
+      subtotal: subPatologi,
     },
     {
       label: 'Ekokardiografi',
       subtitle: 'Rp75.000 / pasien',
-      jumlah: ambilPertama(dManual?.jumlah_pasien_ekokardiografi, dJumlah?.ekokardiografi),
-      subtotal: ambilPertama(dManual?.ekokardiografi, dKomponen?.jasa_ekokardiografi),
+      jumlah: ambilPertama(
+        dManual?.jumlah_pasien_ekokardiografi,
+        dInput?.ekokardiografi,
+        dJumlah?.ekokardiografi,
+        Number(subEko) > 0 ? Math.round(Number(subEko) / 75000) : 0
+      ),
+      subtotal: subEko,
     },
     {
       label: 'Operasi Mata (Anestesi Mandiri)',
       subtitle: 'Tambahan Rp260.000',
-      jumlah: ambilPertama(dManual?.jumlah_operasi_mata, dJumlah?.operasi_mata),
-      subtotal: ambilPertama(dManual?.operasi_mata, dKomponen?.jasa_operasi_mata),
+      jumlah: ambilPertama(
+        dManual?.jumlah_operasi_mata,
+        dInput?.operasiMata,
+        dJumlah?.operasi_mata,
+        Number(subOpMata) > 0 ? Math.round(Number(subOpMata) / 260000) : 0
+      ),
+      subtotal: subOpMata,
     },
     {
       label: 'Operasi',
-      subtitle: 'Pasien/tindakan & subtotal',
-      jumlah: ambilPertama(dManual?.jumlah_operasi, dJumlah?.operasi),
-      subtotal: ambilPertama(dManual?.operasi, dKomponen?.jasa_operasi, dExcel?.operasi_ok),
+      subtitle: '15% × Tarif Operasi',
+      jumlah: ambilPertama(
+        dKategori?.ok?.pasien,
+        dManual?.jumlah_operasi,
+        dJumlah?.operasi,
+        raw?.jumlah_pasien_operasi,
+        dInput?.jumlahPasienOperasi,
+        0
+      ),
+      subtotal: subOperasi,
     },
   ]
 
   const penguranganVal = ambilPertama(
     dPengurangan?.pengurangan_jasa_pelayanan,
-    dKomponen?.pengurangan_jasa_pelayanan
+    raw?.potongan_pengganti,
+    rincian?.potongan_pengganti,
+    dKomponen?.potongan_pengganti,
+    dKomponen?.pengurangan_jasa_pelayanan,
+    0
+  )
+
+  const kepantasanVal = ambilPertama(
+    raw?.penyesuaian_kepantasan,
+    rincian?.penyesuaian_kepantasan,
+    dHasil?.penyesuaian_kepantasan,
+    dManual?.penyesuaian_kepantasan,
+    dManual?.jasa_kepantasan,
+    dKomponen?.penyesuaian_kepantasan,
+    0
+  )
+
+  const catatanPenyesuaianVal = ambilPertama(
+    raw?.catatan_penyesuaian,
+    rincian?.catatan_penyesuaian,
+    rincian?.catatan,
+    dHasil?.catatan_penyesuaian,
+    dManual?.catatan_penyesuaian,
+    dManual?.penyesuaian_remunerasi?.alasan
+  )
+
+  const totalBrutoVal = ambilPertama(
+    raw?.total_bruto,
+    dHasil?.total_bruto,
+    rincian?.total_bruto
+  )
+
+  const pajakVal = ambilPertama(
+    raw?.total_pajak,
+    dHasil?.total_pajak,
+    dPengurangan?.pajak_pph21,
+    dPengurangan?.total_pajak,
+    rincian?.total_pajak,
+    0
   )
 
   const totalRemunerasiTampil =
@@ -219,6 +385,8 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
               <col key={c.label} className='w-[175px]' />
             ))}
             <col className='w-[175px]' />
+            <col className='w-[195px]' />
+            <col className='w-[175px]' />
             <col className='w-[175px]' />
           </colgroup>
 
@@ -242,8 +410,11 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
               >
                 TAMBAHAN MANUAL · RIWAYAT TERCATAT
               </th>
-              <th className='bg-[#F8FAFC] px-3.5 py-2 border-r border-[#E2E8F0] text-[#475569]'>
-                PENGURANGAN
+              <th
+                colSpan={3}
+                className='bg-[#FFFBEB] px-3.5 py-2 border-r border-[#E2E8F0] text-[#B45309]'
+              >
+                PENYESUAIAN, PENGURANGAN & PAJAK
               </th>
               <th className='bg-[#ECFDF5] px-3.5 py-2 text-[#047857] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                 REKAP REMUNERASI
@@ -301,6 +472,24 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
                 </div>
                 <div className='font-jakarta text-[10px] text-[#64748B] mt-0.5 leading-tight'>
                   Jasa yang digantikan dokter lain
+                </div>
+              </th>
+
+              <th className='px-3.5 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7] font-normal'>
+                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
+                  Penyesuaian Kepantasan
+                </div>
+                <div className='font-jakarta text-[10px] text-[#64748B] mt-0.5 leading-tight'>
+                  Standar profesi & catatan
+                </div>
+              </th>
+
+              <th className='px-3.5 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7] font-normal'>
+                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
+                  Pajak
+                </div>
+                <div className='font-jakarta text-[10px] text-[#64748B] mt-0.5 leading-tight'>
+                  PPh 21 (5% × Total Bruto)
                 </div>
               </th>
 
@@ -371,8 +560,42 @@ const RincianRemunerasi = ({ data }: RincianRemunerasiProps) => {
                 {penguranganVal !== undefined ? `- ${formatRp(penguranganVal)}` : '—'}
               </td>
 
+              <td className='px-3.5 py-3.5 border-r border-[#E2E8F0] bg-[#FFFDF7] leading-relaxed'>
+                <div className='font-semibold text-[12px] text-[#B45309]'>
+                  {Number(kepantasanVal || 0) >= 0
+                    ? `+ ${formatRp(kepantasanVal)}`
+                    : formatRp(kepantasanVal)}
+                </div>
+                {catatanPenyesuaianVal ? (
+                  <div className='text-[10px] text-[#92400E] mt-1 bg-[#FEF3C7] border border-[#FDE68A] rounded px-2 py-1 break-words'>
+                    <span className='font-bold'>Catatan:</span> {catatanPenyesuaianVal}
+                  </div>
+                ) : (
+                  <div className='text-[10px] text-[#94A3B8] mt-0.5'>
+                    Tanpa catatan tambahan
+                  </div>
+                )}
+              </td>
+
+              <td className='px-3.5 py-3.5 border-r border-[#E2E8F0] bg-[#FFFDF7] leading-relaxed'>
+                {totalBrutoVal !== undefined && (
+                  <div className='text-[10px] text-[#64748B]'>
+                    Bruto:{' '}
+                    <span className='font-semibold text-[#0F172A]'>
+                      {formatRp(totalBrutoVal)}
+                    </span>
+                  </div>
+                )}
+                <div className='font-semibold text-[12px] text-[#DC2626] mt-0.5'>
+                  - {formatRp(pajakVal)}
+                </div>
+              </td>
+
               <td className='px-3.5 py-3.5 bg-[#ECFDF5] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)] font-bold text-[12px] text-[#047857] break-words'>
-                {totalRemunerasiTampil}
+                <div>{totalRemunerasiTampil}</div>
+                <div className='font-normal text-[10px] text-[#0F766E] mt-0.5'>
+                  Bruto − Pajak (5%)
+                </div>
               </td>
             </tr>
           </tbody>

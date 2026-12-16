@@ -17,7 +17,12 @@ import { Icon } from '@iconify/react'
 import Button from '../../ui/atoms/Button'
 import PerubahanPengajuan from '../../ui/molecules/Remunerasi/Card Perubahan Pengajuan/PerubahanPengajuan'
 import RiwayatPerubahanRemunerasi from '../../ui/molecules/Remunerasi/Card Perubahan Pengajuan/RiwayatPerubahanRemunerasi'
-import { DataRemunerasi, buildSimpanPerhitunganItem } from '../../../services/RemunerasiService'
+import {
+  DataRemunerasi,
+  buildSimpanPerhitunganItem,
+  remunerasiService,
+  extractManualFormAndDokterFromDetail,
+} from '../../../services/RemunerasiService'
 
 const createDefaultManualForm = () => ({
   rjBpjsManual: '0',
@@ -414,6 +419,26 @@ const Remunerasi = () => {
     }
   }
 
+  const hydrateDokterDetailFromApi = async (dokterObj: any) => {
+    const id = dokterObj?.id_pegawai ?? dokterObj?.id
+    if (!id) return
+    try {
+      const detailResp = await remunerasiService.getRemunerasiById(
+        String(id),
+        idPeriode || undefined
+      )
+      const { hydratedForm, enrichedDokter } =
+        extractManualFormAndDokterFromDetail(detailResp, dokterObj)
+      setSelectedDokterData(enrichedDokter)
+      setFormManual((prev: any) => ({
+        ...prev,
+        [`dokter_${id}`]: hydratedForm,
+      }))
+    } catch {
+      // Fallback ke data preview/form lokal jika record belum tersimpan di server
+    }
+  }
+
   const handleDetailPerubahan = (dataDokter: any) => {
     const enriched = attachPreviewKategori(dataDokter)
     setSelectedDokterData(enriched)
@@ -428,6 +453,7 @@ const Remunerasi = () => {
         ...prev,
         [`dokter_${id}`]: prev[`dokter_${id}`] || createDefaultManualForm(),
       }))
+      void hydrateDokterDetailFromApi(enriched)
       changeStep(6)
     }
   }
@@ -464,6 +490,10 @@ const Remunerasi = () => {
             )
           ),
           jumlahPasienRaber: String(dokter.kategori?.raber?.pasien || 0),
+          operasi: String(
+            Math.round(dokter.kategori?.ok?.total_tarif || 0)
+          ),
+          jumlahPasienOperasi: String(dokter.kategori?.ok?.pasien || 0),
         }
         return acc
       }, {} as any)
@@ -512,9 +542,11 @@ const Remunerasi = () => {
       (d) => String(d.id_pegawai) === targetId || String(d.id) === targetId
     )
     if (dokterData) {
+      const enriched = attachPreviewKategori(dokterData)
       setReturnStep(5)
       setSelectedDokterId(targetId)
-      setSelectedDokterData(attachPreviewKategori(dokterData))
+      setSelectedDokterData(enriched)
+      void hydrateDokterDetailFromApi(enriched)
       changeStep(6)
     } else {
       alert('Data dokter tidak ditemukan, silakan refresh halaman.')

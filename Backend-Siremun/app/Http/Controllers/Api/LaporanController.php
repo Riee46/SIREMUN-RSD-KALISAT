@@ -233,93 +233,58 @@ class LaporanController extends Controller
      */
     private function formatRincianItem(PerhitunganRemunerasi $item, Collection $excelGroup): array
     {
-        $potonganPengganti = (float) ($item->potongan_pengganti ?? 0);
-        $totalBruto = (float) ($item->total_bruto ?? 0);
-        $totalPajak = (float) ($item->total_pajak ?? 0);
-        $totalDiterima = (float) ($item->total_diterima ?? 0);
+        $merged = PerhitunganRemunerasi::resolveMergedDetail($item, $excelGroup);
+
+        $potonganPengganti = $merged['potongan_pengganti'];
+        $totalBruto = $merged['total_bruto'];
+        $totalPajak = $merged['total_pajak'];
+        $totalDiterima = $merged['total_diterima'];
 
         $jasaPelayanan = $totalBruto + $potonganPengganti;
         $totalPotongan = $totalPajak + $potonganPengganti;
 
-        $hasExcel = $excelGroup->isNotEmpty();
-        $rjBpjs = (float) $excelGroup->where('kategori', 'rj_bpjs')->sum('nominal_jasa');
-        $riBpjs = (float) $excelGroup->where('kategori', 'ri_bpjs')->sum('nominal_jasa');
-        $raber = (float) $excelGroup->whereIn('kategori', ['raber', 'raber_icu'])->sum('nominal_jasa');
-        $rjUmumExcel = (float) $excelGroup->where('kategori', 'rj_umum')->sum('nominal_jasa');
-        $riUmumExcel = (float) $excelGroup->where('kategori', 'ri_umum')->sum('nominal_jasa');
-        $okExcel = (float) $excelGroup->where('kategori', 'ok')->sum('nominal_jasa');
+        $rjUmum = $merged['rj_umum'];
+        $riUmum = $merged['ri_umum'];
+        $riBpjs = $merged['ri_bpjs'];
+        $rjBpjs = $merged['rj_bpjs'];
+        $raber = $merged['raber'];
+        $operasiOk = $merged['operasi_ok'];
 
-        $totalJasaRajalDb = (float) ($item->jasa_rajal ?? 0);
-        $totalJasaRanapDb = (float) ($item->jasa_ranap ?? 0);
-        $totalJasaOperasiDb = (float) ($item->jasa_operasi ?? 0);
-        $jasaOpMata = (float) ($item->jasa_operasi_mata ?? 0);
+        $totalJasaRajalDb = $merged['jasa_rajal'];
+        $totalJasaRanapDb = $merged['jasa_ranap'];
+        $totalJasaOperasiDb = $merged['jasa_operasi'];
+        $jasaOpMata = $merged['jasa_operasi_mata'];
+        $jasaIgd = $merged['jasa_igd'];
+        $jasaAnestesi = $merged['jasa_anestesi'];
+        $insentifEracs = $merged['insentif_eracs'];
+        $jasaXray = $merged['jasa_radiologi_xray'];
+        $jasaUsg = $merged['jasa_radiologi_usg'];
+        $jasaPatologi = $merged['jasa_patologi_klinik'];
+        $jasaEko = $merged['jasa_ekokardiografi'];
+        $jasaPenunjangDb = $merged['jasa_penunjang'];
+        $jasaKepantasan = $merged['penyesuaian_kepantasan'];
+        $catatanPenyesuaian = $merged['catatan_penyesuaian'];
 
-        // CardDetailLaporan.tsx membaca:
-        // - dokter.jasa_rajal untuk kolom "RJ Umum"
-        // - dokter.jasa_ranap untuk kolom "RI Umum"
-        // - dokter.jasa_operasi untuk kolom "Operasi" (terpisah dari dokter.jasa_operasi_mata)
-        $rjUmum = $hasExcel ? $rjUmumExcel : max(0.0, $totalJasaRajalDb - $rjBpjs);
-        $riUmum = $hasExcel ? $riUmumExcel : max(0.0, $totalJasaRanapDb - $riBpjs - $raber);
-        $operasiOk = ($hasExcel && $okExcel > 0)
-            ? $okExcel
-            : max(0.0, $totalJasaOperasiDb - $jasaOpMata);
-
-        $jasaIgd = (float) ($item->jasa_igd ?? $item->jasa_jaga_visite ?? 0);
-        $jasaAnestesi = (float) ($item->jasa_anestesi ?? 0);
-        $insentifEracs = (float) ($item->insentif_eracs ?? 0);
-        $jasaXray = (float) ($item->jasa_radiologi_xray ?? 0);
-        $jasaUsg = (float) ($item->jasa_radiologi_usg ?? 0);
-        $jasaPatologi = (float) ($item->jasa_patologi_klinik ?? 0);
-        $jasaEko = (float) ($item->jasa_ekokardiografi ?? 0);
-        $jasaPenunjangDb = (float) ($item->jasa_penunjang ?? 0);
-        $jasaKepantasan = (float) ($item->penyesuaian_kepantasan ?? 0);
-
-        if ($jasaPenunjangDb > 0 && ($jasaXray + $jasaUsg + $jasaPatologi + $jasaEko) <= 0) {
-            $jasaPatologi = $jasaPenunjangDb;
-        }
-
-        // Fallback konsisten untuk data lama/seeder (semua kolom komponen 0 tetapi total_bruto > 0)
-        $sumKomp = $rjUmum + $riUmum + $riBpjs + $rjBpjs + $raber + $operasiOk + $jasaOpMata
-            + $jasaIgd + $jasaAnestesi + $insentifEracs + $jasaXray + $jasaUsg + $jasaPatologi + $jasaEko + $jasaKepantasan;
-        $effectiveBrutoFallback = $totalBruto > 0 ? $totalBruto : ($totalDiterima + $totalPajak);
-        $isLegacySeederFallback = false;
-        if ($sumKomp <= 0 && $effectiveBrutoFallback > 0) {
-            $rjUmum = $effectiveBrutoFallback;
-            $isLegacySeederFallback = true;
-        }
-
-        // 7 Kolom Informasional Jumlah Pasien/Tindakan + jumlah tindakan komponen manual (murni informasional, tidak mengubah rumus nominal)
-        $jmlPasienRjBpjs = ((int) ($item->jumlah_pasien_rj_bpjs ?? 0)) > 0
-            ? (int) $item->jumlah_pasien_rj_bpjs
-            : (int) $excelGroup->where('kategori', 'rj_bpjs')->sum('jumlah_pasien');
-        $jmlPasienRjUmum = ((int) ($item->jumlah_pasien_rj_umum ?? 0)) > 0
-            ? (int) $item->jumlah_pasien_rj_umum
-            : (((int) $excelGroup->where('kategori', 'rj_umum')->sum('jumlah_pasien'))
-                ?: ($isLegacySeederFallback ? max(1, (int) ($item->total_pelayanan ?: $item->total_pasien ?: 1)) : 0));
-        $jmlPasienRiBpjs = ((int) ($item->jumlah_pasien_ri_bpjs ?? 0)) > 0
-            ? (int) $item->jumlah_pasien_ri_bpjs
-            : (int) $excelGroup->where('kategori', 'ri_bpjs')->sum('jumlah_pasien');
-        $jmlPasienRiUmum = ((int) ($item->jumlah_pasien_ri_umum ?? 0)) > 0
-            ? (int) $item->jumlah_pasien_ri_umum
-            : (int) $excelGroup->where('kategori', 'ri_umum')->sum('jumlah_pasien');
-        $jmlPasienRaber = ((int) ($item->jumlah_pasien_raber ?? 0)) > 0
-            ? (int) $item->jumlah_pasien_raber
-            : (int) $excelGroup->whereIn('kategori', ['raber', 'raber_icu'])->sum('jumlah_pasien');
-        $jmlPasienOperasi = ((int) ($item->jumlah_pasien_operasi ?? 0)) > 0
-            ? (int) $item->jumlah_pasien_operasi
-            : (((int) $excelGroup->where('kategori', 'ok')->sum('jumlah_pasien'))
-                ?: ($operasiOk > 0 ? max(1, (int) round($operasiOk / 1500000)) : 0));
-        $jmlPasienAnestesi = ((int) ($item->jumlah_pasien_anestesi ?? 0)) > 0
-            ? (int) $item->jumlah_pasien_anestesi
+        $pasienMap = $merged['jumlah_pasien_kategori'];
+        $jmlPasienRjBpjs = $pasienMap['rj_bpjs'];
+        $jmlPasienRjUmum = $pasienMap['rj_umum'];
+        $jmlPasienRiBpjs = $pasienMap['ri_bpjs'];
+        $jmlPasienRiUmum = $pasienMap['ri_umum'];
+        $jmlPasienRaber = $pasienMap['raber'];
+        $jmlPasienOperasi = $pasienMap['operasi'] > 0
+            ? $pasienMap['operasi']
+            : ($operasiOk > 0 ? max(1, (int) round($operasiOk / 1500000)) : 0);
+        $jmlPasienAnestesi = $pasienMap['anestesi'] > 0
+            ? $pasienMap['anestesi']
             : ($jasaAnestesi > 0 ? max(1, (int) round($jasaAnestesi / 300000)) : 0);
 
-        $jmlShiftIgd = $jasaIgd > 0 ? max(1, (int) round($jasaIgd / 350000)) : 0;
-        $jmlEracs = $insentifEracs > 0 ? max(1, (int) round($insentifEracs / 100000)) : 0;
-        $jmlXray = $jasaXray > 0 ? max(1, (int) round($jasaXray / 8000)) : 0;
-        $jmlUsg = $jasaUsg > 0 ? max(1, (int) round($jasaUsg / 50000)) : 0;
-        $jmlPatologi = $jasaPatologi > 0 ? max(1, (int) round($jasaPatologi / 2000)) : 0;
-        $jmlEko = $jasaEko > 0 ? max(1, (int) round($jasaEko / 75000)) : 0;
-        $jmlOpMata = $jasaOpMata > 0 ? max(1, (int) round($jasaOpMata / 260000)) : 0;
+        $jmlShiftIgd = $pasienMap['igd'];
+        $jmlEracs = $pasienMap['eracs'];
+        $jmlXray = $pasienMap['radiologi_xray'];
+        $jmlUsg = $pasienMap['radiologi_usg'];
+        $jmlPatologi = $pasienMap['patologi_klinik'];
+        $jmlEko = $pasienMap['ekokardiografi'];
+        $jmlOpMata = $pasienMap['operasi_mata'];
 
         return [
             'id_perhitungan' => $item->id_perhitungan,
@@ -363,7 +328,15 @@ class LaporanController extends Controller
                 'raber' => $jmlPasienRaber,
                 'operasi' => $jmlPasienOperasi,
                 'anestesi' => $jmlPasienAnestesi,
+                'igd' => $jmlShiftIgd,
+                'eracs' => $jmlEracs,
+                'radiologi_xray' => $jmlXray,
+                'radiologi_usg' => $jmlUsg,
+                'patologi_klinik' => $jmlPatologi,
+                'ekokardiografi' => $jmlEko,
+                'operasi_mata' => $jmlOpMata,
             ],
+            'kategori' => $merged['kategori'],
             // Data Excel (5 kolom sesuai CardDetailLaporan.tsx & PDF)
             'rj_umum' => $rjUmum,
             'ri_umum' => $riUmum,
@@ -392,8 +365,10 @@ class LaporanController extends Controller
             'operasi_ok' => $operasiOk,
             'total_jasa_operasi' => $totalJasaOperasiDb,
             'jasa_penunjang' => $jasaPenunjangDb,
+            'potongan_pengganti' => $potonganPengganti,
             'pengurangan_jasa_pelayanan' => $potonganPengganti,
             'penyesuaian_kepantasan' => $jasaKepantasan,
+            'catatan_penyesuaian' => $catatanPenyesuaian,
             // Ringkasan & Hasil Akhir
             'jasa_pelayanan' => $jasaPelayanan,
             'jasa_pelayanan_format' => 'Rp ' . number_format($jasaPelayanan, 0, ',', '.'),
@@ -931,6 +906,14 @@ class LaporanController extends Controller
                 'jumlah_pasien_operasi' => $rincianFormatted['jumlah_pasien_operasi'],
                 'jumlah_pasien_anestesi' => $rincianFormatted['jumlah_pasien_anestesi'],
                 'jumlah_pasien_kategori' => $rincianFormatted['jumlah_pasien_kategori'],
+                'jumlah_tindakan' => $rincianFormatted['jumlah_pasien_kategori'],
+                'kategori' => $rincianFormatted['kategori'],
+                'penyesuaian_kepantasan' => $rincianFormatted['penyesuaian_kepantasan'],
+                'catatan_penyesuaian' => $remun->catatan_penyesuaian,
+                'potongan_pengganti' => $rincianFormatted['potongan_pengganti'],
+                'total_bruto' => $rincianFormatted['total_bruto'],
+                'total_pajak' => $rincianFormatted['total_pajak'],
+                'total_diterima' => $rincianFormatted['total_diterima'],
                 'data_excel' => [
                     'rj_umum' => $rincianFormatted['rj_umum'],
                     'ri_umum' => $rincianFormatted['ri_umum'],
@@ -987,8 +970,12 @@ class LaporanController extends Controller
                 'ringkasan' => [
                     'total_pelayanan' => (int) ($remun->total_pelayanan ?? 0),
                     'total_pasien' => (int) ($remun->total_pasien ?? 0),
-                    'total_diterima' => (float) $remun->total_diterima,
-                    'total_diterima_format' => 'Rp ' . number_format((float) $remun->total_diterima, 0, ',', '.'),
+                    'penyesuaian_kepantasan' => $rincianFormatted['penyesuaian_kepantasan'],
+                    'potongan_pengganti' => $rincianFormatted['potongan_pengganti'],
+                    'total_bruto' => $rincianFormatted['total_bruto'],
+                    'total_pajak' => $rincianFormatted['total_pajak'],
+                    'total_diterima' => $rincianFormatted['total_diterima'],
+                    'total_diterima_format' => 'Rp ' . number_format($rincianFormatted['total_diterima'], 0, ',', '.'),
                     'status_perhitungan' => in_array($remun->status_perhitungan, ['terverifikasi', 'final'], true) ? 'terverifikasi' : $remun->status_perhitungan,
                     'catatan_penyesuaian' => $remun->catatan_penyesuaian,
                     'tanggal_perhitungan' => $remun->tanggal_perhitungan,

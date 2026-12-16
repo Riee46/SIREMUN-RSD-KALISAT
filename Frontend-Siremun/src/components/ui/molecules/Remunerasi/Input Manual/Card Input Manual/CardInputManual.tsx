@@ -227,6 +227,8 @@ const CardInputManual = ({
             {dataManual.map((col) => (
               <col key={col} className='w-[185px]' />
             ))}
+            <col className='w-[195px]' />
+            <col className='w-[180px]' />
             <col className='w-[175px]' />
           </colgroup>
 
@@ -242,13 +244,19 @@ const CardInputManual = ({
                 colSpan={pelayananUtamaConfig.length}
                 className='bg-[#F8FAFC] px-4 py-2.5 border-r border-[#E2E8F0] text-[#2563EB]'
               >
-                DATA PELAYANAN (EXCEL / INPUT MANUAL) · BISA DIEDIT
+                DATA PELAYANAN (EXCEL / INPUT MANUAL) · {isReadOnly ? 'READ ONLY' : 'BISA DIEDIT'}
               </th>
               <th
                 colSpan={dataManual.length}
                 className='bg-[#FDF2F8] px-4 py-2.5 border-r border-[#E2E8F0] text-[#BE185D]'
               >
-                TAMBAHAN MANUAL · ISI LANGSUNG DI SEL
+                TAMBAHAN MANUAL · {isReadOnly ? 'RINCIAN TERCATAT' : 'ISI LANGSUNG DI SEL'}
+              </th>
+              <th
+                colSpan={2}
+                className='bg-[#FFFBEB] px-4 py-2.5 border-r border-[#E2E8F0] text-[#B45309]'
+              >
+                PENYESUAIAN & PAJAK
               </th>
               <th className='bg-[#ECFDF5] px-4 py-2.5 text-[#047857] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                 PREVIEW HASIL
@@ -294,6 +302,24 @@ const CardInputManual = ({
                 </th>
               ))}
 
+              <th className='px-4 py-3.5 border-r border-[#E2E8F0] bg-[#FFFBEB] font-normal'>
+                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
+                  Penyesuaian Kepantasan
+                </div>
+                <div className='font-jakarta text-[10px] text-[#64748B] mt-1'>
+                  Standar profesi & catatan
+                </div>
+              </th>
+
+              <th className='px-4 py-3.5 border-r border-[#E2E8F0] bg-[#FFFBEB] font-normal'>
+                <div className='font-jakarta font-bold text-[12px] text-[#B45309] leading-tight'>
+                  Pajak
+                </div>
+                <div className='font-jakarta text-[10px] text-[#64748B] mt-1'>
+                  PPh 21 (5% × Bruto)
+                </div>
+              </th>
+
               <th className='px-4 py-3.5 bg-[#ECFDF5] font-normal sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                 <div className='font-jakarta font-bold text-[13px] text-[#047857]'>
                   Total Remunerasi
@@ -334,10 +360,19 @@ const CardInputManual = ({
               const anestesi15Persen = inputAnestesi * 0.15;
               const nilaiAnestesi = anestesi15Persen * 0.4;
 
-              const inputOperasi = num(currentForm.operasi);
+              const defaultOkTarif = Number(dokter?.kategori?.ok?.total_tarif || 0);
+              const defaultOkPasien = Number(dokter?.kategori?.ok?.pasien || 0);
+              const operasiNominalStr =
+                currentForm.operasi !== undefined ? currentForm.operasi : String(Math.round(defaultOkTarif));
+              const operasiPasienStr =
+                currentForm.jumlahPasienOperasi !== undefined
+                  ? currentForm.jumlahPasienOperasi
+                  : String(defaultOkPasien);
+
+              const inputOperasi = num(operasiNominalStr);
               const nilaiOperasi15Persen = inputOperasi * 0.15;
 
-              const totalManual =
+              const komponenJasaSum =
                 totalPelayananUtama +
                 nilaiAnestesi +
                 nilaiOperasi15Persen +
@@ -347,8 +382,57 @@ const CardInputManual = ({
                 nilaiXray +
                 nilaiUsg +
                 nilaiEcho +
-                nilaiOperasiMata -
-                nilaiPengurangan;
+                nilaiOperasiMata;
+
+              const nominalPenyesuaianManual = Number(currentForm.penyesuaianNominal || 0) || 0;
+              const subBrutoSebelumKepantasan = Math.max(
+                0,
+                komponenJasaSum + nominalPenyesuaianManual - nilaiPengurangan
+              );
+
+              const profesiLower = String(dokter.profesi || '').toLowerCase();
+              let autoKepantasan = 0;
+              if (profesiLower.includes('spesialis') && subBrutoSebelumKepantasan < 5000000) {
+                autoKepantasan = 5000000 - subBrutoSebelumKepantasan;
+              } else if (profesiLower.includes('gigi') && subBrutoSebelumKepantasan < 3500000) {
+                autoKepantasan = 3500000 - subBrutoSebelumKepantasan;
+              }
+              const computedKepantasan = autoKepantasan + nominalPenyesuaianManual;
+
+              const nilaiKepantasan =
+                isReadOnly &&
+                dokter?.penyesuaian_kepantasan !== undefined &&
+                dokter?.penyesuaian_kepantasan !== null
+                  ? Number(dokter.penyesuaian_kepantasan) || 0
+                  : computedKepantasan;
+
+              const catatanDokter =
+                dokter?.catatan_penyesuaian ||
+                currentForm.penyesuaianAlasan ||
+                catatanPenyesuaian ||
+                '';
+
+              const computedBruto = Math.max(
+                0,
+                komponenJasaSum + nilaiKepantasan - nilaiPengurangan
+              );
+
+              const nilaiBruto =
+                isReadOnly &&
+                dokter?.total_bruto !== undefined &&
+                dokter?.total_bruto !== null &&
+                Number(dokter.total_bruto) > 0
+                  ? Number(dokter.total_bruto)
+                  : computedBruto;
+
+              const nilaiPajak =
+                isReadOnly &&
+                dokter?.total_pajak !== undefined &&
+                dokter?.total_pajak !== null
+                  ? Number(dokter.total_pajak) || 0
+                  : Math.round(nilaiBruto * 0.05);
+
+              const computedNetto = Math.max(0, nilaiBruto - nilaiPajak);
 
               const backendTotal =
                 dokter?.total_diterima !== undefined &&
@@ -357,7 +441,8 @@ const CardInputManual = ({
                   ? Number(dokter.total_diterima)
                   : null;
 
-              const totalAkhir = backendTotal !== null ? backendTotal : totalManual;
+              const totalAkhir =
+                isReadOnly && backendTotal !== null ? backendTotal : computedNetto;
 
               return (
                 <tr key={dokterId} className='border-b border-[#E2E8F0] bg-white align-top'>
@@ -688,7 +773,7 @@ const CardInputManual = ({
                         <Input
                           disabled={isReadOnly || isTerverifikasi}
                           name='operasi'
-                          value={currentForm.operasi || ''}
+                          value={operasiNominalStr}
                           onChange={(e) => handleChange(e, dokterId)}
                           placeholder='0'
                           classname='h-[32px] text-[11px] px-2 py-1'
@@ -699,7 +784,7 @@ const CardInputManual = ({
                         <Input
                           disabled={isReadOnly || isTerverifikasi}
                           name='jumlahPasienOperasi'
-                          value={currentForm.jumlahPasienOperasi || ''}
+                          value={operasiPasienStr}
                           onChange={(e) => handleChange(e, dokterId)}
                           placeholder='0'
                           classname='h-[32px] text-[11px] px-2 py-1'
@@ -746,6 +831,61 @@ const CardInputManual = ({
                     </div>
                   </td>
 
+                  {/* Penyesuaian Kepantasan */}
+                  <td className='px-3 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7]'>
+                    <div className='flex flex-col gap-2 h-full'>
+                      <span className='text-[10px] font-semibold text-[#B45309]'>
+                        {profesiLower.includes('spesialis')
+                          ? 'Min. Spesialis: Rp5.000.000'
+                          : profesiLower.includes('gigi')
+                            ? 'Min. Dokter Gigi: Rp3.500.000'
+                            : 'Standar sesuai capaian jasa'}
+                      </span>
+                      <span className='text-[10px] text-[#64748B]'>
+                        Subtotal Jasa: {formatRp(Math.max(0, komponenJasaSum - nilaiPengurangan))}
+                      </span>
+                      {catatanDokter ? (
+                        <div className='bg-[#FEF3C7] border border-[#FDE68A] rounded p-2 text-[10px] text-[#92400E] break-words'>
+                          <span className='font-bold block'>Catatan:</span>
+                          <span>{catatanDokter}</span>
+                        </div>
+                      ) : (
+                        <span className='text-[9px] text-[#94A3B8] italic'>
+                          Tidak ada catatan penyesuaian
+                        </span>
+                      )}
+                      <div className='mt-auto bg-[#FEF3C7]/60 rounded p-2 mt-2'>
+                        <span className='text-[9px] text-[#92400E] block'>
+                          Penyesuaian Kepantasan
+                        </span>
+                        <span className='text-[11px] font-bold text-[#B45309]'>
+                          {nilaiKepantasan >= 0 ? `+ ${formatRp(nilaiKepantasan)}` : formatRp(nilaiKepantasan)}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Pajak PPh 21 */}
+                  <td className='px-3 py-3 border-r border-[#E2E8F0] bg-[#FFFDF7]'>
+                    <div className='flex flex-col gap-2 h-full'>
+                      <span className='text-[10px] font-semibold text-[#334155]'>
+                        Total Bruto:
+                      </span>
+                      <span className='text-[11px] font-bold text-[#0F172A]'>
+                        {formatRp(nilaiBruto)}
+                      </span>
+                      <span className='text-[9px] text-[#94A3B8] italic'>
+                        PPh 21 = 5% × Total Bruto
+                      </span>
+                      <div className='mt-auto bg-[#FEF2F2] rounded p-2 mt-2'>
+                        <span className='text-[9px] text-[#B91C1C] block'>Potongan Pajak (5%)</span>
+                        <span className='text-[11px] font-bold text-[#DC2626]'>
+                          - {formatRp(nilaiPajak)}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+
                   {/* Preview Hasil (Sticky Right) */}
                   <td className='px-3 md:px-4 py-4 bg-[#ECFDF5] sticky right-0 z-20 border-l border-[#E2E8F0] shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.05)]'>
                     <div className='flex flex-col gap-1'>
@@ -754,6 +894,9 @@ const CardInputManual = ({
                       </span>
                       <span className='font-jakarta text-[10px] text-[#64748B]'>
                         Total Remunerasi
+                      </span>
+                      <span className='font-jakarta text-[9px] text-[#0F766E]'>
+                        Bruto − Pajak (5%)
                       </span>
                     </div>
                   </td>

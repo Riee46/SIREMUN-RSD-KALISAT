@@ -284,6 +284,12 @@ class DashboardController extends Controller
                 'sudah_terverifikasi' => false,
                 'status_perhitungan' => 'belum_ada',
                 'pesan_status' => 'Data periode remunerasi belum tersedia.',
+                'penyesuaian_kepantasan' => 0,
+                'catatan_penyesuaian' => null,
+                'potongan_pengganti' => 0,
+                'total_bruto' => 0,
+                'total_pajak' => 0,
+                'total_diterima' => 0,
                 'identitas_dokter' => $identitas,
                 'header' => [
                     'id_periode' => 0,
@@ -294,6 +300,10 @@ class DashboardController extends Controller
                     'total_diterima' => 0,
                     'total_diterima_format' => 'Rp 0',
                 ],
+                'kategori' => [],
+                'komponen' => [],
+                'jumlah_pasien_kategori' => [],
+                'jumlah_tindakan' => [],
                 'data_excel' => [
                     'rj_umum' => 0, 'ri_umum' => 0, 'ri_bpjs' => 0, 'rj_bpjs' => 0, 'raber_icu' => 0, 'raber' => 0, 'operasi_ok' => 0,
                 ],
@@ -341,42 +351,29 @@ class DashboardController extends Controller
             : collect();
 
         $hasExcel = $excelDetails->isNotEmpty();
-        $rjBpjs = (float) $excelDetails->where('kategori', 'rj_bpjs')->sum('nominal_jasa');
-        $riBpjs = (float) $excelDetails->where('kategori', 'ri_bpjs')->sum('nominal_jasa');
-        $raberIcu = (float) $excelDetails->where('kategori', 'raber_icu')->sum('nominal_jasa');
-        $raberRaw = (float) $excelDetails->where('kategori', 'raber')->sum('nominal_jasa');
-        $raberTotal = $raberRaw + $raberIcu;
-        $rjUmumExcel = (float) $excelDetails->where('kategori', 'rj_umum')->sum('nominal_jasa');
-        $riUmumExcel = (float) $excelDetails->where('kategori', 'ri_umum')->sum('nominal_jasa');
+        $mergedBase = PerhitunganRemunerasi::resolveMergedDetail($remun, $excelDetails);
+
+        $rjBpjs = $mergedBase['rj_bpjs'];
+        $riBpjs = $mergedBase['ri_bpjs'];
+        $raberIcu = $mergedBase['raber_icu'];
+        $raberTotal = $mergedBase['raber'];
+        $rjUmum = $mergedBase['is_legacy_fallback'] ? 0.0 : $mergedBase['rj_umum'];
+        $riUmum = $mergedBase['ri_umum'];
         $okExcelJasa = (float) $excelDetails->where('kategori', 'ok')->sum('nominal_jasa');
-        $okExcelTarif = (float) $excelDetails->where('kategori', 'ok')->sum('total_tarif');
+        $okExcelTarif = $mergedBase['tarif_ok'];
+        $jasaOpMata = $mergedBase['jasa_operasi_mata'];
+        $operasiOk = $mergedBase['operasi_ok'];
 
-        $jasaRajalDb = (float) ($remun->jasa_rajal ?? 0);
-        $jasaRanapDb = (float) ($remun->jasa_ranap ?? 0);
-        $jasaOperasiDb = (float) ($remun->jasa_operasi ?? 0);
-        $jasaOpMata = (float) ($remun->jasa_operasi_mata ?? 0);
-
-        $rjUmum = $hasExcel ? $rjUmumExcel : max(0.0, $jasaRajalDb - $rjBpjs);
-        $riUmum = $hasExcel ? $riUmumExcel : max(0.0, $jasaRanapDb - $riBpjs - $raberTotal);
-        $operasiOk = ($hasExcel && $okExcelJasa > 0)
-            ? $okExcelJasa
-            : max(0.0, $jasaOperasiDb - $jasaOpMata);
-
-        $jasaIgd = (float) ($remun->jasa_igd ?? $remun->jasa_jaga_visite ?? 0);
-        $jasaAnestesi = (float) ($remun->jasa_anestesi ?? 0);
-        $insentifEracs = (float) ($remun->insentif_eracs ?? 0);
-        $jasaXray = (float) ($remun->jasa_radiologi_xray ?? 0);
-        $jasaUsg = (float) ($remun->jasa_radiologi_usg ?? 0);
-        $jasaPatologi = (float) ($remun->jasa_patologi_klinik ?? 0);
-        $jasaEko = (float) ($remun->jasa_ekokardiografi ?? 0);
-        $jasaPenunjangDb = (float) ($remun->jasa_penunjang ?? 0);
-        $jasaKepantasan = (float) ($remun->penyesuaian_kepantasan ?? 0);
-        $potonganPengganti = (float) ($remun->potongan_pengganti ?? 0);
-
-        // Fallback jika jasa_penunjang ada di DB lama tetapi sub-kolom penunjang belum terpecah
-        if ($jasaPenunjangDb > 0 && ($jasaXray + $jasaUsg + $jasaPatologi + $jasaEko) <= 0) {
-            $jasaPatologi = $jasaPenunjangDb;
-        }
+        $jasaIgd = $mergedBase['jasa_igd'];
+        $jasaAnestesi = $mergedBase['jasa_anestesi'];
+        $insentifEracs = $mergedBase['insentif_eracs'];
+        $jasaXray = $mergedBase['jasa_radiologi_xray'];
+        $jasaUsg = $mergedBase['jasa_radiologi_usg'];
+        $jasaPatologi = $mergedBase['jasa_patologi_klinik'];
+        $jasaEko = $mergedBase['jasa_ekokardiografi'];
+        $jasaPenunjangDb = $mergedBase['jasa_penunjang'];
+        $jasaKepantasan = $mergedBase['penyesuaian_kepantasan'];
+        $potonganPengganti = $mergedBase['potongan_pengganti'];
 
         $totalBrutoDb = (float) ($remun->total_bruto ?? 0);
         $totalPajakDb = (float) ($remun->total_pajak ?? 0);
@@ -648,6 +645,47 @@ class DashboardController extends Controller
             'operasi_ok' => $jmlOperasiOk,
             'operasi' => $jmlOperasiOk,
             'anestesi' => $jmlAnestesi,
+            'igd' => $shiftIgd,
+            'eracs' => $jumlahEracs,
+            'radiologi_xray' => $jumlahXray,
+            'radiologi_usg' => $jumlahUsg,
+            'patologi_klinik' => $jumlahPatologi,
+            'ekokardiografi' => $jumlahEko,
+            'operasi_mata' => $jumlahOpMata,
+        ];
+
+        $kategoriMatrix = [
+            'rj_umum' => ['pasien' => $jmlRjUmum, 'total_tarif' => (float) ($categoryMatrix['RJ Umum']['tarif'] ?? 0), 'nominal_jasa' => $rjUmum],
+            'ri_umum' => ['pasien' => $jmlRiUmum, 'total_tarif' => (float) ($categoryMatrix['RI Umum']['tarif'] ?? 0), 'nominal_jasa' => $riUmum],
+            'ri_bpjs' => ['pasien' => $jmlRiBpjs, 'total_tarif' => (float) ($categoryMatrix['RI BPJS']['tarif'] ?? 0), 'nominal_jasa' => $riBpjs],
+            'rj_bpjs' => ['pasien' => $jmlRjBpjs, 'total_tarif' => (float) ($categoryMatrix['RJ BPJS']['tarif'] ?? 0), 'nominal_jasa' => $rjBpjs],
+            'raber' => ['pasien' => $jmlRaber, 'total_tarif' => (float) ($categoryMatrix['Raber']['tarif'] ?? 0), 'nominal_jasa' => $raberTotal],
+            'ok' => ['pasien' => $jmlOperasiOk, 'total_tarif' => (float) ($categoryMatrix['Operasi']['tarif'] ?? 0), 'nominal_jasa' => $operasiOk],
+        ];
+
+        $komponenLengkap = [
+            'rj_umum' => $rjUmum,
+            'rj_bpjs' => $rjBpjs,
+            'ri_umum' => $riUmum,
+            'ri_bpjs' => $riBpjs,
+            'raber' => $raberTotal,
+            'operasi_ok' => $operasiOk,
+            'jasa_rajal' => $rjUmum + $rjBpjs,
+            'jasa_ranap' => $riUmum + $riBpjs + $raberTotal,
+            'jasa_operasi' => $operasiOk + $jasaOpMata,
+            'jasa_anestesi' => $jasaAnestesi,
+            'insentif_eracs' => $insentifEracs,
+            'jasa_penunjang' => $jasaXray + $jasaUsg + $jasaPatologi + $jasaEko,
+            'jasa_jaga_visite' => $jasaIgd,
+            'jasa_igd' => $jasaIgd,
+            'jasa_radiologi_xray' => $jasaXray,
+            'jasa_radiologi_usg' => $jasaUsg,
+            'jasa_patologi_klinik' => $jasaPatologi,
+            'jasa_ekokardiografi' => $jasaEko,
+            'jasa_operasi_mata' => $jasaOpMata,
+            'potongan_pengganti' => $potonganPengganti,
+            'pengurangan_jasa_pelayanan' => $potonganPengganti,
+            'penyesuaian_kepantasan' => $jasaKepantasan,
         ];
 
         $rawStatus = $remun?->status_perhitungan ?? ($hasExcel ? 'draft' : 'belum_ada');
@@ -685,6 +723,8 @@ class DashboardController extends Controller
             'pasien' => $dataExcelPasien,
         ];
 
+        $catatanPenyesuaian = $remun?->catatan_penyesuaian;
+
         $tambahanManual = [
             'igd' => $jasaIgd,
             'anestesi' => $jasaAnestesi,
@@ -695,21 +735,37 @@ class DashboardController extends Controller
             'ekokardiografi' => $jasaEko,
             'operasi_mata' => $jasaOpMata,
             'operasi' => $operasiOk,
+            'jumlah_shift_igd' => $shiftIgd,
+            'jumlah_anestesi' => $jmlAnestesi,
+            'jumlah_eracs' => $jumlahEracs,
+            'jumlah_pasien_xray' => $jumlahXray,
+            'jumlah_pasien_usg' => $jumlahUsg,
+            'jumlah_tindakan_patologi' => $jumlahPatologi,
+            'jumlah_pasien_ekokardiografi' => $jumlahEko,
+            'jumlah_operasi_mata' => $jumlahOpMata,
+            'jumlah_operasi' => $jmlOperasiOk,
             'pengurangan_jasa_pelayanan' => $potonganPengganti,
             'jasa_kepantasan' => $jasaKepantasan,
+            'penyesuaian_kepantasan' => $jasaKepantasan,
+            'catatan_penyesuaian' => $catatanPenyesuaian,
             'input' => $inputManual,
             'penyesuaian_remunerasi' => [
-                'nominal' => 0,
-                'alasan' => $remun?->catatan_penyesuaian,
+                'nominal' => $jasaKepantasan,
+                'alasan' => $catatanPenyesuaian,
             ],
         ];
 
         $pengurangan = [
             'pengurangan_jasa_pelayanan' => $potonganPengganti,
+            'potongan_pengganti' => $potonganPengganti,
             'pajak_pph21' => $totalPajak,
+            'total_pajak' => $totalPajak,
         ];
 
         $hasilAkhir = [
+            'penyesuaian_kepantasan' => $jasaKepantasan,
+            'catatan_penyesuaian' => $catatanPenyesuaian,
+            'potongan_pengganti' => $potonganPengganti,
             'total_bruto' => $totalBruto,
             'total_pajak' => $totalPajak,
             'total_diterima' => $totalDiterima,
@@ -720,6 +776,9 @@ class DashboardController extends Controller
             'id_periode' => $idPeriode,
             'id_perhitungan' => (int) ($remun?->id_perhitungan ?? 0),
             'periode' => $namaPeriode,
+            'penyesuaian_kepantasan' => $jasaKepantasan,
+            'catatan_penyesuaian' => $catatanPenyesuaian,
+            'potongan_pengganti' => $potonganPengganti,
             'total_remunerasi' => $totalDiterima,
             'total_remunerasi_format' => $totalDiterimaFormat,
             'total_diterima' => $totalDiterima,
@@ -731,7 +790,10 @@ class DashboardController extends Controller
             'status_perhitungan' => $normalizedStatus,
             'header' => $header,
             'identitas_dokter' => $identitas,
+            'kategori' => $kategoriMatrix,
+            'komponen' => $komponenLengkap,
             'jumlah_pasien_kategori' => $dataExcelPasien,
+            'jumlah_tindakan_kategori' => $dataExcelPasien,
             'data_excel' => $dataExcel,
             'tambahan_manual' => $tambahanManual,
             'input_manual' => $inputManual,
@@ -744,9 +806,18 @@ class DashboardController extends Controller
             'sudah_terverifikasi' => $isVerified,
             'status_perhitungan' => $normalizedStatus,
             'pesan_status' => $pesanStatus,
+            'penyesuaian_kepantasan' => $jasaKepantasan,
+            'catatan_penyesuaian' => $catatanPenyesuaian,
+            'potongan_pengganti' => $potonganPengganti,
+            'total_bruto' => $totalBruto,
+            'total_pajak' => $totalPajak,
+            'total_diterima' => $totalDiterima,
             'identitas_dokter' => $identitas,
             'header' => $header,
+            'kategori' => $kategoriMatrix,
+            'komponen' => $komponenLengkap,
             'jumlah_pasien_kategori' => $dataExcelPasien,
+            'jumlah_tindakan' => $dataExcelPasien,
             'data_excel' => $dataExcel,
             'tambahan_manual' => $tambahanManual,
             'input_manual' => $inputManual,
@@ -894,6 +965,12 @@ class DashboardController extends Controller
             'sudah_terverifikasi' => $evaluated['sudah_terverifikasi'],
             'status_perhitungan' => $evaluated['status_perhitungan'],
             'pesan_status' => $evaluated['pesan_status'],
+            'penyesuaian_kepantasan' => $evaluated['penyesuaian_kepantasan'],
+            'catatan_penyesuaian' => $evaluated['catatan_penyesuaian'],
+            'potongan_pengganti' => $evaluated['potongan_pengganti'],
+            'total_bruto' => $evaluated['total_bruto'],
+            'total_pajak' => $evaluated['total_pajak'],
+            'total_diterima' => $evaluated['total_diterima'],
             'periode' => [
                 'id_periode' => $periode->id_periode,
                 'nama_periode' => $periode->nama_periode,
@@ -903,7 +980,10 @@ class DashboardController extends Controller
             'pegawai' => $evaluated['identitas_dokter'],
             'header' => $evaluated['header'],
             'identitas_dokter' => $evaluated['identitas_dokter'],
+            'kategori' => $evaluated['kategori'],
+            'komponen' => $evaluated['komponen'],
             'jumlah_pasien_kategori' => $evaluated['jumlah_pasien_kategori'],
+            'jumlah_tindakan' => $evaluated['jumlah_tindakan'],
             'data_excel' => $evaluated['data_excel'],
             'tambahan_manual' => $evaluated['tambahan_manual'],
             'input_manual' => $evaluated['input_manual'],

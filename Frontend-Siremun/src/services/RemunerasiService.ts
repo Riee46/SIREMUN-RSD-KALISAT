@@ -155,7 +155,7 @@ export const buildSimpanPerhitunganItem = (
   tarif_ri_bpjs: optionalFloat(currentForm.riBpjsManual),
   tarif_ri_umum: optionalFloat(currentForm.riUmumManual),
   nominal_raber: optionalFloat(currentForm.raberManual),
-  tarif_ok: Number(currentForm.operasi) || 0,
+  tarif_ok: optionalFloat(currentForm.operasi),
   tarif_ok_operator: Number(currentForm.anestesi) || 0,
   igd_shift: Number(currentForm.shiftIgd) || 0,
   igd_ada_internsip: currentForm.kondisiJaga === "Ada internship",
@@ -176,6 +176,309 @@ export const buildSimpanPerhitunganItem = (
   jumlah_pasien_operasi: optionalInt(currentForm.jumlahPasienOperasi),
   jumlah_pasien_anestesi: optionalInt(currentForm.jumlahPasienAnestesi),
 });
+
+export const extractManualFormAndDokterFromDetail = (
+  detailPayload: any,
+  fallbackDokter: any = {}
+) => {
+  const raw = detailPayload?.data ?? detailPayload ?? {};
+  const rincian = raw?.rincian_remunerasi ?? {};
+  const pegawai = raw?.pegawai ?? raw?.identitas_dokter ?? rincian?.identitas_dokter ?? {};
+  const kategori = raw?.kategori ?? rincian?.kategori ?? fallbackDokter?.kategori ?? {};
+  const dExcel = raw?.data_excel ?? rincian?.data_excel ?? {};
+  const dManual = raw?.tambahan_manual ?? rincian?.tambahan_manual ?? {};
+  const dKomponen = raw?.komponen ?? rincian?.komponen ?? {};
+  const dPasien =
+    raw?.jumlah_pasien_kategori ??
+    rincian?.jumlah_pasien_kategori ??
+    dExcel?.pasien ??
+    raw?.jumlah_tindakan ??
+    {};
+  const dInput = raw?.input_manual ?? rincian?.input_manual ?? dManual?.input ?? {};
+  const dPengurangan = raw?.pengurangan ?? rincian?.pengurangan ?? {};
+  const dHasil = raw?.hasil_akhir ?? rincian?.hasil_akhir ?? {};
+
+  const numOrZero = (val: any): number => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const rjUmumJasa = numOrZero(kategori?.rj_umum?.nominal_jasa ?? dExcel?.rj_umum ?? dKomponen?.rj_umum);
+  const rjBpjsJasa = numOrZero(kategori?.rj_bpjs?.nominal_jasa ?? dExcel?.rj_bpjs ?? dKomponen?.rj_bpjs);
+  const riUmumJasa = numOrZero(kategori?.ri_umum?.nominal_jasa ?? dExcel?.ri_umum ?? dKomponen?.ri_umum);
+  const riBpjsJasa = numOrZero(kategori?.ri_bpjs?.nominal_jasa ?? dExcel?.ri_bpjs ?? dKomponen?.ri_bpjs);
+  const raberJasa = numOrZero(kategori?.raber?.nominal_jasa ?? dExcel?.raber ?? dKomponen?.raber);
+  const okJasa = numOrZero(
+    kategori?.ok?.nominal_jasa ?? dExcel?.operasi_ok ?? dKomponen?.operasi_ok ?? dManual?.operasi
+  );
+
+  const tarifRjUmum =
+    dInput?.rjUmumManual !== undefined
+      ? numOrZero(dInput.rjUmumManual)
+      : numOrZero(kategori?.rj_umum?.total_tarif) || (rjUmumJasa > 0 ? Math.round(rjUmumJasa / 0.17) : 0);
+  const tarifRjBpjs =
+    dInput?.rjBpjsManual !== undefined
+      ? numOrZero(dInput.rjBpjsManual)
+      : numOrZero(kategori?.rj_bpjs?.total_tarif) || (rjBpjsJasa > 0 ? Math.round(rjBpjsJasa / 0.17) : 0);
+  const tarifRiUmum =
+    dInput?.riUmumManual !== undefined
+      ? numOrZero(dInput.riUmumManual)
+      : numOrZero(kategori?.ri_umum?.total_tarif) || (riUmumJasa > 0 ? Math.round(riUmumJasa / 0.07) : 0);
+  const tarifRiBpjs =
+    dInput?.riBpjsManual !== undefined
+      ? numOrZero(dInput.riBpjsManual)
+      : numOrZero(kategori?.ri_bpjs?.total_tarif) || (riBpjsJasa > 0 ? Math.round(riBpjsJasa / 0.07) : 0);
+  const tarifRaber =
+    dInput?.raberManual !== undefined ? numOrZero(dInput.raberManual) : Math.round(raberJasa);
+  const tarifOk =
+    dInput?.operasi !== undefined
+      ? numOrZero(dInput.operasi)
+      : numOrZero(kategori?.ok?.total_tarif) || (okJasa > 0 ? Math.round(okJasa / 0.15) : 0);
+
+  const igdJasa = numOrZero(dManual?.igd ?? dKomponen?.jasa_igd);
+  const anestesiJasa = numOrZero(dManual?.anestesi ?? dKomponen?.jasa_anestesi);
+  const eracsJasa = numOrZero(dManual?.eracs ?? dKomponen?.insentif_eracs);
+  const xrayJasa = numOrZero(dManual?.radiologi_xray ?? dKomponen?.jasa_radiologi_xray);
+  const usgJasa = numOrZero(dManual?.radiologi_usg ?? dKomponen?.jasa_radiologi_usg);
+  const patologiJasa = numOrZero(dManual?.patologi_klinik ?? dKomponen?.jasa_patologi_klinik);
+  const ekoJasa = numOrZero(dManual?.ekokardiografi ?? dKomponen?.jasa_ekokardiografi);
+  const opMataJasa = numOrZero(dManual?.operasi_mata ?? dKomponen?.jasa_operasi_mata);
+  const penguranganVal = numOrZero(
+    dPengurangan?.pengurangan_jasa_pelayanan ??
+      raw?.potongan_pengganti ??
+      dKomponen?.potongan_pengganti
+  );
+  const kepantasanVal = numOrZero(
+    raw?.penyesuaian_kepantasan ??
+      rincian?.penyesuaian_kepantasan ??
+      dHasil?.penyesuaian_kepantasan ??
+      dManual?.jasa_kepantasan ??
+      dKomponen?.penyesuaian_kepantasan
+  );
+  const catatanVal =
+    raw?.catatan_penyesuaian ??
+    rincian?.catatan_penyesuaian ??
+    rincian?.catatan ??
+    dManual?.penyesuaian_remunerasi?.alasan ??
+    fallbackDokter?.catatan_penyesuaian ??
+    null;
+
+  const hydratedForm = {
+    rjBpjsManual: String(Math.round(tarifRjBpjs)),
+    jumlahPasienRjBpjs: String(
+      Math.trunc(numOrZero(dPasien?.rj_bpjs ?? kategori?.rj_bpjs?.pasien ?? raw?.jumlah_pasien_rj_bpjs))
+    ),
+    rjUmumManual: String(Math.round(tarifRjUmum)),
+    jumlahPasienRjUmum: String(
+      Math.trunc(numOrZero(dPasien?.rj_umum ?? kategori?.rj_umum?.pasien ?? raw?.jumlah_pasien_rj_umum))
+    ),
+    riBpjsManual: String(Math.round(tarifRiBpjs)),
+    jumlahPasienRiBpjs: String(
+      Math.trunc(numOrZero(dPasien?.ri_bpjs ?? kategori?.ri_bpjs?.pasien ?? raw?.jumlah_pasien_ri_bpjs))
+    ),
+    riUmumManual: String(Math.round(tarifRiUmum)),
+    jumlahPasienRiUmum: String(
+      Math.trunc(numOrZero(dPasien?.ri_umum ?? kategori?.ri_umum?.pasien ?? raw?.jumlah_pasien_ri_umum))
+    ),
+    raberManual: String(Math.round(tarifRaber)),
+    jumlahPasienRaber: String(
+      Math.trunc(numOrZero(dPasien?.raber ?? kategori?.raber?.pasien ?? raw?.jumlah_pasien_raber))
+    ),
+    shiftIgd: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.shiftIgd ??
+            dManual?.jumlah_shift_igd ??
+            dPasien?.igd ??
+            (igdJasa > 0 ? Math.round(igdJasa / 350000) : 0)
+        )
+      )
+    ),
+    kondisiJaga: "Ada internship",
+    anestesi: String(
+      Math.round(
+        dInput?.anestesi !== undefined
+          ? numOrZero(dInput.anestesi)
+          : anestesiJasa > 0
+            ? anestesiJasa / 0.06
+            : 0
+      )
+    ),
+    jumlahPasienAnestesi: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.jumlahPasienAnestesi ??
+            dPasien?.anestesi ??
+            dManual?.jumlah_anestesi ??
+            raw?.jumlah_pasien_anestesi
+        )
+      )
+    ),
+    eracs: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.eracs ??
+            dManual?.jumlah_eracs ??
+            dPasien?.eracs ??
+            (eracsJasa > 0 ? Math.round(eracsJasa / 100000) : 0)
+        )
+      )
+    ),
+    xray: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.xray ??
+            dManual?.jumlah_pasien_xray ??
+            dPasien?.radiologi_xray ??
+            (xrayJasa > 0 ? Math.round(xrayJasa / 8000) : 0)
+        )
+      )
+    ),
+    usg: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.usg ??
+            dManual?.jumlah_pasien_usg ??
+            dPasien?.radiologi_usg ??
+            (usgJasa > 0 ? Math.round(usgJasa / 50000) : 0)
+        )
+      )
+    ),
+    patologi: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.patologi ??
+            dManual?.jumlah_tindakan_patologi ??
+            dPasien?.patologi_klinik ??
+            (patologiJasa > 0 ? Math.round(patologiJasa / 2000) : 0)
+        )
+      )
+    ),
+    ekokardiografi: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.ekokardiografi ??
+            dManual?.jumlah_pasien_ekokardiografi ??
+            dPasien?.ekokardiografi ??
+            (ekoJasa > 0 ? Math.round(ekoJasa / 75000) : 0)
+        )
+      )
+    ),
+    operasiMata: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.operasiMata ??
+            dManual?.jumlah_operasi_mata ??
+            dPasien?.operasi_mata ??
+            (opMataJasa > 0 ? Math.round(opMataJasa / 260000) : 0)
+        )
+      )
+    ),
+    operasi: String(Math.round(tarifOk)),
+    jumlahPasienOperasi: String(
+      Math.trunc(
+        numOrZero(
+          dInput?.jumlahPasienOperasi ??
+            dPasien?.operasi ??
+            kategori?.ok?.pasien ??
+            raw?.jumlah_pasien_operasi
+        )
+      )
+    ),
+    jasaAwal: "0",
+    minProfesi: "0",
+    penyesuaianNominal: "0",
+    penyesuaianAlasan: catatanVal || "",
+    penguranganJasa: String(Math.round(penguranganVal)),
+  };
+
+  const enrichedKategori = {
+    rj_umum: {
+      pasien: Number(hydratedForm.jumlahPasienRjUmum) || 0,
+      total_tarif: tarifRjUmum,
+      nominal_jasa: rjUmumJasa,
+    },
+    ri_umum: {
+      pasien: Number(hydratedForm.jumlahPasienRiUmum) || 0,
+      total_tarif: tarifRiUmum,
+      nominal_jasa: riUmumJasa,
+    },
+    ri_bpjs: {
+      pasien: Number(hydratedForm.jumlahPasienRiBpjs) || 0,
+      total_tarif: tarifRiBpjs,
+      nominal_jasa: riBpjsJasa,
+    },
+    rj_bpjs: {
+      pasien: Number(hydratedForm.jumlahPasienRjBpjs) || 0,
+      total_tarif: tarifRjBpjs,
+      nominal_jasa: rjBpjsJasa,
+    },
+    raber: {
+      pasien: Number(hydratedForm.jumlahPasienRaber) || 0,
+      total_tarif: tarifRaber,
+      nominal_jasa: raberJasa,
+    },
+    ok: {
+      pasien: Number(hydratedForm.jumlahPasienOperasi) || 0,
+      total_tarif: tarifOk,
+      nominal_jasa: okJasa,
+    },
+  };
+
+  const totalBrutoVal = numOrZero(
+    raw?.total_bruto ?? dHasil?.total_bruto ?? rincian?.total_bruto ?? fallbackDokter?.total_bruto
+  );
+  const totalPajakVal = numOrZero(
+    raw?.total_pajak ??
+      dHasil?.total_pajak ??
+      dPengurangan?.pajak_pph21 ??
+      rincian?.total_pajak ??
+      fallbackDokter?.total_pajak
+  );
+  const totalDiterimaVal = numOrZero(
+    raw?.total_diterima ??
+      dHasil?.total_diterima ??
+      rincian?.total_diterima ??
+      fallbackDokter?.total_diterima
+  );
+
+  const resolvedIdPegawai =
+    pegawai?.id_pegawai ?? fallbackDokter?.id_pegawai ?? fallbackDokter?.id ?? "";
+  const resolvedNama =
+    pegawai?.nama_pegawai ??
+    pegawai?.nama_dokter ??
+    pegawai?.nama ??
+    fallbackDokter?.nama_pegawai ??
+    fallbackDokter?.nama ??
+    "-";
+
+  const enrichedDokter = {
+    ...fallbackDokter,
+    id: resolvedIdPegawai || fallbackDokter?.id,
+    id_pegawai: resolvedIdPegawai,
+    nama: resolvedNama,
+    nama_pegawai: resolvedNama,
+    nama_dokter: resolvedNama,
+    nik: pegawai?.nik ?? fallbackDokter?.nik ?? "-",
+    nip: pegawai?.nip ?? fallbackDokter?.nip ?? "-",
+    profesi: pegawai?.profesi ?? fallbackDokter?.profesi ?? "-",
+    unit_kerja: pegawai?.unit_kerja ?? fallbackDokter?.unit_kerja ?? "-",
+    kategori: enrichedKategori,
+    penyesuaian_kepantasan: kepantasanVal,
+    catatan_penyesuaian: catatanVal,
+    potongan_pengganti: penguranganVal,
+    total_bruto: totalBrutoVal,
+    total_pajak: totalPajakVal,
+    total_diterima: totalDiterimaVal,
+    status_verifikasi:
+      rincian?.status_verifikasi ??
+      raw?.status_perhitungan ??
+      fallbackDokter?.status_verifikasi ??
+      "",
+  };
+
+  return { hydratedForm, enrichedDokter };
+};
 
 export const remunerasiService = {
   getRemunerasiById: async (
